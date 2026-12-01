@@ -341,7 +341,7 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
     }
 
     // ── Recommendations ──────────────────────────────────────────────────────
-    const recommendations: { message: string; deliveryId?: string; slotId?: string }[] = [];
+    const recommendations: { kind?: string; message: string; deliveryId?: string; slotId?: string }[] = [];
 
     if (waiting.length > 0) {
       // Fresh food takes priority — pick first FRESH_FOOD if any, else first in queue
@@ -378,7 +378,7 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
           }
         }
       } else {
-        recommendations.push({ message: `${waiting.length} xe chờ — không còn slot trống. Ưu tiên hoàn tất nhận hàng.` });
+        recommendations.push({ kind: 'no-available-slot', message: `${waiting.length} xe chờ — không còn slot trống. Ưu tiên hoàn tất nhận hàng.` });
       }
     }
 
@@ -388,7 +388,7 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
     const mbSlotsAvail    = availableSlots.filter((s) => s.vehicleType === VehicleType.MOTORBIKE).length;
 
     if (truckWaiting > truckSlotsAvail && mbSlotsAvail > 0) {
-      recommendations.push({ message: `Khu vực nhận hàng xe tải đầy (${truckSlotsAvail} trống), có ${mbSlotsAvail} khu vực nhận hàng xe máy còn trống` });
+      recommendations.push({ kind: 'truck-slot-shortage', message: `Khu vực nhận hàng xe tải đầy (${truckSlotsAvail} trống), có ${mbSlotsAvail} khu vực nhận hàng xe máy còn trống` });
     }
 
     const nextHourVehicles = upcoming.filter((d) => d.requestedTime && new Date(d.requestedTime) <= oneHourLater);
@@ -399,6 +399,7 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
       const truckCount = nextHourVehicles.filter((d) => d.vehicleType === VehicleType.TRUCK).length;
       const mbCount    = nextHourVehicles.filter((d) => d.vehicleType === VehicleType.MOTORBIKE).length;
       recommendations.push({
+        kind: 'next-hour-forecast',
         message: `Dự báo 1h tới: ${nextHourVehicles.length} xe đến (${truckCount} xe tải + ${mbCount} xe máy), khu vực nhận hàng đầu ${hh}:${mm}`,
       });
     }

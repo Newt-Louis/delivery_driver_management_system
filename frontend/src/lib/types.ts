@@ -296,7 +296,7 @@ export interface UnitStats {
 
 export interface UnitInsight {
   alerts: { level: 'critical' | 'warning'; message: string; deliveryId?: string }[];
-  recommendations: { message: string; deliveryId?: string; slotId?: string }[];
+  recommendations: { kind?: string; message: string; deliveryId?: string; slotId?: string }[];
   stats: UnitStats;
   nextHour: { count: number; firstSlot: string | null };
 }

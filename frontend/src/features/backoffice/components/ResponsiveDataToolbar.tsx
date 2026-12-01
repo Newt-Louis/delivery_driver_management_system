@@ -7,9 +7,7 @@ type ResponsiveDataToolbarProps = {
   createAction?: ReactNode;
 };
 
-export function SearchButton() {
-  return <Button type="primary" icon={<SearchOutlined />} aria-label="Tìm kiếm" />;
-}
+export const searchButton = <Button type="primary" icon={<SearchOutlined />} aria-label="Tìm kiếm" />;
 
 /**
  * Keeps Backoffice collection controls in one predictable layout.  Sorting is

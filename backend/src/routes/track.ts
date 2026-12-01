@@ -47,7 +47,7 @@ router.get('/search', publicLookupLimiter, asyncHandler(async (req: Request, res
     select: { registrationCode: true, unitConfig: { select: { businessLocationId: true } } },
   });
   if (!businessLocationId && new Set(deliveries.map((delivery) => delivery.unitConfig?.businessLocationId)).size > 1) {
-    res.status(409).json({ error: 'Biển số có lượt đăng ký tại nhiều khu vực. Vui lòng chọn khu vực trước khi tra cứu.' });
+    res.status(409).json({ error: 'Biển số có lượt đăng ký tại nhiều địa điểm. Vui lòng chọn địa điểm trước khi tra cứu.' });
     return;
   }
   const delivery = deliveries[0];

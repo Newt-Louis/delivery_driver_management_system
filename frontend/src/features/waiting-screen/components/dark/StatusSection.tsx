@@ -16,7 +16,7 @@ export default function DarkVehicleSection({ items, primaryColor, highlightId, i
   const sectionLabel = {
     called: `Mời vào (${items.length})`,
     waiting: `Đang chờ (${items.length})`,
-    receiving: `Đang nhận hàng (${items.length})`,
+    receiving: `Đang nhận (${items.length})`,
   }[sectionStatus];
 
   const deskCols = showsSlot ? '6rem 1fr 3.5rem' : '6rem 1fr';

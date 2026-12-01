@@ -6,7 +6,7 @@ import api from '../../../lib/api';
 import type { Slot, UnitConfig, Zone } from '../../../lib/types';
 import { GOODS_LABELS, STATUS_LABEL, VEHICLE_LABEL } from '../constants';
 import SlotModal from '../components/SlotModal';
-import ResponsiveDataToolbar, { SearchButton } from '../components/ResponsiveDataToolbar';
+import ResponsiveDataToolbar, { searchButton } from '../components/ResponsiveDataToolbar';
 import { slotGoodsPriority } from '../slotGoods';
 
 function slotUnitLabel(slot: Slot) {
@@ -271,7 +271,7 @@ export default function SlotsTab() {
                 onSelect={(value) => { setSearchDraft(value); setSearchOpen(false); }}
                 filterOption={(inputValue, option) => String(option?.value ?? '').toLocaleLowerCase('vi-VN').includes(inputValue.toLocaleLowerCase('vi-VN'))}
               >
-                <Input.Search allowClear placeholder="Nhập tên slot" enterButton={<SearchButton />} onSearch={submitNameSearch} />
+                <Input.Search allowClear placeholder="Nhập tên slot" enterButton={searchButton} onSearch={submitNameSearch} />
               </AutoComplete>
             </Space>
           <Space orientation="vertical" size={4}>

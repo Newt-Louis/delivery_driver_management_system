@@ -114,7 +114,7 @@ export function useWaitingScreen() {
     if (!activeTab || !unitKeys.includes(activeTab)) setActiveTab(unitKeys[0]);
   }, [activeTab, unitKeys]);
 
-  const mallName  = brand?.mall.mallName ?? 'THISO GROUP';
+  const mallName  = brand?.mall.mallName ?? 'Thiso Group';
   const tagline   = brand?.mall.tagline  ?? 'Hệ thống điều phối giao-nhận hàng thông minh';
   const mallLogo  = brand?.mall.logoUrl  ?? null;
   const driverUrl = `${window.location.origin}/register`;

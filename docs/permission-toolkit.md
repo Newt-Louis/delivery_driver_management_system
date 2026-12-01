@@ -65,7 +65,7 @@ Toolkit tách bốn lớp quyền:
 
 Rule lifecycle hiện tại:
 
-- `SUPERADMIN`: tài khoản duy nhất, quản trị system-wide master data. User API thường chỉ cho CUD `ADMIN_LOC` và `ADMIN_OPE`; không dùng UI/API thường để tạo thêm `SUPERADMIN`.
+- `SUPERADMIN`: tài khoản duy nhất, quản trị system-wide master data. User API cho phép tạo và chỉnh sửa `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING` và `CHECKIN`; không dùng UI/API thường để tạo thêm `SUPERADMIN`.
 - `ADMIN_LOC`: CUD `RECEIVING` và `CHECKIN` trong cùng `BusinessLocation`.
 - `ADMIN_OPE`: không quản trị user và không quản trị master data system-wide. Role này tập trung vận hành nghiệp vụ chính như đăng ký nội bộ, check-in, nhận hàng, hủy, hoàn tất, theo dõi/report theo quyền.
 - `RECEIVING`: thao tác nhận hàng theo unit được gán.
@@ -73,7 +73,7 @@ Rule lifecycle hiện tại:
 
 Rule scope assignment hiện tại:
 
-- `SUPERADMIN`: gán/sửa unit scope cho `ADMIN_LOC` và `ADMIN_OPE`.
+- `SUPERADMIN`: quản trị phạm vi của `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING` và `CHECKIN`.
 - `ADMIN_LOC`: gán/sửa unit scope cho `ADMIN_OPE`, `RECEIVING`, `CHECKIN` trong location của mình.
 - `ADMIN_LOC` không CUD lifecycle của `ADMIN_OPE`; route location-staff chỉ cho update scope-only với `ADMIN_OPE`.
 

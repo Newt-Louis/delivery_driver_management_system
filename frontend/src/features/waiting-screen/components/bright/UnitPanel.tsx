@@ -29,8 +29,8 @@ const VEHICLE_GROUPS: Array<{ label: string; vehicleType: VehicleType }> = [
 
 const STATE_LABEL: Record<WaitingBoardRowState, string> = {
   EMPTY: 'Trống',
-  CALLED: 'Đang gọi vào',
-  RECEIVING: 'Đang nhận hàng',
+  CALLED: 'Đang gọi',
+  RECEIVING: 'Đang nhận',
   FOREIGN: 'Mượn slot',
   UNAVAILABLE: 'Tạm ngưng',
 };
@@ -139,7 +139,7 @@ function SlotBoardSection({ unitBoard, brand, highlightId, desktop }: { unitBoar
       key: 'ticket',
       width: '28%',
       render: (_, row) => row.occupant
-        ? <Typography.Text strong className="break-words">{row.occupant.ticketCode ?? '—'}</Typography.Text>
+        ? <Typography.Text className="break-words">{row.occupant.ticketCode ?? '—'}</Typography.Text>
         : <Typography.Text type="secondary">{row.state === 'UNAVAILABLE' ? 'Tạm ngưng' : 'Trống'}</Typography.Text>,
     },
     {
@@ -150,8 +150,8 @@ function SlotBoardSection({ unitBoard, brand, highlightId, desktop }: { unitBoar
         ? <Typography.Text strong className="break-words text-base">{row.occupant.vehiclePlate}</Typography.Text>
         : <Typography.Text type="secondary">—</Typography.Text>,
     },
-    { title: 'Trạng thái', key: 'state', width: '15%', render: (_, row) => <StatusCell state={row.state} /> },
-  ];
+    // { title: 'TT', key: 'state', width: '15%', render: (_, row) => <StatusCell state={row.state} /> },
+  ]
 
   return (
     <section className="min-w-0">
@@ -159,7 +159,7 @@ function SlotBoardSection({ unitBoard, brand, highlightId, desktop }: { unitBoar
         <span className="inline-flex items-center gap-2">
           <Badge status="processing" />
           <Typography.Text strong style={{ color: token.colorPrimary, fontSize: 'clamp(1.25rem, 2.5vw, 1.75rem)' }}>
-            <NotificationOutlined className="mr-1" />Tình trạng vị trí
+            <NotificationOutlined className="mr-1" />Đang gọi / Đang nhận
           </Typography.Text>
         </span>
         <Legend />

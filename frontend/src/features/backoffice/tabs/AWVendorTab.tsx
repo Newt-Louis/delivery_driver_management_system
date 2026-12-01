@@ -31,7 +31,7 @@ import {
 } from 'antd';
 import api from '../../../lib/api';
 import type { AutoWarehouseVendor, UnitConfig } from '../../../lib/types';
-import ResponsiveDataToolbar, { SearchButton } from '../components/ResponsiveDataToolbar';
+import ResponsiveDataToolbar, { searchButton } from '../components/ResponsiveDataToolbar';
 import { useAuth } from '../../../context/AuthContext';
 
 type VendorForm = {
@@ -376,7 +376,7 @@ export default function AWVendorTab() {
                 onSelect={(value) => { setSearchDraft(value); setSearchOpen(false); }}
                 filterOption={(inputValue, option) => String(option?.value ?? '').toLocaleLowerCase('vi-VN').includes(inputValue.toLocaleLowerCase('vi-VN'))}
               >
-                <Input.Search allowClear placeholder="Nhập tên NCC" enterButton={<SearchButton />} onSearch={submitNameSearch} />
+                <Input.Search allowClear placeholder="Nhập tên NCC" enterButton={searchButton} onSearch={submitNameSearch} />
               </AutoComplete>
             </Space>
             <Space orientation="vertical" size={4}>

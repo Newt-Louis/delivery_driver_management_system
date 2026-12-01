@@ -29,7 +29,7 @@ import {
 import api from '../../../lib/api';
 import type { Slot, UnitConfig, Zone } from '../../../lib/types';
 import { STATUS_LABEL } from '../constants';
-import ResponsiveDataToolbar, { SearchButton } from '../components/ResponsiveDataToolbar';
+import ResponsiveDataToolbar, { searchButton } from '../components/ResponsiveDataToolbar';
 import AdaptiveGrid from '../../../components/AdaptiveGrid';
 
 type ZoneForm = {
@@ -255,7 +255,7 @@ export default function ZonesTab() {
                 onSelect={(value) => { setSearchDraft(value); setSearchOpen(false); }}
                 filterOption={(inputValue, option) => String(option?.value ?? '').toLocaleLowerCase('vi-VN').includes(inputValue.toLocaleLowerCase('vi-VN'))}
               >
-                <Input.Search allowClear placeholder="Nhập tên khu" enterButton={<SearchButton />} onSearch={submitNameSearch} />
+                <Input.Search allowClear placeholder="Nhập tên khu" enterButton={searchButton} onSearch={submitNameSearch} />
               </AutoComplete>
             </Space>
             <Space orientation="vertical" size={4}>

@@ -99,7 +99,7 @@ export function enforceScope(req: Request, res: Response, next: NextFunction): v
   }
 
   if (queryBusinessLocationId && queryBusinessLocationId !== businessLocationId) {
-    res.status(403).json({ error: 'BusinessLocation yêu cầu không khớp khu vực vận hành hiện tại.' });
+    res.status(403).json({ error: 'Khu vực kinh doanh yêu cầu không khớp khu vực vận hành hiện tại.' });
     return;
   }
 
@@ -110,7 +110,7 @@ export function enforceScope(req: Request, res: Response, next: NextFunction): v
       && unit.businessLocationId === businessLocationId
     ));
     if (!unitInScope) {
-      res.status(403).json({ error: 'UnitConfig yêu cầu không thuộc khu vực vận hành hiện tại.' });
+      res.status(403).json({ error: 'Cấu hình đơn vị yêu cầu không thuộc khu vực vận hành hiện tại.' });
       return;
     }
   }

@@ -48,7 +48,7 @@ import {
 } from '../api';
 import { STAFF_ROLE_META } from '../constants';
 import type { StaffUser } from '../types';
-import ResponsiveDataToolbar, { SearchButton } from '../components/ResponsiveDataToolbar';
+import ResponsiveDataToolbar, { searchButton } from '../components/ResponsiveDataToolbar';
 
 type StaffRoleValue = 'ADMIN_OPE' | 'RECEIVING' | 'CHECKIN';
 type StaffForm = {
@@ -536,7 +536,7 @@ export default function StaffUsersTab() {
                 onSelect={(value) => { setSearchDraft(value); setSearchOpen(false); }}
                 filterOption={(inputValue, option) => String(option?.value ?? '').toLocaleLowerCase('vi-VN').includes(inputValue.toLocaleLowerCase('vi-VN'))}
               >
-                <Input.Search allowClear placeholder="Tên, email, bộ phận..." enterButton={<SearchButton />} onSearch={submitNameSearch} />
+                <Input.Search allowClear placeholder="Tên, email, bộ phận..." enterButton={searchButton} onSearch={submitNameSearch} />
               </AutoComplete>
             </Space>
             <Space orientation="vertical" size={4}>

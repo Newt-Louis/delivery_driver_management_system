@@ -18,7 +18,7 @@ interface BusinessLocationSelectorModalProps {
 
 export default function BusinessLocationSelectorModal({
   open,
-  title = 'Chọn khu vực giao hàng',
+  title = 'Chọn địa điểm giao hàng',
   description = 'Vui lòng chọn nơi bạn muốn giao hàng',
   locations,
   currentId,
@@ -50,7 +50,7 @@ export default function BusinessLocationSelectorModal({
         {loading ? (
           <Skeleton active avatar paragraph={{ rows: 3 }} />
         ) : locations.length === 0 ? (
-          <Empty description="Chưa có BusinessLocation nào đang hoạt động." image={Empty.PRESENTED_IMAGE_SIMPLE} />
+          <Empty description="Chưa có địa điểm kinh doanh nào đang hoạt động." image={Empty.PRESENTED_IMAGE_SIMPLE} />
         ) : (
           <Row gutter={[12, 12]}>
             {locations.map((location) => {

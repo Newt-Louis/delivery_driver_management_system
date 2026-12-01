@@ -17,7 +17,7 @@ export default function Home() {
     <main className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6">
       <div className="flex w-full max-w-lg flex-col items-center gap-6 text-center">
         <Typography.Title level={1} className="!mb-0 !text-3xl sm:!text-4xl">
-          Hệ thống điều phối nhận hàng THISO
+          Hệ thống điều phối giao hàng Thiso
         </Typography.Title>
         <div className="flex w-full max-w-sm flex-col gap-3">
           <Link to="/register" className="mb-2"><Button color="primary" variant="solid" size="large" block style={{ height: '80px', fontSize: '24px' }}>Đăng ký giao hàng</Button></Link>
@@ -28,7 +28,7 @@ export default function Home() {
     </main>
     <BusinessLocationSelectorModal
       open={canSelect && !selectedBusinessLocationId && !dismissed}
-      title="Chọn khu vực"
+      title="Chọn địa điểm"
       description="Vui lòng chọn nơi bạn muốn giao hàng"
       locations={locations}
       currentId={selectedBusinessLocationId}

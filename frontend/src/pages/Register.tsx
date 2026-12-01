@@ -517,7 +517,7 @@ export default function Register() {
       return;
     }
     if (businessLocationId !== verified.businessLocationId) {
-      toast.error(verified.kind === 'PO' ? 'Mã PO không tồn tại.' : 'Mã Thi Công không tồn tại.');
+      toast.error(verified.kind === 'PO' ? 'Mã PO không tồn tại ở khu vực này. Vui lòng chọn lại khu vực!' : 'Mã Thi Công không tồn tại ở khu vực này. Vui lòng chọn lại khu vực!');
       setVerified(null);
       setOrderCodeNotFound(true);
       setStep(1);
@@ -597,9 +597,9 @@ export default function Register() {
         <Space orientation="vertical" size="large" className="w-full">
           <SavedTrips />
           <div className="justify-items-center">
-            <Typography.Title level={1} className="!mb-2 !text-3xl sm:!text-4xl">Hệ thống điều phối nhận hàng THISO</Typography.Title>
+            <Typography.Title level={1} className="!mb-2 !text-3xl sm:!text-4xl">Hệ thống điều phối giao hàng Thiso</Typography.Title>
             <Typography.Paragraph type="secondary" className="!mb-0 !max-w-2xl !text-base ">
-              Nhập mã PO hoặc mã Thi Công để hệ thống kiểm tra nhanh thông tin đơn vị nhận, khu vực và loại hàng trước khi đăng ký.
+              Nhập mã PO hoặc mã Thi Công để hệ thống kiểm tra nhanh thông tin đơn vị nhận, địa điểm và loại hàng trước khi đăng ký.
             </Typography.Paragraph>
           </div>
 
@@ -619,7 +619,7 @@ export default function Register() {
                 <Form.Item
                   label="Mã PO / Thi Công"
                   validateStatus={orderCodeNotFound || locationRequired ? 'error' : undefined}
-                  help={locationRequired ? 'Vui lòng chọn khu vực giao hàng ở thanh tiêu đề (góc trên bên trái) trước khi kiểm tra mã.' : undefined}
+                  help={locationRequired ? 'Vui lòng chọn địa điểm giao hàng ở thanh tiêu đề (góc trên bên trái) trước khi kiểm tra mã.' : undefined}
                 >
                   <Space.Compact block>
                     <Input
@@ -767,8 +767,8 @@ export default function Register() {
 
       <BusinessLocationSelectorModal
         open={locationModalOpen && registrationLocation.canSelect}
-        title="Chọn khu vực giao hàng"
-        description="Vui lòng chọn khu vực giao hàng trước khi hoàn tất đăng ký."
+        title="Chọn địa điểm giao hàng"
+        description="Vui lòng chọn địa điểm giao hàng trước khi hoàn tất đăng ký."
         locations={registrationLocation.locations}
         currentId={registrationLocation.businessLocationId}
         loading={registrationLocation.isLoading}
