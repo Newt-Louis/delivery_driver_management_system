@@ -44,8 +44,12 @@ export function formatTicketCode(
   ticketNumber: number,
   unitConfig?: Partial<UnitBrandSource> | null,
 ): string {
+  return `${unitTicketPrefix(unit, unitConfig)}-${formatTicketNumber(vehicleType, ticketNumber)}`;
+}
+
+export function formatTicketNumber(vehicleType: string, ticketNumber: number): string {
   const vehiclePrefix: Record<string, string> = { TRUCK: 'T', MOTORBIKE: 'M' };
-  return `${unitTicketPrefix(unit, unitConfig)}-${vehiclePrefix[vehicleType] ?? 'X'}${String(ticketNumber).padStart(3, '0')}`;
+  return `${vehiclePrefix[vehicleType] ?? 'X'}${String(ticketNumber).padStart(3, '0')}`;
 }
 
 export function getDeliveryUnitConfig(delivery: DeliveryRegistration): Partial<UnitBrandSource> | null {

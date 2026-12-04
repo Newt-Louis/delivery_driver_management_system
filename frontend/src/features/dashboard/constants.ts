@@ -44,7 +44,7 @@ export const STATUS_ORDER: Record<string, number> = {
 export const STATUS_FILTER_OPTIONS: { k: StatusFilter; label: string; color: string }[] = [
   { k: 'ALL', label: 'Tất cả', color: 'bg-thiso-200 text-thiso-900' },
   { k: 'WAITING', label: 'Chờ gọi', color: 'bg-thiso-200 text-thiso-900' },
-  { k: 'CALLED', label: 'Đã gọi', color: 'bg-thiso-200 text-thiso-900' },
+  { k: 'CALLED', label: 'Đang gọi', color: 'bg-thiso-200 text-thiso-900' },
   { k: 'RECEIVING', label: 'Nhận hàng', color: 'bg-thiso-200 text-thiso-900' },
 ];
 

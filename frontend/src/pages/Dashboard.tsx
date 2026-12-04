@@ -5,7 +5,6 @@ import CallModal from '../features/dashboard/components/CallModal';
 import CancelReasonModal from '../features/dashboard/components/CancelReasonModal';
 import DashboardAlerts from '../features/dashboard/components/DashboardAlerts';
 import DashboardHeader from '../features/dashboard/components/DashboardHeader';
-import DashboardLegend from '../features/dashboard/components/DashboardLegend';
 import DashboardTabs from '../features/dashboard/components/DashboardTabs';
 import LoadingState from '../features/dashboard/components/LoadingState';
 import UnitTabView from '../features/dashboard/components/UnitTabView';
@@ -116,7 +115,6 @@ export default function Dashboard() {
         />
       )}
 
-      <DashboardLegend />
     </div>
   );
 }

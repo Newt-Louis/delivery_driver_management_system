@@ -3,11 +3,12 @@ import { Button, Card, Collapse, Empty, Grid, Space, Table, Tag, Typography } fr
 import type { ColumnsType } from 'antd/es/table';
 import StatusBadge from '../../../components/StatusBadge';
 import type { DeliveryRegistration, UnitDispatch } from '../../../lib/types';
+import { formatTicketNumber } from '../../../lib/unitPresentation';
 import { downloadCsv } from '../../../lib/export';
 import { formatWait } from '../../../lib/utils';
 import { DISPATCH_CSV_HEADERS, GOODS_CSV_LABEL, VEHICLE_FULL } from '../constants';
 import type { DeliveryLifecycleAction, StatusFilter, UnitKey, VehicleTypeFilter } from '../types';
-import { buildDispatchCsvRows, filterDispatchDeliveries, getDeliveryUnitConfig, getDeliveryWaitState, getTicketCode, getUnitMeta } from '../utils';
+import { buildDispatchCsvRows, filterDispatchDeliveries, getDeliveryUnitConfig, getDeliveryWaitState, getUnitMeta } from '../utils';
 import FilterBar from './FilterBar';
 import UnitBrandMark from './UnitBrandMark';
 import DeliveryDetailPanel from './DeliveryDetailPanel';
@@ -71,7 +72,7 @@ export default function QueueTable({ receivingOnly = false, deliveries, unit, un
   const columns: ColumnsType<DeliveryRegistration> = [
     // { title: 'Mã ĐK', dataIndex: 'registrationCode', width: 80 },
     // { title: 'Nhà cung cấp', key: 'vendor', width: 100, render: (_, d) => <>{d.vendorName}{d.poNumber && <div>PO: {d.poNumber}</div>}</> },
-    { title: 'Số thẻ', key: 'ticket', width: 120, render: (_, d) => getTicketCode(d, config(d)) ?? '—' },
+    { title: 'Số thẻ', key: 'ticket', width: 120, render: (_, d) => d.ticketNumber ? formatTicketNumber(d.vehicleType, d.ticketNumber) : '—' },
     { title: 'Biển số · Tài xế', key: 'driver', width: 160, render: (_, d) => <><Typography.Text strong>{d.vehiclePlate}</Typography.Text><br />{d.driverName}<br />{d.driverPhone}{!!d.callCount && <div>Gọi {d.callCount} lần</div>}</> },
     ...(!unit ? [{ title: 'Đơn vị', key: 'unit', width: 60, render: (_: unknown, d: DeliveryRegistration) => { const meta = getUnitMeta(d.receivingUnit, config(d)); return <Space><UnitBrandMark meta={meta} />{meta.label}</Space>; } }] : []),
     { title: 'Vị trí', key: 'slot', width: 60, render: (_, d) => slotCell(d) },
@@ -114,7 +115,7 @@ export default function QueueTable({ receivingOnly = false, deliveries, unit, un
             const meta = getUnitMeta(d.receivingUnit, config(d));
             return {
               key: d.id,
-              label: <Space orientation="vertical" size={2} className="min-w-0"><Space wrap><Typography.Text strong>{d.vehiclePlate}</Typography.Text><StatusBadge status={d.status} /></Space><Typography.Text type="secondary" style={{ overflowWrap: 'anywhere' }}>{getTicketCode(d, config(d)) ?? 'Chưa có số thẻ'} · {meta.label}</Typography.Text></Space>,
+              label: <Space orientation="vertical" size={2} className="min-w-0"><Space wrap><Typography.Text strong>{d.vehiclePlate}</Typography.Text><StatusBadge status={d.status} /></Space><Typography.Text type="secondary" style={{ overflowWrap: 'anywhere' }}>{d.ticketNumber ? formatTicketNumber(d.vehicleType, d.ticketNumber) : 'Chưa có số thẻ'} · {meta.label}</Typography.Text></Space>,
               children: <Space orientation="vertical" size="middle" className="w-full"><Space align="start"><Typography.Text type="secondary">Thời gian:</Typography.Text>{waitInfo(d)}</Space>{d.detailRestricted ? <Typography.Text type="secondary">Xe của đơn vị khác đang mượn slot. Không có quyền xem chi tiết.</Typography.Text> : <DeliveryDetailPanel id={d.id} />}{actions(d)}</Space>,
             };
           })}

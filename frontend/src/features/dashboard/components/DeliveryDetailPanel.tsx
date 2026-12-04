@@ -50,7 +50,6 @@ export default function DeliveryDetailPanel({ id }: Props) {
           { key: 'checkin', label: 'Check-in', children: formatDateTime(d.checkinTime) },
           { key: 'called', label: 'Được gọi', children: formatDateTime(d.calledTime) },
           { key: 'start', label: 'Bắt đầu nhận', children: formatDateTime(d.receivingStartTime) },
-          { key: 'completed', label: 'Hoàn tất', children: formatDateTime(d.completedTime) },
           ...(d.assignedSlot ? [{ key: 'slot', label: 'Vị trí được phân công', children: `${d.assignedSlot.name}${d.assignedSlot.zone ? ` (${d.assignedSlot.zone.code})` : ''}` }] : []),
         ]}
       />
