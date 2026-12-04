@@ -33,8 +33,12 @@ export default function UnitTabView({
 
   return (
     <div>
-      <UnitHeader unit={unit} unitDispatch={unitDispatch} />
-      <AICard unitDispatch={unitDispatch} onAction={receivingOnly ? undefined : onSuggestionAction} />
+      {!receivingOnly && (
+        <>
+          <UnitHeader unit={unit} unitDispatch={unitDispatch} />
+          <AICard unitDispatch={unitDispatch} onAction={onSuggestionAction} />
+        </>
+      )}
       <Typography.Title level={4}>Đang điều phối ({unitDispatch.active.length})</Typography.Title>
       <QueueTable
         receivingOnly={receivingOnly}

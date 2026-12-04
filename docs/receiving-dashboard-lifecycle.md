@@ -28,6 +28,7 @@ File:
 
 Ghi chú kiến trúc frontend:
 
+- Trong tab đơn vị, chỉ `SUPERADMIN`, `ADMIN_LOC` và `ADMIN_OPE` thấy khung tổng quan đơn vị (`UnitHeader`) và khung “Gợi ý điều phối” (`AICard`) khi có gợi ý hoặc cảnh báo. Với `RECEIVING`, nội dung tab bắt đầu từ bảng “Đang điều phối”.
 - Dashboard page giữ layout gốc; feature folder chỉ chứa các trách nhiệm con để page compose lại.
 - Tab `Tất cả` tổng hợp các unit backend trả về và có bốn ô: lượt đăng ký hôm nay, lượt check-in hôm nay, số dòng cảnh báo và số dòng xử lý gấp. Hai ô cảnh báo mở danh sách tương ứng; số đếm là số thông báo hiển thị, gồm cả dòng tổng hợp và dòng theo xe nên một xe có thể xuất hiện trong nhiều thông báo. Lỗi tải dữ liệu vẫn được hiển thị riêng ngay trên tab. Các tab đơn vị giữ cảnh báo và thao tác hiện có.
 - Unit label/icon/color/ticket prefix dùng `frontend/src/lib/unitPresentation.ts`, ưu tiên metadata từ `UnitConfig` trong payload backend.
