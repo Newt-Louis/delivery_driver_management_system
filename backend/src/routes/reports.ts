@@ -13,7 +13,7 @@ import {
 } from '../modules/reports/reportService';
 
 const router = Router();
-router.use(authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING'));
+router.use(authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE'));
 
 async function reportContext(req: Request) {
   const query = ReportFormRequest.parseReportQuery(req.query as Record<string, unknown>);

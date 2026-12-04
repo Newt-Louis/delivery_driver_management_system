@@ -234,11 +234,12 @@ Role hiện có:
 Frontend protected routes:
 
 - `/check-in`: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`, `CHECKIN`.
+- Trang nội bộ kiểm tra phiên khi mở URL trực tiếp qua Nginx hoặc Vite. Tài khoản đã đăng nhập thiếu quyền nhận HTTP 403. Khi chuyển trang trong React, trang 403 hiển thị ngay tại URL bị từ chối. Người chưa đăng nhập được chuyển đến `/login`.
 - `/dashboard`: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING`.
-- `/docks`: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING`.
+- `/docks`: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`.
 - `/backoffice`: `SUPERADMIN`, `ADMIN_LOC`.
 - `/superadmin`: chỉ `SUPERADMIN`.
-- `/receiving-times`: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING`.
+- `/receiving-times`: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`.
 - `/reports`: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`.
 - `/histories`: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`.
 

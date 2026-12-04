@@ -7,6 +7,7 @@ import UnitHeader from './UnitHeader';
 import UpcomingSection from './UpcomingSection';
 
 interface UnitTabViewProps {
+  receivingOnly: boolean;
   unit: UnitKey;
   unitDispatch?: UnitDispatch;
   actionLoading: string | null;
@@ -17,6 +18,7 @@ interface UnitTabViewProps {
 }
 
 export default function UnitTabView({
+  receivingOnly,
   unit,
   unitDispatch,
   actionLoading,
@@ -32,9 +34,10 @@ export default function UnitTabView({
   return (
     <div>
       <UnitHeader unit={unit} unitDispatch={unitDispatch} />
-      <AICard unitDispatch={unitDispatch} onAction={onSuggestionAction} />
+      <AICard unitDispatch={unitDispatch} onAction={receivingOnly ? undefined : onSuggestionAction} />
       <Typography.Title level={4}>Đang điều phối ({unitDispatch.active.length})</Typography.Title>
       <QueueTable
+        receivingOnly={receivingOnly}
         // Own deliveries + other units' vehicles currently in this unit's slots (read-only rows).
         deliveries={unitDispatch.lentSlotRows?.length ? [...unitDispatch.active, ...unitDispatch.lentSlotRows] : unitDispatch.active}
         unit={unit}

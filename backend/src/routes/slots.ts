@@ -17,7 +17,7 @@ async function respond(res: Response, action: Promise<unknown>, successStatus = 
 }
 
 // GET /api/slots — active slots (Dashboard, SlotManagement, CallModal)
-router.get('/', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING'), asyncHandler(async (req, res) => {
+router.get('/', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE'), asyncHandler(async (req, res) => {
   res.json(await slotService.listSlots(true, req.scope, req.user));
 }));
 
@@ -27,7 +27,7 @@ router.get('/all', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_
 }));
 
 // PATCH /api/slots/:id/status
-router.patch('/:id/status', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING'), asyncHandler(async (req, res) => {
+router.patch('/:id/status', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE'), asyncHandler(async (req, res) => {
   const status = SlotFormRequest.parseStatus(req.body);
   await respond(res, slotService.updateSlotStatus(req.params.id, status, req.user));
 }));
@@ -40,13 +40,13 @@ router.post('/reconcile', authenticate, enforceScope, requireRole('SUPERADMIN', 
 }));
 
 // POST /api/slots/:id/reconcile — recompute AVAILABLE/OCCUPIED from active deliveries.
-router.post('/:id/reconcile', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING'), asyncHandler(async (req, res) => {
+router.post('/:id/reconcile', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE'), asyncHandler(async (req, res) => {
   const force = SlotFormRequest.parseForce(req.query as Record<string, unknown>);
   await respond(res, slotService.reconcileSlot(req.params.id, force, req.user));
 }));
 
 // PATCH /api/slots/:id/assign
-router.patch('/:id/assign', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING'), asyncHandler(async (req, res) => {
+router.patch('/:id/assign', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE'), asyncHandler(async (req, res) => {
   const deliveryId = SlotFormRequest.parseAssign(req.body);
   await respond(res, slotService.assignDeliveryToSlot(req.params.id, deliveryId, req.user));
 }));

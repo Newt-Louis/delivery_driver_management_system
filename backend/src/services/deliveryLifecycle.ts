@@ -39,7 +39,7 @@ async function releaseSlotForDelivery(tx: Prisma.TransactionClient, delivery: De
   return delivery.assignedSlotId;
 }
 
-export async function completeDelivery(deliveryId: string, actor: HistoryActor = {}): Promise<CompleteDeliveryResult> {
+export async function completeDelivery(deliveryId: string, actor: HistoryActor = {}, options: { requireReceiving?: boolean } = {}): Promise<CompleteDeliveryResult> {
   return prisma.$transaction(async (tx) => {
     await lockDelivery(tx, deliveryId);
 
@@ -50,7 +50,7 @@ export async function completeDelivery(deliveryId: string, actor: HistoryActor =
     if (delivery.status === DeliveryStatus.COMPLETED) {
       return { outcome: 'already_completed', delivery, changed: false, releasedSlotId: null };
     }
-    if (!COMPLETABLE_STATUSES.includes(delivery.status)) {
+    if (!COMPLETABLE_STATUSES.includes(delivery.status) || (options.requireReceiving && delivery.status === DeliveryStatus.CALLED)) {
       return { outcome: 'invalid_status', delivery, changed: false, releasedSlotId: null };
     }
 
@@ -81,7 +81,7 @@ export async function cancelDelivery(
   deliveryId: string,
   reason: string,
   actor: HistoryActor = {},
-  options: { message?: string } = {},
+  options: { message?: string; calledOnly?: boolean } = {},
 ): Promise<CancelDeliveryResult> {
   return prisma.$transaction(async (tx) => {
     await lockDelivery(tx, deliveryId);
@@ -93,7 +93,7 @@ export async function cancelDelivery(
     if (delivery.status === DeliveryStatus.CANCELLED) {
       return { outcome: 'already_cancelled', delivery, changed: false, releasedSlotId: null };
     }
-    if (NON_CANCELLABLE_STATUSES.includes(delivery.status)) {
+    if (NON_CANCELLABLE_STATUSES.includes(delivery.status) || (options.calledOnly && delivery.status !== DeliveryStatus.CALLED)) {
       return { outcome: 'invalid_status', delivery, changed: false, releasedSlotId: null };
     }
 

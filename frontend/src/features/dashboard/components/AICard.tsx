@@ -1,7 +1,7 @@
 import { Alert, Button, Card, Space } from 'antd';
 import type { UnitDispatch } from '../../../lib/types';
 
-export default function AICard({ unitDispatch, onAction }: { unitDispatch: UnitDispatch; onAction: (id: string, slotId?: string) => void }) {
+export default function AICard({ unitDispatch, onAction }: { unitDispatch: UnitDispatch; onAction?: (id: string, slotId?: string) => void }) {
   const { alerts, recommendations } = unitDispatch.insights;
   if (!alerts.length && !recommendations.length) return null;
 
@@ -14,7 +14,7 @@ export default function AICard({ unitDispatch, onAction }: { unitDispatch: UnitD
             type={level === 'critical' ? 'error' : 'warning'}
             showIcon
             title={message}
-            action={deliveryId && <Button onClick={() => onAction(deliveryId)} size="small">Xử lý</Button>}
+            action={onAction && deliveryId && <Button onClick={() => onAction(deliveryId)} size="small">Xử lý</Button>}
           />
         ))}
         {recommendations.map(({ kind, message, deliveryId, slotId }) => (
@@ -23,7 +23,7 @@ export default function AICard({ unitDispatch, onAction }: { unitDispatch: UnitD
             type="info"
             showIcon
             title={message}
-            action={deliveryId && <Button type="primary" onClick={() => onAction(deliveryId, slotId)} size="small">Gọi ngay</Button>}
+            action={onAction && deliveryId && <Button type="primary" onClick={() => onAction(deliveryId, slotId)} size="small">Gọi ngay</Button>}
           />
         ))}
       </Space>

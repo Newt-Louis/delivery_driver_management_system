@@ -34,14 +34,14 @@ const NAVIGATION_GROUPS: NavigationGroup[] = [
     key: 'operations', label: 'Vận hành', icon: <AppstoreOutlined />,
     items: [
       { to: '/dashboard', label: 'Điều phối', icon: <HomeOutlined />, roles: ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING'] },
-      { to: '/docks', label: 'Quản lý dock', icon: <AppstoreOutlined />, roles: ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING'] },
+      { to: '/docks', label: 'Quản lý dock', icon: <AppstoreOutlined />, roles: ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE'] },
       { to: '/check-in', label: 'Check-in', icon: <LoginOutlined />, roles: ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'CHECKIN'] },
     ],
   },
   {
     key: 'analytics', label: 'Phân tích', icon: <BarChartOutlined />,
     items: [
-      { to: '/receiving-times', label: 'Thời gian nhận hàng', icon: <BarChartOutlined />, roles: ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING'] },
+      { to: '/receiving-times', label: 'Thời gian nhận hàng', icon: <BarChartOutlined />, roles: ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE'] },
       { to: '/reports', label: 'Báo cáo', icon: <FileTextOutlined />, roles: ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE'] },
       { to: '/histories', label: 'Lịch sử', icon: <HistoryOutlined />, roles: ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE'] },
     ],

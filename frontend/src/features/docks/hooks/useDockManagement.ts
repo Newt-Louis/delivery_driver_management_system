@@ -12,7 +12,7 @@ export function useDockManagement() {
   const queryClient = useQueryClient();
   const socket = useSocket();
   const { hasRole, user } = useAuth();
-  const canEdit = hasRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING');
+  const canEdit = hasRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE');
 
   const { data: slots = [], isLoading, isError, refetch } = useQuery<Slot[]>({
     queryKey: ['slots', user?.businessLocationId],

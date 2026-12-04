@@ -85,10 +85,12 @@ Backend không build dashboard bằng mảng enum unit cố định. Nếu user 
 
 Hai số `totalRegisteredToday` và `totalCheckedInToday` của summary đếm theo ngày hiện tại của backend, theo thời điểm đăng ký hoặc check-in tương ứng. Nguồn gồm delivery vận hành và delivery history trong scope đơn vị, loại trùng theo `originalDeliveryId` khi bản vận hành còn tồn tại. Đăng ký mới phát `queue_updated` sau khi giao dịch thành công để dashboard làm mới; các socket và polling dự phòng hiện có tiếp tục hoạt động.
 
+Vai trò `RECEIVING` chỉ truy cập Dashboard trong nội bộ. Lượt `WAITING` chỉ xem. Với `CALLED`, nhân viên có thể gọi lại đúng slot hiện tại, hủy có lý do hoặc bắt đầu nhận. Chỉ `RECEIVING` và `AUTO_WAREHOUSE_RECEIVING` mới được hoàn tất. API mượn slot, tự điều phối, quản lý slot, báo cáo và phân tích thời gian nhận hàng dành cho các vai trò quản trị tương ứng.
+
 API lifecycle:
 
 - `GET /api/deliveries/:id/borrowable-slots`
-  - Role: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING`. Người gọi phải có quyền trên **đơn vị của xe** (`ensureDeliveryAccess`); không cần quyền trên đơn vị sở hữu slot.
+  - Role: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`. Người gọi phải có quyền trên **đơn vị của xe** (`ensureDeliveryAccess`); không cần quyền trên đơn vị sở hữu slot.
   - Chỉ cho xe `WAITING`; trạng thái khác trả 409.
   - Trả slot đang hoạt động, không `MAINTENANCE`/`RESERVED`, **cùng loại xe**, cùng `BusinessLocation`, chia hai nhóm theo đúng luật của `manualCallDelivery()`: `sameUnit` (`slot.assignedUnit === delivery.receivingUnit`, số xe đang chiếm < `maxCapacity`) và `otherUnits` (khác đơn vị, không có xe nào). Mỗi slot chỉ gồm `id`, `name`, `vehicleType`, `maxCapacity`, `activeCount`, `zone { id, code, name }`, `unitConfig` (trường hiển thị).
 - `PATCH /api/deliveries/:id/call`

@@ -82,7 +82,18 @@ Chạy thủ công việc đóng cuối ngày cho phạm vi người dùng.
 
 ## Vòng Đời Chuyến (`SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING`)
 
+Vai trò `RECEIVING` chỉ truy cập Dashboard trong nội bộ. Lượt `WAITING` chỉ xem. Với `CALLED`, nhân viên có thể gọi lại đúng slot hiện tại, hủy có lý do hoặc bắt đầu nhận. Chỉ `RECEIVING` và `AUTO_WAREHOUSE_RECEIVING` mới được hoàn tất. API mượn slot, tự điều phối, quản lý slot, báo cáo và phân tích thời gian nhận hàng dành cho các vai trò quản trị tương ứng.
+
 Người dùng phải có quyền trên **đơn vị của chuyến**. Chuyến khác khu vực hoặc ngoài đơn vị được cấp trả `403`.
+
+### Quét QR để bắt đầu và hoàn tất nhận hàng
+
+QR do web tạo chứa URL `/track/<registrationCode>`. API công khai `GET /api/track/:code` trả về `id` và `status` của lượt giao. Ứng dụng nhân viên dùng `id` này và Bearer token của người đang đăng nhập khi gửi thao tác.
+
+- Khi nhân viên chọn bắt đầu nhận và xe đang `CALLED`, gửi `PATCH /api/deliveries/:id/start-receiving`.
+- Khi nhân viên xác nhận hoàn tất và xe đang `RECEIVING` hoặc `AUTO_WAREHOUSE_RECEIVING`, gửi `PATCH /api/deliveries/:id/complete`.
+
+Hai PATCH không yêu cầu request body. Backend tự xác định khu vực và đơn vị từ lượt giao và kiểm tra quyền của tài khoản. Tra cứu mã là thao tác đọc; chính yêu cầu PATCH quyết định việc chuyển trạng thái. Một lần gửi lại cùng yêu cầu bắt đầu nhận không chuyển thành yêu cầu hoàn tất.
 
 ### `GET /api/deliveries/:id`
 
@@ -133,7 +144,7 @@ Danh sách chuyến trong phạm vi (dùng cho màn hình nội bộ khác).
 
 ## Slot
 
-### `GET /api/slots` (`SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING`), `GET /api/slots/all` (`SUPERADMIN`, `ADMIN_LOC`, gồm slot ngưng hoạt động)
+### `GET /api/slots` (`SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`), `GET /api/slots/all` (`SUPERADMIN`, `ADMIN_LOC`, gồm slot ngưng hoạt động)
 
 Mỗi slot: `id`, `name`, `assignedUnit`, `vehicleType`, `acceptedGoods`, `goodsPriority`, `autoAssign`, `maxCapacity`, `status`, `isActive`, `lastUsedAt`, `zoneId`, `zone { id, code, name, unitConfig }`, `deliveries[]` (xe đang ở slot: `id`, `status`, `ticketNumber`, `vehiclePlate`, `vehicleType`, `goodsType`, `receivingUnit`, `unitConfigId`, `assignedSlotId`, `vendorName`, `checkinTime`, `calledTime`, `receivingStartTime`, `createdAt`). Không trả `code`.
 

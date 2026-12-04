@@ -14,6 +14,7 @@ import { getDeliveryUnitConfig } from '../features/dashboard/utils';
 
 export default function Dashboard() {
   const {
+    receivingOnly,
     activeTab,
     setActiveTab,
     summary,
@@ -51,7 +52,7 @@ export default function Dashboard() {
 
   return (
     <div className="py-5 px-4">
-      {callTarget && (
+      {!receivingOnly && callTarget && (
         <CallModal
           delivery={callTarget}
           preselectedSlotId={callPreSlot}
@@ -82,7 +83,7 @@ export default function Dashboard() {
         totalActive={totalActive}
         onChange={setActiveTab}
       />
-      <DashboardAlerts summary={summary} onExpireDone={invalidateAll} showOperationalAlerts={activeTab !== 'ALL'} />
+      <DashboardAlerts summary={summary} onExpireDone={receivingOnly ? undefined : invalidateAll} showOperationalAlerts={activeTab !== 'ALL'} />
 
       {isLoading && <LoadingState />}
 
@@ -104,6 +105,7 @@ export default function Dashboard() {
 
       {!isLoading && activeTab && activeTab !== 'ALL' && (
         <UnitTabView
+          receivingOnly={receivingOnly}
           unit={activeTab}
           unitDispatch={activeUnitDispatch}
           actionLoading={actionLoading}

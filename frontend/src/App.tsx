@@ -1,3 +1,4 @@
+import { Result } from 'antd';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Home from './pages/Home';
@@ -18,15 +19,11 @@ import StaffShell from './components/layout/StaffShell';
 import PublicShell from './components/layout/PublicShell';
 import ToastContainer from './components/ToastContainer';
 
-function homePathForRole(role?: string) {
-  return role === 'CHECKIN' ? '/check-in' : '/dashboard';
-}
-
 function ProtectedRoute({ children, roles }: { children: React.ReactNode; roles?: string[] }) {
-  const { isAuthenticated, hasRole, user, isLoading } = useAuth();
+  const { isAuthenticated, hasRole, isLoading } = useAuth();
   if (isLoading) return null;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (roles && !hasRole(...roles)) return <Navigate to={homePathForRole(user?.role)} replace />;
+  if (roles && !hasRole(...roles)) return <Result status="403" title="403" subTitle="Bạn không có quyền truy cập trang này." />;
   return <>{children}</>;
 }
 
@@ -63,10 +60,10 @@ export default function App() {
       <Route path="/track/:code" element={<Track />} />
       <Route path="/check-in" element={<ProtectedRoute roles={['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'CHECKIN']}><CheckIn /></ProtectedRoute>} />
       <Route path="/dashboard" element={<ProtectedRoute roles={['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING']}><Dashboard /></ProtectedRoute>} />
-      <Route path="/docks" element={<ProtectedRoute roles={['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING']}><DockManagement /></ProtectedRoute>} />
+      <Route path="/docks" element={<ProtectedRoute roles={['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE']}><DockManagement /></ProtectedRoute>} />
       <Route path="/superadmin" element={<ProtectedRoute roles={['SUPERADMIN']}><Superadmin /></ProtectedRoute>} />
       <Route path="/backoffice" element={<ProtectedRoute roles={['SUPERADMIN', 'ADMIN_LOC']}><Backoffice /></ProtectedRoute>} />
-      <Route path="/receiving-times" element={<ProtectedRoute roles={['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING']}><ReceivingTimes /></ProtectedRoute>} />
+      <Route path="/receiving-times" element={<ProtectedRoute roles={['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE']}><ReceivingTimes /></ProtectedRoute>} />
       <Route path="/reports" element={<ProtectedRoute roles={['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE']}><Reports /></ProtectedRoute>} />
       <Route path="/histories" element={<ProtectedRoute roles={['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE']}><Histories /></ProtectedRoute>} />
       <Route path="/" element={isLoading ? null : <Home />} />

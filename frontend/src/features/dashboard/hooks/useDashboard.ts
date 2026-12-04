@@ -166,6 +166,7 @@ export function useDashboard() {
   }
 
   return {
+    receivingOnly: user?.role === 'RECEIVING',
     activeTab,
     setActiveTab,
     summary,

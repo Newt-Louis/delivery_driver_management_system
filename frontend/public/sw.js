@@ -62,6 +62,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
+          if (!response.ok || response.headers.get('Cache-Control')?.includes('no-store')) return response;
           const copy = response.clone();
           caches.open(APP_SHELL_CACHE).then((cache) => cache.put('/index.html', copy));
           return response;

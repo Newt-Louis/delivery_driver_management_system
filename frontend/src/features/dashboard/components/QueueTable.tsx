@@ -15,6 +15,7 @@ import { LoadMoreTrigger } from './LoadMoreTrigger';
 import { useProgressiveRows } from '../hooks/useProgressiveRows';
 
 interface Props {
+  receivingOnly?: boolean;
   deliveries: DeliveryRegistration[];
   unit?: UnitKey;
   unitConfig?: UnitDispatch['unitConfig'];
@@ -25,7 +26,7 @@ interface Props {
   actionLoading: string | null;
 }
 
-export default function QueueTable({ deliveries, unit, unitConfig, unitConfigsByUnit, onCall, onAction, onRecall, actionLoading }: Props) {
+export default function QueueTable({ receivingOnly = false, deliveries, unit, unitConfig, unitConfigsByUnit, onCall, onAction, onRecall, actionLoading }: Props) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [vehicleFilter, setVehicleFilter] = useState<VehicleTypeFilter>('ALL');
@@ -60,10 +61,10 @@ export default function QueueTable({ deliveries, unit, unitConfig, unitConfigsBy
     // The backend rejects these actions anyway when the user has no permission on the vehicle's unit.
     const busy = !!d.isLentSlotRow || !!actionLoading;
     return <Space wrap size="small" style={{ maxWidth: 170 }} onClick={event => event.stopPropagation()}>
-      {d.status === 'WAITING' && <Button color="cyan" variant="solid" disabled={!!d.isLentSlotRow} onClick={() => onCall(d)} size="small">Mượn slot</Button>}
+      {!receivingOnly && d.status === 'WAITING' && <Button color="cyan" variant="solid" disabled={!!d.isLentSlotRow} onClick={() => onCall(d)} size="small">Mượn slot</Button>}
       {d.status === 'CALLED' && <><Button type="primary" disabled={busy} loading={actionLoading === d.id + 'start-receiving'} onClick={() => onAction(d.id, 'start-receiving')} size="small">Bắt đầu nhận</Button><Button color="orange" variant="solid" disabled={busy} loading={actionLoading === d.id + 'recall'} onClick={() => onRecall(d)} size="small">Gọi lại</Button></>}
       {['RECEIVING', 'AUTO_WAREHOUSE_RECEIVING'].includes(d.status) && <Button color="green" variant="solid" disabled={busy} loading={actionLoading === d.id + 'complete'} onClick={() => onAction(d.id, 'complete')} size="small">Hoàn tất</Button>}
-      {!['COMPLETED', 'CANCELLED'].includes(d.status) && <Button danger disabled={busy} onClick={() => onAction(d.id, 'cancel')} size="small">Hủy</Button>}
+      {(receivingOnly ? d.status === 'CALLED' : !['COMPLETED', 'CANCELLED'].includes(d.status)) && <Button danger disabled={busy} onClick={() => onAction(d.id, 'cancel')} size="small">Hủy</Button>}
     </Space>;
   }
 
@@ -82,7 +83,7 @@ export default function QueueTable({ deliveries, unit, unitConfig, unitConfigsBy
   ];
   const emptyText = deliveries.length ? 'Không tìm thấy kết quả phù hợp' : 'Không có xe nào đang điều phối';
   return <Space orientation="vertical" size="middle" className="w-full">
-    <FilterBar search={search} onSearch={value => { setSearch(value); reset(); }} statusFilter={statusFilter} onStatus={value => { setStatusFilter(value); reset(); }} vehicleFilter={vehicleFilter} onVehicle={value => { setVehicleFilter(value); reset(); }} total={filtered.length} onExport={() => downloadCsv('dieu-phoi-hang-cho', DISPATCH_CSV_HEADERS, buildDispatchCsvRows(filtered.filter(d => !d.isLentSlotRow), unitConfigsByUnit ?? (unitConfig ? { [unit ?? '']: unitConfig } : undefined)))} />
+    <FilterBar search={search} onSearch={value => { setSearch(value); reset(); }} statusFilter={statusFilter} onStatus={value => { setStatusFilter(value); reset(); }} vehicleFilter={vehicleFilter} onVehicle={value => { setVehicleFilter(value); reset(); }} total={filtered.length} onExport={receivingOnly ? undefined : () => downloadCsv('dieu-phoi-hang-cho', DISPATCH_CSV_HEADERS, buildDispatchCsvRows(filtered.filter(d => !d.isLentSlotRow), unitConfigsByUnit ?? (unitConfig ? { [unit ?? '']: unitConfig } : undefined)))} />
     {screens.lg
       ? <Card size="small" styles={{ body: { padding: 0 } }}>
         <Table<DeliveryRegistration>

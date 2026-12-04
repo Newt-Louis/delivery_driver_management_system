@@ -45,6 +45,28 @@ router.post('/face-id/register/options', authenticate, asyncHandler(async (req, 
   await respond(res, authService.faceRegistrationOptions(req.user!, authRequestContext(req)));
 }));
 
+// Used by the web server before serving an internal page on a direct navigation.
+const staffPageRoles = new Map<string, string[]>([
+  ['dashboard', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING']],
+  ['check-in', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'CHECKIN']],
+  ['docks', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE']],
+  ['receiving-times', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE']],
+  ['reports', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE']],
+  ['histories', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE']],
+  ['backoffice', ['SUPERADMIN', 'ADMIN_LOC']],
+  ['superadmin', ['SUPERADMIN']],
+]);
+
+router.get('/staff-page', authenticate, (req, res) => {
+  const page = req.get('X-Staff-Page')?.toLowerCase() ?? '';
+  res.set('Cache-Control', 'no-store');
+  if (!staffPageRoles.get(page)?.includes(req.user!.role)) {
+    res.status(403).json({ error: 'Forbidden', message: 'Bạn không có quyền truy cập trang này.' });
+    return;
+  }
+  res.sendStatus(204);
+});
+
 router.get('/me', authenticate, asyncHandler(async (req, res) => {
   await respond(res, authService.currentUser(req.user!, req.authSession));
 }));

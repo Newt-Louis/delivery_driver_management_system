@@ -85,6 +85,7 @@ export async function manualCallDelivery(args: {
   deliveryId: string;
   slotId: string;
   calledByUserId: string;
+  recallOnly?: boolean;
   actor?: HistoryActor;
 }): Promise<ManualCallResult> {
   return prisma.$transaction(async (tx) => {
@@ -98,6 +99,10 @@ export async function manualCallDelivery(args: {
     const delivery = await refreshDelivery(tx, args.deliveryId);
     if (!delivery) {
       return { outcome: 'delivery_not_found', message: 'Not found' };
+    }
+
+    if (args.recallOnly && (delivery.status !== DeliveryStatus.CALLED || delivery.assignedSlotId !== args.slotId)) {
+      return { outcome: 'invalid_status', delivery, message: 'Nhân viên nhận hàng chỉ được gọi lại xe đang được gọi vào slot hiện tại.' };
     }
 
     if (!CALLABLE_STATUSES.includes(delivery.status)) {

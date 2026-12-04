@@ -42,7 +42,7 @@ Mục đích:
 
 - TV/khu chờ hiển thị xe đang chờ, xe được gọi, thông tin ticket/slot.
 - Mỗi panel đơn vị có hai khung, mỗi khung tách xe tải/xe máy:
-  - **"Tình trạng vị trí"**: theo quy tắc R1 (`business-location-unit-zone-slot.md`), mỗi chỗ của mỗi slot là một dòng. Cột: Vị trí, Số thứ tự, Biển số xe, Trạng thái. Cột Trạng thái chỉ tô màu cả ô (có `aria-label`/`title` bằng chữ): Trống = `colorSuccess`, Đang gọi vào = `colorPrimary`, Đang nhận hàng = `colorError`, Mượn slot = `gold`, Tạm ngưng = `colorTextQuaternary`. Có dòng chú thích màu. Không phân trang.
+  - **"Tình trạng vị trí"**: theo quy tắc R1 (`business-location-unit-zone-slot.md`), mỗi chỗ của mỗi slot là một dòng. Bảng có ba cột Vị trí, Số thứ tự và Biển số xe. Chữ ở cả ba cột mang màu trạng thái của dòng, kèm tên trạng thái cho trình đọc màn hình và khi rê chuột: Trống = `colorSuccess`, Đang gọi = `colorPrimary`, Đang nhận = `colorError`, Mượn slot = `gold`, Tạm ngưng = `colorTextQuaternary`. Chú giải màu nằm ngay dưới tên đơn vị. Không phân trang.
   - Xe đơn vị khác mượn chỗ (panel cho mượn) luôn tô Gold, không đổi màu theo trạng thái. Panel đi mượn có thêm dòng Gold ở cuối, cột vị trí ghi "tên slot · đơn vị cho mượn". Khi xe mượn rời đi, dòng thêm biến mất và chỗ ở bên cho mượn trở lại Trống.
   - **"Đã check-in / Đang chờ"**: chỉ hiện **10 xe đầu hàng chờ** cho mỗi loại xe (backend giới hạn), không phân trang; tiêu đề hiện tổng thật (`waitingTotal`).
 - Màn hình hiển thị một đơn vị mỗi lần qua Ant Carousel. Ant Tabs luôn cho phép chọn trực tiếp đơn vị; tab dài có thể cuộn/vuốt ngang, không có nút "..." của Ant và không bị cắt chữ ở tab đầu (CSS `.waiting-unit-tabs` trong `frontend/src/index.css`: selector phải có `.ant-tabs .ant-tabs-nav` để thắng style của Ant; căn giữa danh sách ngắn bằng `margin-inline: auto`, không dùng `justify-content: center` vì sẽ đẩy tab đầu ra ngoài vùng cuộn được). Từ 1025px, Carousel có nút chuyển và tự sang đơn vị kế tiếp sau 60 giây; trong mỗi trạng thái hai loại xe nằm cạnh nhau và Card đơn vị cuộn dọc nội bộ. `flex-1 min-h-0` phải đặt qua `rootClassName` (wrapper `.ant-carousel`, là flex item thật của `<main>`), không đặt ở `className` (slider bên trong); nếu đặt sai, Carousel cao theo nội dung, `<main>` (`overflow: hidden`) cắt mất phần dưới và Card không cuộn được. Đến 1024px, người dùng có thể vuốt giữa các đơn vị và chọn xe tải hoặc xe máy riêng trong từng khung; nội dung cuộn dọc tự nhiên.
@@ -105,7 +105,7 @@ Frontend:
 Route:
 
 - `/docks`
-- Protected roles: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING`.
+- Protected roles: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`.
 
 Backend/API:
 

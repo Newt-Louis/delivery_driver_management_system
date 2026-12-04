@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { ArrowRightOutlined, NotificationOutlined } from '@ant-design/icons';
 import { Avatar, Badge, Card, Empty, Radio, Space, Table, Tag, Typography, theme, type TableColumnsType } from 'antd';
 import type { VehicleType } from '../../../../lib/types';
-import { countCalledInUnit } from '../../boardUtils';
 import { getUnitBrand } from '../../utils';
 import type {
   BrandConfig,
@@ -56,25 +55,11 @@ function useStateColors(): Record<WaitingBoardRowState, string> {
   };
 }
 
-function StatusCell({ state }: { state: WaitingBoardRowState }) {
-  const colors = useStateColors();
-  const { token } = theme.useToken();
-  // Color only, no visible text (rule from PLAN 5): label kept for screen readers / tooltip.
-  return (
-    <div
-      role="img"
-      aria-label={STATE_LABEL[state]}
-      title={STATE_LABEL[state]}
-      style={{ background: colors[state], borderRadius: token.borderRadiusSM, height: 28, width: '100%' }}
-    />
-  );
-}
-
 function Legend() {
   const colors = useStateColors();
   const { token } = theme.useToken();
   return (
-    <Space wrap size={[12, 4]}>
+    <Space wrap size={[12, 4]} className="justify-center">
       {LEGEND_ORDER.map((state) => (
         <span key={state} className="inline-flex items-center gap-1">
           <span aria-hidden style={{ background: colors[state], borderRadius: token.borderRadiusXS, width: 14, height: 14, display: 'inline-block' }} />
@@ -103,6 +88,8 @@ function SlotBoardSection({ unitBoard, brand, highlightId, desktop }: { unitBoar
   const { token } = theme.useToken();
   const [vehicleType, setVehicleType] = useState<VehicleType>('TRUCK');
 
+  const stateColors = useStateColors();
+
   const rowsFor = (type: VehicleType): BoardRow[] => {
     if (!unitBoard) return [];
     const placeIndex = new Map<string, number>();
@@ -126,10 +113,10 @@ function SlotBoardSection({ unitBoard, brand, highlightId, desktop }: { unitBoar
     {
       title: 'Vị trí',
       key: 'slot',
-      width: '30%',
+      width: '36%',
       render: (_, row) => (
         <Space size={4} wrap>
-          <Typography.Text strong className="break-words" title={row.slotLabel}>{row.slotLabel}</Typography.Text>
+          <Typography.Text className="break-words" title={row.slotLabel}>{row.slotLabel}<span className="sr-only"> · {STATE_LABEL[row.state]}</span></Typography.Text>
           {row.overCapacity && <Tag color="error" className="!m-0">Vượt sức chứa</Tag>}
         </Space>
       ),
@@ -137,7 +124,7 @@ function SlotBoardSection({ unitBoard, brand, highlightId, desktop }: { unitBoar
     {
       title: 'Số thứ tự',
       key: 'ticket',
-      width: '28%',
+      width: '32%',
       render: (_, row) => row.occupant
         ? <Typography.Text className="break-words">{row.occupant.ticketCode ?? '—'}</Typography.Text>
         : <Typography.Text type="secondary">{row.state === 'UNAVAILABLE' ? 'Tạm ngưng' : 'Trống'}</Typography.Text>,
@@ -145,13 +132,12 @@ function SlotBoardSection({ unitBoard, brand, highlightId, desktop }: { unitBoar
     {
       title: 'Biển số xe',
       key: 'plate',
-      width: '27%',
+      width: '32%',
       render: (_, row) => row.occupant
-        ? <Typography.Text strong className="break-words text-base">{row.occupant.vehiclePlate}</Typography.Text>
+        ? <Typography.Text className="break-words text-base">{row.occupant.vehiclePlate}</Typography.Text>
         : <Typography.Text type="secondary">—</Typography.Text>,
     },
-    // { title: 'TT', key: 'state', width: '15%', render: (_, row) => <StatusCell state={row.state} /> },
-  ]
+  ];
 
   return (
     <section className="min-w-0">
@@ -162,7 +148,6 @@ function SlotBoardSection({ unitBoard, brand, highlightId, desktop }: { unitBoar
             <NotificationOutlined className="mr-1" />Đang gọi / Đang nhận
           </Typography.Text>
         </span>
-        <Legend />
         {!desktop && <VehicleTypeSwitch value={vehicleType} onChange={setVehicleType} label="Chọn loại xe: tình trạng vị trí" />}
       </div>
       <div className={desktop ? 'grid grid-cols-2 gap-3' : ''}>
@@ -172,7 +157,12 @@ function SlotBoardSection({ unitBoard, brand, highlightId, desktop }: { unitBoar
             <Card key={group.vehicleType} size="small" className="min-w-0" styles={{ body: { padding: 0 } }} title={group.label}>
               {rows.length ? (
                 <Table
-                  className="waiting-vehicle-table"
+                  className="waiting-vehicle-table waiting-slot-table"
+                  rowHoverable={false}
+                  onRow={(row) => ({
+                    title: STATE_LABEL[row.state],
+                    style: { color: stateColors[row.state] },
+                  })}
                   columns={columns}
                   dataSource={rows}
                   rowKey="key"
@@ -257,7 +247,6 @@ function WaitingSection({ unitBoard, desktop }: { unitBoard: WaitingBoardUnit | 
 
 export default function BrightUnitPanel({ unitKey, unitBoard, highlightId, brand, desktop, cooldownSeconds }: BrightUnitPanelProps) {
   const config = getUnitBrand(brand, unitKey);
-  const calledCount = countCalledInUnit(unitBoard);
 
   return (
     <Card
@@ -265,7 +254,7 @@ export default function BrightUnitPanel({ unitKey, unitBoard, highlightId, brand
       cover={<div aria-hidden className="h-10" style={{ backgroundColor: config.primaryColor }} />}
       styles={{ body: desktop ? { height: 'calc(100% - 40px)', overflowY: 'auto', padding: 0 } : { padding: 0 } }}
     >
-      <div className="flex items-center justify-center px-4 py-3">
+      <div className="flex flex-col items-center gap-2 px-4 py-3">
         <Space size={36} wrap className="justify-center">
           <Space size={10} className="min-w-0">
             <Avatar
@@ -279,9 +268,9 @@ export default function BrightUnitPanel({ unitKey, unitBoard, highlightId, brand
               {config.displayName}
             </Typography.Title>
           </Space>
-          <Typography.Text type="danger" className="!leading-none" style={{ fontSize: 'clamp(1.5rem, 5vw, 3rem)' }}><NotificationOutlined className="mr-1" style={{ fontSize: '1em' }} />{calledCount}</Typography.Text>
           {cooldownSeconds !== null && <Typography.Text type="secondary" className="!leading-none" style={{ fontSize: 'clamp(1.5rem, 5vw, 3rem)' }}>({cooldownSeconds})</Typography.Text>}
         </Space>
+        <Legend />
       </div>
       <div className="space-y-3 px-3 pb-3">
         <SlotBoardSection unitBoard={unitBoard} brand={brand} highlightId={highlightId} desktop={desktop} />

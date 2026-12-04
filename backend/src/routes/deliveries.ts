@@ -19,7 +19,7 @@ async function respond(res: Response, action: Promise<unknown>, successStatus = 
 }
 
 // POST /api/deliveries/auto-dispatch/:unit  — manually trigger auto-assign for a unit
-router.post('/auto-dispatch/:unit', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING'), asyncHandler(async (req, res) => {
+router.post('/auto-dispatch/:unit', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE'), asyncHandler(async (req, res) => {
   const unit = DeliveryFormRequest.parseAutoDispatchUnit(req.params.unit);
   if (!unit) {
     res.status(400).json({ error: 'Đơn vị không hợp lệ' });
@@ -52,7 +52,18 @@ router.post('/manual-registration-code', publicWriteLimiter, asyncHandler(async 
 // GET /api/deliveries
 router.get('/', authenticate, enforceScope, asyncHandler(async (req, res) => {
   const query = DeliveryFormRequest.parseListQuery(req.query as Record<string, unknown>);
-  res.json(await deliveryService.listDeliveries({ ...query, scope: req.scope }));
+  let scope = req.scope;
+  if (req.user?.role === 'RECEIVING' && !scope?.unitConfigId) {
+    const unitConfigIds = req.user.operationUnits
+      .filter((unit) => unit.isActive && unit.businessLocationId === scope?.businessLocationId)
+      .map((unit) => unit.id);
+    if (!unitConfigIds.length) {
+      res.json([]);
+      return;
+    }
+    scope = { ...scope, unitConfigIds };
+  }
+  res.json(await deliveryService.listDeliveries({ ...query, scope }));
 }));
 
 // GET /api/deliveries/queue
@@ -78,7 +89,7 @@ router.patch('/:id/check-in', authenticate, enforceScope, requireRole('SUPERADMI
 }));
 
 // GET /api/deliveries/:id/borrowable-slots — slots offered by the "Mượn slot" popup
-router.get('/:id/borrowable-slots', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING'), asyncHandler(async (req, res) => {
+router.get('/:id/borrowable-slots', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE'), asyncHandler(async (req, res) => {
   await respond(res, deliveryService.getBorrowableSlots(req.params.id, req.user));
 }));
 

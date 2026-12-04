@@ -14,7 +14,7 @@ router.use(authenticate, enforceScope);
 
 router.get(
   '/receiving-times',
-  requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING'),
+  requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE'),
   asyncHandler(async (req: Request, res: Response) => {
     res.json(await getReceivingTimesOverview(req.user));
   }),
