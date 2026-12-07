@@ -92,7 +92,7 @@ export function useCheckIn() {
         return;
       }
       modal.confirm({
-        title: 'Xe giao hàng không trong khung giờ quy định, vẫn tiếp tục nhận hàng không?',
+        title: 'Xe giao hàng không trong khung giờ quy định, vẫn tiếp tục nhận hàng?',
         content: data.deliveryWindows ? `Khung giờ quy định: ${data.deliveryWindows}` : undefined,
         okText: 'Đồng ý',
         cancelText: 'Huỷ bỏ',

@@ -120,6 +120,8 @@ function errorMessage(err: unknown, fallback: string) {
   return data?.message ?? data?.error ?? fallback;
 }
 
+const vehicleTypeRequiredMessage = 'Vui lòng chọn loại xe giao hàng.';
+
 function emptyForm(): QuickForm {
   return {
     driverName: '',
@@ -128,7 +130,7 @@ function emptyForm(): QuickForm {
     vendorCode: '',
     vendorName: '',
     deliveryDate: '',
-    vehicleType: 'TRUCK',
+    vehicleType: '',
     goodsType: '',
   };
 }
@@ -142,6 +144,7 @@ export default function Register() {
   const [form, setForm] = useState<QuickForm>(emptyForm);
   const [verifying, setVerifying] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [vehicleTypeTouched, setVehicleTypeTouched] = useState(false);
   const [plateTouched, setPlateTouched] = useState(false);
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [unitConfig, setUnitConfig] = useState<UnitConfig | null>(null);
@@ -446,6 +449,7 @@ export default function Register() {
       const data = await quickVerifyOrderCode(normalizedCode, businessLocationId);
       setOrderCodeNotFound(false);
       setVerified(data);
+      setVehicleTypeTouched(false);
       setForm({
         ...emptyForm(),
         vendorCode: data.vendorCode ?? '',
@@ -483,7 +487,8 @@ export default function Register() {
       return false;
     }
     if (!form.vehicleType) {
-      toast.error('Vui lòng chọn loại xe giao hàng.');
+      setVehicleTypeTouched(true);
+      toast.error(vehicleTypeRequiredMessage);
       return false;
     }
     const phoneMessage = driverPhoneError(form.driverPhone);
@@ -583,6 +588,7 @@ export default function Register() {
     setSuccess(null);
   }
 
+  const vehicleTypeError = vehicleTypeTouched && !form.vehicleType;
   const plateErrorText = plateTouched ? vehiclePlateError(form.vehiclePlate, form.vehicleType) : '';
   const phoneErrorText = phoneTouched ? driverPhoneError(form.driverPhone) : '';
 
@@ -683,15 +689,24 @@ export default function Register() {
                 )}
 
                 <Form layout="vertical" requiredMark="optional">
-                  <Form.Item required className="!mb-4">
-                    <ConfigProvider theme={{ components: { Radio: form.vehicleType === 'MOTORBIKE' ? {
-                      buttonSolidCheckedBg: token.volcano6,
-                      buttonSolidCheckedHoverBg: token.volcano5,
-                      buttonSolidCheckedActiveBg: token.volcano7,
-                    } : {} } }}>
-                      <Radio.Group block aria-label="Loại xe giao hàng" value={form.vehicleType || undefined} onChange={(event) => setField('vehicleType', event.target.value)} options={[
-                        { label: 'Giao bằng Xe tải', value: 'TRUCK', style: { flex: 1, textAlign: 'center' } },
-                        { label: 'Giao bằng Xe máy', value: 'MOTORBIKE', style: { flex: 1, textAlign: 'center' } },
+                  <Form.Item
+                    label="Loại xe giao hàng"
+                    required
+                    className="!mb-4"
+                    validateStatus={vehicleTypeError ? 'error' : undefined}
+                    help={vehicleTypeError ? <div className="pt-2 pb-4">{vehicleTypeRequiredMessage}</div> : undefined}
+                  >
+                    <ConfigProvider theme={{ components: { Radio: {
+                      buttonBg: token.colorBgContainer,
+                      ...(form.vehicleType === 'MOTORBIKE' ? {
+                        buttonSolidCheckedBg: token.volcano6,
+                        buttonSolidCheckedHoverBg: token.volcano5,
+                        buttonSolidCheckedActiveBg: token.volcano7,
+                      } : {}),
+                    } } }}>
+                      <Radio.Group size="large" className="register-vehicle-options font-medium" block aria-required="true" aria-invalid={vehicleTypeError} aria-label="Loại xe giao hàng" value={form.vehicleType || undefined} onChange={(event) => setField('vehicleType', event.target.value)} options={[
+                        { label: 'Xe tải', value: 'TRUCK', style: { flex: 1, textAlign: 'center' } },
+                        { label: 'Xe máy', value: 'MOTORBIKE', style: { flex: 1, textAlign: 'center' } },
                       ]} optionType="button" buttonStyle="solid" />
                     </ConfigProvider>
                   </Form.Item>
