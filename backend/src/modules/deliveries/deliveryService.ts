@@ -234,7 +234,7 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
     && isSundayDeliveryDate(requestedTime, deliveryDate)
     && body.goodsType !== GoodsType.FRESH_FOOD
   ) {
-    throw domainError.unprocessable('Chủ nhật chỉ nhận hàng tươi sống', 'SundayFreshFoodOnly');
+    throw domainError.unprocessable('Chủ nhật chỉ nhận hàng bảo quản nhiệt độ', 'SundayFreshFoodOnly');
   }
 
   const registrationSource = quickVerification ? RegistrationSource.QUICK : RegistrationSource.MANUAL;

@@ -25,9 +25,9 @@ type UnitGoodsVehicleStepProps = {
 };
 
 const GOODS_OPTIONS = [
-  { value: 'FRESH_FOOD', label: 'Hàng tươi sống / mát / đông lạnh', icon: <ShopOutlined /> },
+  { value: 'FRESH_FOOD', label: 'Hàng bảo quản nhiệt độ', icon: <ShopOutlined /> },
   { value: 'GENERAL_GOODS', label: 'Hàng thường', icon: <InboxOutlined /> },
-  { value: 'THI_CONG', label: 'Thi công', icon: <ToolOutlined /> },
+  { value: 'THI_CONG', label: 'Hàng Thi công', icon: <ToolOutlined /> },
 ] as const;
 
 const VEHICLE_ICONS = { TRUCK: <CarOutlined />, MOTORBIKE: <CarOutlined /> } as const;
@@ -169,7 +169,7 @@ export default function UnitGoodsVehicleStep({
                   </Button>;
                 })}
               </div>}
-              {unitConfig?.sundayFreshFoodOnly && <Tag color="gold" className="mt-3">Chủ nhật chỉ nhận hàng tươi sống</Tag>}
+              {unitConfig?.sundayFreshFoodOnly && <Tag color="gold" className="mt-3">Chủ nhật chỉ nhận hàng bảo quản nhiệt độ</Tag>}
             </FormFieldSlot>
           </Form.Item>
         </Card>

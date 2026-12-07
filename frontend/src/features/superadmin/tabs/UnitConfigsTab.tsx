@@ -212,10 +212,10 @@ function UnitEditModal({
 
   const boolFields: Array<[keyof UnitFormState, string]> = [
     ['isActive', 'Đang hoạt động'],
-    ['freshFoodEnabled', 'Nhận hàng tươi sống'],
+    ['freshFoodEnabled', 'Nhận hàng bảo quản nhiệt độ'],
     ['generalGoodsEnabled', 'Nhận hàng thường'],
     ['thiCongEnabled', 'Nhận hàng thi công'],
-    ['sundayFreshFoodOnly', 'Chủ nhật chỉ nhận hàng tươi sống'],
+    ['sundayFreshFoodOnly', 'Chủ nhật chỉ nhận hàng bảo quản nhiệt độ'],
   ];
 
   return (

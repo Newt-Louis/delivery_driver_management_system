@@ -45,7 +45,7 @@ type GoodsOption = {
 };
 
 const GOODS_LABEL: Record<GoodsType, string> = {
-  FRESH_FOOD: 'Hàng tươi sống',
+  FRESH_FOOD: 'Hàng bảo quản nhiệt độ',
   AUTO_WAREHOUSE: 'Kho tự động',
   GENERAL_GOODS: 'Hàng hóa thông thường',
   THI_CONG: 'Thi công',
@@ -236,7 +236,7 @@ export default function Register() {
     if (!unitConfig) return [];
     const options: GoodsOption[] = [];
     if (unitConfig.freshFoodEnabled) {
-      options.push({ value: 'FRESH_FOOD', title: 'Hàng tươi sống / mát / đông lạnh', hint: unitConfig.sundayFreshFoodOnly ? 'Cả Chủ nhật' : '' });
+      options.push({ value: 'FRESH_FOOD', title: 'Hàng bảo quản nhiệt độ', hint: unitConfig.sundayFreshFoodOnly ? 'Cả Chủ nhật' : '' });
     }
     if (unitConfig.generalGoodsEnabled) {
       options.push({ value: 'GENERAL_GOODS', title: 'Hàng thường', hint: unitConfig.sundayFreshFoodOnly ? 'Không nhận CN' : '' });
@@ -479,7 +479,7 @@ export default function Register() {
       return false;
     }
     if (unitConfig?.sundayFreshFoodOnly && isSundayDate(form.deliveryDate) && effectiveGoodsType && effectiveGoodsType !== 'FRESH_FOOD') {
-      toast.error('Chủ nhật chỉ nhận hàng tươi sống.');
+      toast.error('Chủ nhật chỉ nhận hàng bảo quản nhiệt độ.');
       return false;
     }
     if (!form.vehicleType) {

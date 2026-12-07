@@ -45,7 +45,7 @@ export default function AllTabOverview({ dispatch, summary, onAction }: {
   }, [expanded]);
 
   if (summary?.noShowRisk) alerts.warning.push({ key: 'summary-no-show', message: `${summary.noShowRisk} xe gọi hơn 15 phút chưa vào vị trí – gọi lại hoặc hủy.` });
-  if (summary?.urgentFreshFood) alerts.error.push({ key: 'summary-fresh', message: `${summary.urgentFreshFood} xe hàng tươi sống chờ từ 25 phút – gọi ngay!` });
+  if (summary?.urgentFreshFood) alerts.error.push({ key: 'summary-fresh', message: `${summary.urgentFreshFood} xe hàng bảo quản nhiệt độ chờ từ 25 phút!` });
   for (const [unit, data] of Object.entries(dispatch)) {
     const label = getUnitMeta(unit, data.unitConfig).label;
     data.insights.alerts.forEach((alert, index) => {

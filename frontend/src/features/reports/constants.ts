@@ -1,7 +1,7 @@
 import type { ReportTab } from './types';
 
 export const GOODS_LABEL: Record<string, string> = {
-  FRESH_FOOD: 'Hàng tươi sống', AUTO_WAREHOUSE: 'Kho tự động',
+  FRESH_FOOD: 'Hàng bảo quản nhiệt độ', AUTO_WAREHOUSE: 'Kho tự động',
   GENERAL_GOODS: 'Hàng thông thường', THI_CONG: 'Thi công',
 };
 

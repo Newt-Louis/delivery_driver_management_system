@@ -59,7 +59,7 @@ export const STATUS_LABEL: Record<string, string> = {
 
 
 export const GOODS_LABEL: Record<string, string> = {
-  FRESH_FOOD: 'Hàng tươi sống',
+  FRESH_FOOD: 'Hàng bảo quản nhiệt độ',
   AUTO_WAREHOUSE: 'Kho tự động',
   GENERAL_GOODS: 'Hàng thông thường',
   THI_CONG: 'Thi công',

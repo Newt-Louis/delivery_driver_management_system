@@ -12,14 +12,14 @@ export const VEHICLE_FULL: Record<VehicleType, string> = {
 };
 
 export const GOODS_LABEL: Record<GoodsType, string> = {
-  FRESH_FOOD: 'Hàng tươi sống',
+  FRESH_FOOD: 'Hàng bảo quản nhiệt độ',
   AUTO_WAREHOUSE: 'Kho tự động',
   GENERAL_GOODS: 'Hàng thông thường',
   THI_CONG: 'Thi công',
 };
 
 export const GOODS_CSV_LABEL: Record<GoodsType, string> = {
-  FRESH_FOOD: 'Tươi sống',
+  FRESH_FOOD: 'Hàng bảo quản nhiệt độ',
   AUTO_WAREHOUSE: 'Kho tự động',
   GENERAL_GOODS: 'Hàng thường',
   THI_CONG: 'Thi công',

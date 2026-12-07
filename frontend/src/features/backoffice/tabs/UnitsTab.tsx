@@ -29,7 +29,7 @@ type GoodsConfig = {
 };
 
 const GOODS_CONFIGS: GoodsConfig[] = [
-  { type: 'FRESH_FOOD', label: 'Hàng tươi sống', field: 'freshFoodEnabled' },
+  { type: 'FRESH_FOOD', label: 'Hàng bảo quản nhiệt độ', field: 'freshFoodEnabled' },
   { type: 'GENERAL_GOODS', label: 'Hàng thường', field: 'generalGoodsEnabled' },
   { type: 'THI_CONG', label: 'Thi công', field: 'thiCongEnabled' },
 ];
@@ -213,7 +213,7 @@ function UnitConfigCard({ config, onSaved }: { config: UnitConfig; onSaved: () =
           <Switch checked={form[goods.field]} disabled={!editing} checkedChildren="Bật" unCheckedChildren="Tắt" onChange={(checked) => setField(goods.field, checked)} />
         </Flex>
         {form[goods.field] && <><Typography.Text type="secondary">Khung giờ được check-in</Typography.Text><Typography.Text type="secondary" className="text-xs">Tài xế chỉ được check-in trong các khung đang bật. Không có khung nào bật thì check-in cả ngày; tắt khung để mở check-in tự do.</Typography.Text><TimeWindowEditor unit={config.unit} unitConfigId={config.id} goodsType={goods.type} editing={editing} /></>}
-        {goods.type === 'FRESH_FOOD' && <Flex justify="space-between" align="center" gap="small" wrap="wrap"><Typography.Text type="secondary">Chủ nhật chỉ nhận hàng tươi sống</Typography.Text><Switch checked={form.sundayFreshFoodOnly} disabled={!editing} checkedChildren="Bật" unCheckedChildren="Tắt" onChange={(checked) => setField('sundayFreshFoodOnly', checked)} /></Flex>}
+        {goods.type === 'FRESH_FOOD' && <Flex justify="space-between" align="center" gap="small" wrap="wrap"><Typography.Text type="secondary">Chủ nhật chỉ nhận hàng bảo quản nhiệt độ</Typography.Text><Switch checked={form.sundayFreshFoodOnly} disabled={!editing} checkedChildren="Bật" unCheckedChildren="Tắt" onChange={(checked) => setField('sundayFreshFoodOnly', checked)} /></Flex>}
       </Space>
     ),
   }));

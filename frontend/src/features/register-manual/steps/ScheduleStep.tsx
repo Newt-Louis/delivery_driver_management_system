@@ -80,7 +80,7 @@ export default function ScheduleStep({ form, manualReferenceLoading, manualRefer
   return (
     <div className="space-y-5">
       <Card size="small" title={<><CalendarOutlined /> Ngày giao hàng</>}>
-        {sundayFreshFoodBlocked && <Alert className="mb-4" type="warning" showIcon title="Chủ nhật chỉ nhận hàng tươi sống" />}
+        {sundayFreshFoodBlocked && <Alert className="mb-4" type="warning" showIcon title="Chủ nhật chỉ nhận hàng bảo quản nhiệt độ" />}
         <Form.Item<FormState>
           name="deliveryDate"
           className="!mb-0"
@@ -88,7 +88,7 @@ export default function ScheduleStep({ form, manualReferenceLoading, manualRefer
             validator: async (_, value: string = '') => {
               if (manualReferenceLoading) throw new Error('Đang xác định ngày giao hàng, vui lòng đợi trong giây lát.');
               if (!value) throw new Error(manualReferenceError || 'Không thể xác định ngày giao hàng. Vui lòng thử lại.');
-              if (sundayFreshFoodBlocked) throw new Error('Chủ nhật chỉ nhận hàng tươi sống. Vui lòng quay lại bước 1 để đổi loại hàng.');
+              if (sundayFreshFoodBlocked) throw new Error('Chủ nhật chỉ nhận hàng bảo quản nhiệt độ. Vui lòng quay lại bước 1 để đổi loại hàng.');
             },
           }]}
         >

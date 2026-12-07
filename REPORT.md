@@ -138,7 +138,7 @@ Quy ước:
 - Capacity không còn dựa vào `truckMaxPerSlot`/`motorbikeMaxPerSlot`.
 - File chính: `backend/src/routes/units.ts`, `frontend/src/features/register/hooks/useRegisterForm.ts`.
 
-### 2026-07-03 - Siết Rule Chủ Nhật Chỉ Nhận Hàng Tươi Sống
+### 2026-07-03 - Siết Rule Chủ Nhật Chỉ Nhận Hàng bảo quản nhiệt độ
 
 - Frontend chặn ngày Chủ nhật khi unit bật `sundayFreshFoodOnly` và goods type không phải `FRESH_FOOD`.
 - Ẩn lựa chọn thời gian khác, disable nút tiếp theo và hiển thị message.

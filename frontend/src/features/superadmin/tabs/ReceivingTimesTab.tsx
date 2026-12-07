@@ -15,7 +15,7 @@ const VEHICLE_LABELS: Record<VehicleType, string> = {
 };
 
 const GOODS_LABELS: Record<GoodsType, string> = {
-  FRESH_FOOD: 'Hàng tươi sống',
+  FRESH_FOOD: 'Hàng bảo quản nhiệt độ',
   GENERAL_GOODS: 'Hàng tổng hợp',
   AUTO_WAREHOUSE: 'Kho tự động',
   THI_CONG: 'Thi công',
