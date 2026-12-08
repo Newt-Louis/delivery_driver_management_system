@@ -1,3 +1,4 @@
+import { MANUAL_REGISTRATION_ROLES } from '../domain/permissions';
 import { Router, Response } from 'express';
 import { asyncHandler } from '../lib/asyncHandler';
 import { authenticate, enforceScope, requireRole, resolvePublicScope } from '../middleware/auth';
@@ -9,7 +10,7 @@ import { verifyQuickRegistrationCode } from '../modules/deliveries/quickRegistra
 
 const router = Router();
 const manualAccess = Router();
-manualAccess.use(authenticate, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'CHECKIN'), enforceScope);
+manualAccess.use(authenticate, requireRole(...MANUAL_REGISTRATION_ROLES), enforceScope);
 
 async function respond(res: Response, action: Promise<unknown>, successStatus = 200) {
   try {

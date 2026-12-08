@@ -22,7 +22,11 @@ scenarios:
       - function: "generateDriverData"
       - post:
           url: "/api/deliveries/register"
+          headers:
+            Authorization: "Bearer {{ $processEnvironment.TEST_STAFF_TOKEN }}"
           json:
+            manualRegistration: true
+            businessLocationId: "{{ $processEnvironment.TEST_LOCATION_ID }}"
             vendorName: "{{ vendorName }}"
             driverName: "{{ driverName }}"
             driverPhone: "{{ driverPhone }}"
@@ -37,6 +41,8 @@ scenarios:
       - think: 2
       - patch:
           url: "/api/deliveries/check-in-lookup"
+          headers:
+            Authorization: "Bearer {{ $processEnvironment.TEST_STAFF_TOKEN }}"
           json:
             registrationCode: "{{ registrationCode }}"
       - loop:

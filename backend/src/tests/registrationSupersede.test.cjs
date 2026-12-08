@@ -50,7 +50,7 @@ function setup() {
     return created;
   };
   const cleanup = () => { restore.reverse().forEach((fn) => fn()); delete require.cache[servicePath]; };
-  return { rows, histories, deletedEvents, deletedPush, state, register, cleanup };
+  return { rows, histories, deletedEvents, deletedPush, state, register, registerDelivery, cleanup };
 }
 
 const payload = { vendorName: 'A', driverName: 'One', driverPhone: '0900000000', vehiclePlate: '51c 12345', vehicleType: 'TRUCK', receivingUnit: 'EMART', businessLocationId: 'loc1', unitConfigId: 'u1', goodsType: 'GENERAL_GOODS', poNumber: 'ABC1234' };
@@ -147,5 +147,25 @@ test('driver phone must have 10 digits and accepts the +84 prefix', async () => 
     assert.equal(bare.driverPhone, '0857382937');
     const local = await ctx.register({ ...payload, driverPhone: '0857.382.937', businessLocationId: 'loc4' });
     assert.equal(local.driverPhone, '0857382937');
+  } finally { ctx.cleanup(); }
+});
+
+test('manual registration checks the role, selected location and both units on replacement', async () => {
+  const ctx = setup();
+  const staff = { id: 'staff', role: 'CHECKIN', businessLocationId: 'loc1', operationUnits: [{ id: 'u1', isActive: true }] };
+  try {
+    for (const poNumber of ['4500000001', 'ABCDE', 'ABC1234', '']) {
+      await assert.rejects(ctx.registerDelivery({ ...payload, poNumber }), { code: 'Unauthorized' });
+    }
+    await assert.rejects(ctx.registerDelivery(payload, {}, { ...staff, role: 'RECEIVING' }), { code: 'Forbidden' });
+    await assert.rejects(ctx.registerDelivery({ ...payload, businessLocationId: 'loc2' }, {}, staff), { code: 'Forbidden' });
+    await assert.rejects(ctx.registerDelivery({ ...payload, unitConfigId: 'u2' }, {}, staff), { code: 'Forbidden' });
+    await assert.rejects(ctx.registerDelivery({ ...payload, quickVerificationToken: 'invalid' }), { code: 'QuickVerificationRequired' });
+    const existing = await ctx.register({ ...payload, unitConfigId: 'u2' });
+    await assert.rejects(ctx.registerDelivery(payload, {}, staff), { code: 'Forbidden' });
+    assert.equal(ctx.rows[0].id, existing.id);
+    for (const [i, role] of ['CHECKIN', 'ADMIN_OPE', 'ADMIN_LOC', 'SUPERADMIN'].entries()) {
+      await ctx.registerDelivery({ ...payload, vehiclePlate: '51C0000' + i }, {}, { ...staff, role });
+    }
   } finally { ctx.cleanup(); }
 });

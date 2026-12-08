@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assertConstructionDateRange, assertPoDateIsToday, assertQuickRegistrationDate, assertRegistrationDateIsToday, requiresQuickVerification } from '../modules/deliveries/quickRegistrationPolicy';
+import { assertConstructionDateRange, assertPoDateIsToday, assertQuickRegistrationDate, assertRegistrationDateIsToday } from '../modules/deliveries/quickRegistrationPolicy';
 
 test('construction dates include both boundaries and follow the Vietnam calendar day', () => {
   const start = '2026-11-04';
@@ -30,14 +30,6 @@ test('quick registration requires current server day, token day and requested ti
   assert.throws(() => assertQuickRegistrationDate('2026-11-03', yesterday, '2026-11-03', now));
   assert.throws(() => assertQuickRegistrationDate('2026-11-03', today, '2026-11-02', now));
   assert.throws(() => assertQuickRegistrationDate(undefined, null, '2026-11-03', now));
-});
-
-test('PO and construction code shapes require verification while manual reference codes remain supported', () => {
-  assert.equal(requiresQuickVerification('4500000001'), true);
-  assert.equal(requiresQuickVerification(' Ab12C '), true);
-  assert.equal(requiresQuickVerification('A B12C'), true);
-  assert.equal(requiresQuickVerification('A-B12C'), true);
-  assert.equal(requiresQuickVerification('A1B2C3D'), false);
 });
 
 test('manual and other registrations accept only the current Vietnam calendar day', () => {

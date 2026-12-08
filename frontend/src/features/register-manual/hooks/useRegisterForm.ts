@@ -50,7 +50,6 @@ export function useRegisterForm() {
   const { user } = useAuth();
   const registrationLocation = useRegistrationLocation('staff');
   const selectedBusinessLocationId = registrationLocation.businessLocationId;
-  const [locationPromptOpen, setLocationPromptOpen] = useState(false);
   const [antForm] = Form.useForm<FormState>();
   const toast = useToast();
   const { follow, prepareRegistration } = useDriverNotifications();
@@ -390,8 +389,7 @@ export function useRegisterForm() {
     // "Hoàn tất đăng ký" guard: never send without the selected location (the backend also requires it
     // and checks the unit belongs to it).
     if (!selectedBusinessLocationId || form.businessLocationId !== selectedBusinessLocationId) {
-      if (registrationLocation.canSelect) setLocationPromptOpen(true);
-      else toast.error('Tài khoản chưa có khu vực vận hành.');
+      toast.error('Vui lòng kiểm tra khu vực vận hành trước khi đăng ký.');
       return;
     }
     // Sửa loại xe từ màn review sẽ quay thẳng về review, bỏ qua bước biển số.
@@ -491,8 +489,6 @@ export function useRegisterForm() {
 
   return {
     registrationLocation,
-    locationPromptOpen,
-    closeLocationPrompt: () => setLocationPromptOpen(false),
     antForm,
     step,
     submitting,

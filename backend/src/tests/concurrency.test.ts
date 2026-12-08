@@ -11,6 +11,7 @@ import { checkInDelivery } from '../services/checkInDelivery';
 import { manualCallDelivery, manualCallResultIsSuccess } from '../services/manualCallDelivery';
 import { completeDelivery } from '../services/deliveryLifecycle';
 import { triggerAutoAssign } from '../services/autoAssign';
+import { createAuthSession } from '../services/authSession';
 import { getVNDateKey } from '../lib/dateVN';
 import { getIO, initSocket } from '../socket';
 import deliveryRoutes from '../routes/deliveries';
@@ -369,6 +370,9 @@ async function skipAutoAssignIfForeignWaiting(
 test('concurrent registrations keep one operational row per plate and record every attempt', async () => {
   await withRegisterServer(async (baseUrl) => {
     await withScope('REGPLATE', ReceivingUnit.EMART, async (scope) => {
+      const user = await createAdminUser(scope);
+      await prisma.userUnitPermission.create({ data: { userId: user.id, unitConfigId: scope.unitConfigId } });
+      const { token } = await createAuthSession({ user });
       const vehiclePlate = '99Z12345';
       const payload = {
         businessLocationId: scope.businessLocationId, unitConfigId: scope.unitConfigId,
@@ -377,7 +381,7 @@ test('concurrent registrations keep one operational row per plate and record eve
         goodsType: 'GENERAL_GOODS', poNumber: 'ABC1234', note: scope.prefix,
       };
       const submit = (body: object, userAgent = 'Mozilla/5.0 (Linux; Android 14; K) Mobile') => fetch(`${baseUrl}/api/deliveries/register`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': userAgent }, body: JSON.stringify(body),
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': userAgent, Authorization: `Bearer ${token}` }, body: JSON.stringify(body),
       });
       const responses = await Promise.all(Array.from({ length: 10 }, (_, i) => submit({ ...payload, driverPhone: `09000000${String(i).padStart(2, '0')}` })));
       assert.deepEqual(responses.map((response) => response.status), Array(10).fill(201));

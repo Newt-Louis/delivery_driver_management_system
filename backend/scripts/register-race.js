@@ -48,8 +48,8 @@ function buildPayloads(note) {
 async function postRegister(payload) {
   const res = await fetch(`${API_BASE}/api/deliveries/register`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.TEST_STAFF_TOKEN}` },
+    body: JSON.stringify({ ...payload, businessLocationId: process.env.TEST_LOCATION_ID, manualRegistration: true }),
   });
 
   let body;
@@ -104,6 +104,7 @@ async function cleanup(note) {
 }
 
 async function main() {
+  if (!process.env.TEST_STAFF_TOKEN || !process.env.TEST_LOCATION_ID) throw new Error('Set TEST_STAFF_TOKEN and TEST_LOCATION_ID for the test location.');
   if (!Number.isInteger(COUNT) || COUNT <= 0) throw new Error('COUNT must be a positive integer.');
 
   const note = `RACE${Date.now().toString(36).toUpperCase()}`;

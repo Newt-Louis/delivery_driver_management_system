@@ -2,7 +2,6 @@ import { ArrowLeftOutlined, ArrowRightOutlined, EnvironmentOutlined, SendOutline
 import { Alert, Button, Card, Form, Steps, theme, Typography } from 'antd';
 import type { CSSProperties } from 'react';
 import { useBranding } from '../context/BrandingContext';
-import BusinessLocationSelectorModal from '../components/BusinessLocationSelectorModal';
 import { useThemeMode } from '../context/ThemeModeContext';
 import SuccessScreen from '../features/register-manual/components/SuccessScreen';
 import { REGISTER_FORM_NAME, STEP_HINTS, STEP_TITLES } from '../features/register-manual/constants';
@@ -25,7 +24,7 @@ export default function RegisterManual() {
     vehicleAvailabilityLoading, sundayFreshFoodBlocked, awStatus, awVendorName,
     contentRef, set, handleValuesChange, retryManualReferenceCode,
     next, back, editStepFromReview, submit, resetForm,
-    registrationLocation, locationPromptOpen, closeLocationPrompt,
+    registrationLocation,
   } = register;
   const publicLocationLoading = registrationLocation.isLoading;
   const publicLocationError = registrationLocation.error;
@@ -48,7 +47,7 @@ export default function RegisterManual() {
           </Typography.Paragraph>
           <div className="mt-4 flex items-center gap-2">
             <EnvironmentOutlined />
-            <Typography.Text strong ellipsis>{selectedLocationName || 'Chưa chọn khu vực giao hàng'}</Typography.Text>
+            <Typography.Text strong ellipsis>{selectedLocationName || 'Chưa có khu vực vận hành'}</Typography.Text>
           </div>
         </div>
 
@@ -63,7 +62,7 @@ export default function RegisterManual() {
             <Alert
               type="info"
               showIcon
-              title="Hãy chọn khu vực giao hàng"
+              title="Chưa có khu vực vận hành"
               description={publicLocationError ?? 'Chọn khu vực ở thanh tiêu đề (góc trên bên trái) trước khi tiếp tục đăng ký.'}
             />
           )}
@@ -83,17 +82,7 @@ export default function RegisterManual() {
         </div>
       </Card>
 
-      <BusinessLocationSelectorModal
-        open={locationPromptOpen && registrationLocation.canSelect}
-        title="Chọn khu vực giao hàng"
-        description="Vui lòng chọn khu vực giao hàng trước khi hoàn tất đăng ký."
-        locations={registrationLocation.locations}
-        currentId={registrationLocation.businessLocationId}
-        loading={registrationLocation.isLoading}
-        error={registrationLocation.error}
-        onSelect={(id) => { registrationLocation.selectLocation(id); closeLocationPrompt(); }}
-        onClose={closeLocationPrompt}
-      />
+
     </main>
   );
 }

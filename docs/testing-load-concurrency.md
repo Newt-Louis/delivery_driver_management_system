@@ -74,3 +74,5 @@ Load test đã bắt lỗi sinh `registrationCode` bằng `count + 1` gây 500 k
 - Test cần PostgreSQL local.
 - Nếu sandbox không truy cập được DB/container, cần chạy ngoài sandbox.
 - Artillery là load test ứng dụng, không thay thế test concurrency transactional.
+
+Các kịch bản HTTP đăng ký thủ công (`test:load`, `test:register-race`) đọc `TEST_STAFF_TOKEN` và `TEST_LOCATION_ID` từ môi trường. Dùng tài khoản kiểm thử được phép thao tác trên đơn vị EMART của khu vực đó.

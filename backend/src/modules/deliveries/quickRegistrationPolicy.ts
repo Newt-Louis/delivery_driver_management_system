@@ -35,8 +35,3 @@ export function assertRegistrationDateIsToday(deliveryDate: string, requestedTim
     throw domainError.badRequest('Ngày giao hàng phải là ngày hôm nay. Vui lòng đăng ký lại.', 'DeliveryDateNotToday');
   }
 }
-
-export function requiresQuickVerification(code: string): boolean {
-  const trimmed = code.replace(/[^A-Za-z0-9]/g, '');
-  return /^450\d{7}$/.test(trimmed) || (/^[A-Za-z0-9]{5}$/.test(trimmed) && /[A-Za-z]/.test(trimmed));
-}

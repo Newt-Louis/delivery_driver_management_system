@@ -54,9 +54,11 @@ Body `{ "code": "<mã PO hoặc mã Thi Công>", "businessLocationId": "<khu v�
 
 ### `POST /api/deliveries/manual-registration-code`
 
-Không body. Trả `{ "code": "…", "deliveryDate": "YYYY-MM-DD" }`, mã tham chiếu cho một phiên đăng ký thủ công. HTTP 201.
+API nội bộ, yêu cầu Bearer token của CHECKIN, ADMIN_OPE, ADMIN_LOC hoặc SUPERADMIN trong khu vực vận hành. Không body. Trả `{ "code": "…", "deliveryDate": "YYYY-MM-DD" }`, mã tham chiếu cho một phiên đăng ký thủ công. HTTP 201.
 
 ### `POST /api/deliveries/register`
+
+Đăng ký công khai cần `quickVerificationToken` hợp lệ. Yêu cầu thủ công (kể cả khi thiếu token xác minh và bỏ cờ `manualRegistration`) cần Bearer token cùng bốn role như API cấp mã. Hệ thống kiểm tra khu vực và quyền đơn vị. Thiếu phiên nhân sự trả 401, sai quyền trả 403.
 
 HTTP 201. Body:
 

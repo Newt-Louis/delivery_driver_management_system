@@ -1,3 +1,4 @@
+import { MANUAL_REGISTRATION_ROLES } from '../domain/permissions';
 import { Router, Request, Response } from 'express';
 import { asyncHandler } from '../lib/asyncHandler';
 import { authenticate } from '../middleware/auth';
@@ -48,7 +49,7 @@ router.post('/face-id/register/options', authenticate, asyncHandler(async (req, 
 // Used by the web server before serving an internal page on a direct navigation.
 const staffPageRoles = new Map<string, string[]>([
   ['dashboard', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING']],
-  ['register-manual', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'CHECKIN']],
+  ['register-manual', MANUAL_REGISTRATION_ROLES],
   ['check-in', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'CHECKIN']],
   ['docks', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE']],
   ['receiving-times', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE']],

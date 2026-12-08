@@ -6,7 +6,8 @@ Tài xế/NCC sử dụng các trang public, không cần đăng nhập:
 
 - `/`: trang chủ với hai nút đăng ký giao hàng và theo dõi chuyến.
 - `/register`: luồng đăng ký mặc định bằng mã PO/Thi Công và API Config.
-- `/register-manual`: luồng đăng ký thủ công, dùng khi nhập từ bản giấy hoặc khi hệ thống/API online gặp sự cố.
+
+Nhân sự vào **Vận hành → Đăng ký thủ công** tại `/register-manual`. Quyền truy cập gồm `CHECKIN`, `ADMIN_OPE`, `ADMIN_LOC` và `SUPERADMIN`.
 
 Sau khi đăng ký thành công qua luồng thủ công hiện tại, tài xế nhận:
 
@@ -46,7 +47,7 @@ Trang đăng ký `/register` hiện có:
 - Lời chào `Hệ thống điều phối nhận hàng THISO`.
 - Ô nhập mã PO/Thi Công.
 - Nút lớn `Quét QR hoặc Barcode tại đây` mở scanner thật; trong dialog quét có thêm nút chọn ảnh mã QR từ thư viện. Cả hai cách đều tách mã PO/Thi Công từ nội dung quét và tự điền vào ô nhập mã, không tự submit.
-- Bên dưới phần kiểm tra mã có nút **Đăng ký thủ công** dẫn đến `/register-manual`; mục này không nằm trong menu public.
+- Khi dịch vụ xác minh gặp sự cố, tài xế được hướng dẫn liên hệ nhân viên check-in.
 - Validate format cơ bản phía client:
   - PO: 10 chữ số, bắt đầu bằng `450`, không có khoảng trắng.
   - Thi Công: đúng 5 ký tự chữ/số, có ít nhất một chữ và không được toàn số, không có khoảng trắng.
@@ -62,14 +63,14 @@ Trang đăng ký `/register` hiện có:
 
 Wizard thủ công `/register-manual`:
 
-1. Dùng `BusinessLocation` đã chọn qua tên khu vực trên public header; chọn đơn vị giao, loại hàng và loại xe trong wizard. Người chưa đăng nhập và `SUPERADMIN` có thể mở bộ chọn; các role đăng nhập khác chỉ xem tên. Khi đổi khu vực toàn cục, wizard quay về bước 1 và xóa các lựa chọn phụ thuộc.
+1. Wizard dùng khu vực vận hành của phiên đăng nhập và danh sách đơn vị tài khoản được phép thao tác. SUPERADMIN chọn khu vực ở header nội bộ.
 2. Ngày giao hàng là ngày hiện tại theo giờ Việt Nam do backend trả; tài xế nhập tự do Mã PO / Thi Công hoặc dùng camera quét QR/Barcode hay chọn ảnh để điền mã. Không yêu cầu mã hoặc tên nhà cung cấp. Công suất của ngày hiện tại vẫn được kiểm tra.
 3. Nhập thông tin tài xế và phương tiện.
 4. Review và hoàn tất đăng ký.
 
 Logic trong `useRegisterForm.ts`:
 
-- Nhận `businessLocationId` từ `PublicBusinessLocationContext`; context chung là nơi lấy danh sách public `GET /api/units/public/business-locations` và lưu lựa chọn thiết bị.
+- Nhận `businessLocationId` từ tài khoản hoặc khu vực vận hành SUPERADMIN đã chọn.
 - Theo khu vực toàn cục, lấy unit active: `GET /api/units/public/configs?businessLocationId=...`.
 - Lấy cấu hình unit: `GET /api/units/:unit/config?businessLocationId=...&unitConfigId=...`.
 - Lấy loại hàng tùy biến: `GET /api/units/:unit/goods-types?businessLocationId=...&unitConfigId=...`. Dữ liệu nằm trong `unit_goods_types`, scope chính theo `unitConfigId` để không lẫn giữa các `BusinessLocation`.
@@ -141,7 +142,7 @@ Service:
 - Mã PO / Thi Công được hiển thị ở step review, màn hình thành công và trang track.
 - Luồng đăng ký nhanh cho phép mã thật ngoài danh sách mock nếu payload submit có `quickVerificationToken` hợp lệ do `POST /api/deliveries/quick-verify` phát hành.
 - `registrationCode` có format `BUSINESSLOCATIONCODE + 4 ký tự cuối của UnitConfig.id + YYMMDD + số thứ tự ba chữ số`. Số thứ tự reset theo ngày và `UnitConfig`; mã location và suffix UnitConfig giữ mã đăng ký unique toàn cục để `/track/:code` và check-in không cần thêm scope.
-- `BusinessLocation` public là phạm vi chung của các route public, không phải field trong wizard `/register-manual`; frontend không hardcode danh sách unit. Unit hiển thị từ `unit_configs` active của khu vực được chọn toàn cục.
+- Wizard thủ công lọc đơn vị đang hoạt động theo khu vực vận hành và quyền tài khoản.
 - Submit register phải có `unitConfigId`. Backend validate `unitConfigId` active, thuộc `businessLocationId` đã chọn và có unit code trùng `receivingUnit`.
 - Mỗi lần đăng ký thành công luôn tạo một dòng `REGISTERED` mới với **registration code/QR mới**, đồng thời ghi một dòng vào `registration_history`.
 - Trong cùng BusinessLocation và ngày giao Việt Nam, một biển số chỉ có một lượt vận hành. Khi đăng ký lại cùng biển số mà lượt cũ còn `REGISTERED` chưa check-in:
@@ -171,7 +172,7 @@ Endpoint verify:
 - Auth lấy từ `value.auth.header` trong `app_configs`.
 - Backend log response thật của API bên thứ 3 để đối chiếu trong giai đoạn tích hợp.
 - Backend không trả raw response của bên thứ 3 xuống frontend; frontend chỉ nhận dữ liệu đã chuẩn hóa.
-- Lỗi kết nối, cấu hình, HTTP 400/401/403/5xx hoặc phản hồi thiếu dữ liệu của API kiểm tra được phân loại bằng mã lỗi riêng; `/register` đưa ra nút **Đăng ký thủ công**. HTTP 404 từ API đối tác vẫn được xem là mã không tồn tại; phản hồi Thi Công HTTP 200 với `success: false` vẫn là xác thực không thành công và không hiện nút. HTTP 400 của đối tác không đủ thông tin trong contract hiện tại để phân biệt mã sai với lỗi request, nên được xem là không thể kiểm tra.
+- Lỗi kết nối, cấu hình, HTTP 400/401/403/5xx hoặc phản hồi thiếu dữ liệu của API kiểm tra được phân loại bằng mã lỗi riêng; `/register` hướng dẫn liên hệ nhân viên check-in. HTTP 404 từ API đối tác vẫn được xem là mã không tồn tại; phản hồi Thi Công HTTP 200 với `success: false` vẫn là xác thực không thành công và không hiện nút. HTTP 400 của đối tác không đủ thông tin trong contract hiện tại để phân biệt mã sai với lỗi request, nên được xem là không thể kiểm tra.
 
 PO normalization:
 

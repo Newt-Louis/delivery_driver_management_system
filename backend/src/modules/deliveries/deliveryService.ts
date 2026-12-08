@@ -11,7 +11,7 @@ import { canOverrideDeliveryWindow } from '../../services/deliveryWindowPolicy';
 import { cancelDelivery, completeDelivery } from '../../services/deliveryLifecycle';
 import { manualCallDelivery, manualCallResultIsSuccess } from '../../services/manualCallDelivery';
 import { getScopeForDelivery } from '../../services/realtimeScope';
-import { roleHasUnitOperationScope } from '../../domain/permissions';
+import { MANUAL_REGISTRATION_ROLES, roleHasUnitOperationScope } from '../../domain/permissions';
 import { assertCanAccessOperationalLocation, assertCanOperateUnit } from '../../domain/permissionAssertions';
 import { reserveRegistrationCode } from '../../services/registrationSequence';
 import { emitTrackUpdated, emitTrackUpdatesForScope } from '../../services/trackRealtime';
@@ -178,8 +178,9 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
     throw domainError.badRequest('Mã xác thực không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra lại mã.', 'QuickVerificationRequired');
   }
   if (!quickVerification) {
+    if (!actor) throw domainError.unauthorized();
+    if (!MANUAL_REGISTRATION_ROLES.includes(actor.role)) throw domainError.forbidden('Bạn không có quyền đăng ký thủ công.');
     assertCanAccessOperationalLocation(actor, body.businessLocationId);
-    if (!actor || !['CHECKIN', 'ADMIN_OPE', 'ADMIN_LOC', 'SUPERADMIN'].includes(actor.role)) throw domainError.forbidden();
     if (body.unitConfigId) assertCanOperateUnit(actor, body.unitConfigId);
   }
   if (!isValidDriverPhone(driverPhone)) {

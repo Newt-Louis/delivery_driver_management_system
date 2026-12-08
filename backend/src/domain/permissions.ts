@@ -1,5 +1,7 @@
 export type AppRole = 'SUPERADMIN' | 'ADMIN_LOC' | 'ADMIN_OPE' | 'RECEIVING' | 'CHECKIN';
 
+export const MANUAL_REGISTRATION_ROLES: string[] = ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'CHECKIN'];
+
 export type AuthPermissionUnit = {
   id: string;
   unit?: string;
