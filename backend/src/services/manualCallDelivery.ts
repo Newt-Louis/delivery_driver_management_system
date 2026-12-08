@@ -1,7 +1,7 @@
 import { ReceivingUnit, type ReceivingUnit as ReceivingUnitCode } from '../domain/unitCodes';
-import { DeliveryRegistration, DeliveryHistoryEventType, DeliveryStatus, Prisma, Slot } from '@prisma/client';
+import { DeliveryRegistration, DeliveryHistoryEventType, DeliveryStatus, Prisma, Slot, type VehicleType } from '@prisma/client';
 import { prisma } from '../lib/prisma';
-import { ACTIVE_SLOT_DELIVERY_STATUSES, isManualSlotStatus, reconcileSlotState } from './slotState';
+import { ACTIVE_SLOT_DELIVERY_STATUSES, MANUAL_SLOT_STATUSES, isManualSlotStatus, reconcileSlotState } from './slotState';
 import { recordDeliveryEvent } from '../modules/history/historyService';
 import type { HistoryActor } from '../modules/history/types';
 
@@ -9,6 +9,38 @@ const CALLABLE_STATUSES: DeliveryStatus[] = [
   DeliveryStatus.WAITING,
   DeliveryStatus.CALLED,
 ];
+
+export async function findManualCallSlotsWithCapacity(businessLocationId: string, vehicleType?: VehicleType) {
+  const slots = await prisma.slot.findMany({
+    where: {
+      isActive: true,
+      status: { notIn: MANUAL_SLOT_STATUSES },
+      ...(vehicleType ? { vehicleType } : {}),
+      zone: { unitConfig: { businessLocationId, isActive: true } },
+    },
+    select: {
+      id: true,
+      name: true,
+      assignedUnit: true,
+      vehicleType: true,
+      maxCapacity: true,
+      zone: {
+        select: {
+          id: true, code: true, name: true,
+          unitConfig: {
+            select: {
+              id: true, unit: true, displayName: true, shortName: true,
+              icon: true, logoUrl: true, primaryColor: true, businessLocationId: true,
+            },
+          },
+        },
+      },
+      _count: { select: { deliveries: { where: { status: { in: ACTIVE_SLOT_DELIVERY_STATUSES } } } } },
+    },
+  });
+
+  return slots.filter((slot) => slot._count.deliveries < slot.maxCapacity);
+}
 
 type ManualCallDelivery = DeliveryRegistration & {
   assignedSlot: Slot | null;
@@ -137,7 +169,6 @@ export async function manualCallDelivery(args: {
       };
     }
 
-    const crossUnit = slot.assignedUnit !== delivery.receivingUnit;
     const deliveryLocationId = await getDeliveryHomeLocationId(tx, delivery);
     if (!deliveryLocationId || slot.zone.unitConfig.businessLocationId !== deliveryLocationId) {
       return {
@@ -154,17 +185,6 @@ export async function manualCallDelivery(args: {
         status: { in: ACTIVE_SLOT_DELIVERY_STATUSES },
       },
     });
-
-    if (crossUnit) {
-      if (activeInTarget > 0) {
-        return {
-          outcome: 'slot_full',
-          delivery,
-          slot,
-          message: `${slot.assignedUnit} slot đang không trống!`,
-        };
-      }
-    }
 
     if (delivery.status === DeliveryStatus.CALLED && delivery.assignedSlotId === slot.id) {
       const recalledAt = new Date();

@@ -71,6 +71,7 @@ Object theo mã đơn vị trong phạm vi người dùng:
 
 - **Đơn vị của dòng:** dùng `unitConfig` của dòng nếu có, nếu không thì `[unit].unitConfig`. `unitConfig` (và `assignedSlot.zone.unitConfig`) **chỉ có trên dòng mượn slot** (`slotBorrow != null`), vì chỉ ở đó đơn vị của xe khác đơn vị của slot.
 - `slotBorrow`: `{ lenderUnitConfigId, borrowerUnitConfigId }` khi xe đang ở slot đơn vị khác, ngược lại `null`.
+- `hasManualCallSlot`: chỉ trả trên dòng `WAITING` của `SUPERADMIN`, `ADMIN_LOC` và `ADMIN_OPE`. Cho biết có slot cùng loại xe còn sức chứa trong khu vực hay không, tính cả slot khác đơn vị, theo cùng bộ lọc của `borrowable-slots`.
 - `lentSlotRows[]`: thêm `isLentSlotRow: true` và `detailRestricted`. `detailRestricted: true` nghĩa là người dùng không có quyền trên đơn vị của xe: dòng chỉ có dạng rút gọn (không tài xế/NCC/PO/`registrationCode`), mọi thao tác bị chặn. Không tính vào `insights` của đơn vị cho mượn. App hiển thị chỉ đọc.
 - `upcoming[]`: `id`, `registrationCode`, `status`, `ticketNumber`, `vehiclePlate`, `vehicleType`, `goodsType`, `receivingUnit`, `unitConfigId`, `vendorName`, `requestedTime`, `createdAt`.
 
@@ -108,11 +109,11 @@ Chỉ cho chuyến `WAITING` (khác: `409 InvalidStatus`). Slot có thể gọi 
   "deliveryId": "…",
   "vehicleType": "TRUCK",
   "sameUnit": [ { "id": "…", "name": "Vị trí E4", "vehicleType": "TRUCK", "maxCapacity": 5, "activeCount": 0, "zone": { "id": "…", "code": "…", "name": "…" }, "unitConfig": { "id": "…", "unit": "EMART", "…": "…" } } ],
-  "otherUnits": [ /* slot đơn vị khác, đang trống hoàn toàn */ ]
+  "otherUnits": [ /* slot đơn vị khác còn chỗ */ ]
 }
 ```
 
-`sameUnit`: còn chỗ (`activeCount < maxCapacity`). `otherUnits`: không có xe nào.
+Cả `sameUnit` và `otherUnits` đều yêu cầu còn chỗ (`activeCount < maxCapacity`). `activeCount` tính các xe `CALLED`, `RECEIVING` và `AUTO_WAREHOUSE_RECEIVING`.
 
 ### `PATCH /api/deliveries/:id/call`
 
@@ -120,7 +121,7 @@ Body `{ "slotId": "…" }`.
 
 - Chuyến `WAITING`: gọi vào slot (`CALLED`), gửi thông báo cho tài xế.
 - Chuyến `CALLED` + **cùng slot đang gọi**: **gọi lại**, chỉ phát lại thông báo, không đổi trạng thái/slot. Chưa có chống spam phía server.
-- Slot đơn vị khác phải trống hoàn toàn; slot cùng đơn vị phải còn chỗ; slot `MAINTENANCE`/`RESERVED` bị từ chối (400). Không cần quyền trên đơn vị sở hữu slot.
+- Khi gọi vào slot, slot cùng đơn vị và khác đơn vị đều phải còn chỗ. Slot `MAINTENANCE`/`RESERVED` bị từ chối (400). Không cần quyền trên đơn vị sở hữu slot.
 
 ### `PATCH /api/deliveries/:id/start-receiving`
 

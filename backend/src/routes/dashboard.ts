@@ -8,6 +8,7 @@ import { closeDailyDeliveries } from '../modules/scheduler/deliveryJobs';
 import { roleHasUnitOperationScope } from '../domain/permissions';
 import { compareSlotsForDisplay } from '../domain/slotCode';
 import { toPublicDelivery } from '../domain/publicDeliveryView';
+import { findManualCallSlotsWithCapacity } from '../services/manualCallDelivery';
 
 const router = Router();
 
@@ -249,7 +250,14 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
     }).then((slots) => slots.sort(compareSlotsForDisplay)),
   ]);
 
-  const callCounts = await getCallHistoryCounts(allActive.map((delivery) => delivery.id));
+  const businessLocationId = req.scope!.businessLocationId;
+  const [callCounts, manualCallSlots] = await Promise.all([
+    getCallHistoryCounts(allActive.map((delivery) => delivery.id)),
+    businessLocationId && req.user?.role !== 'RECEIVING' && allActive.some((delivery) => delivery.status === DeliveryStatus.WAITING)
+      ? findManualCallSlotsWithCapacity(businessLocationId)
+      : [],
+  ]);
+  const freeSlotVehicleTypes = new Set(manualCallSlots.map((slot) => slot.vehicleType));
   // "Mượn slot": a delivery of one unit called into a slot owned by another unit.
   // slotBorrow is set on every such row; the row is listed in its own unit's `active`
   // and, read-only, in the lending unit's `lentSlotRows`.
@@ -406,7 +414,11 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
 
     result[unit] = {
       unitConfig,
-      active: active.map(compactOwnRow),
+      active: active.map((delivery) => {
+        const row = compactOwnRow(delivery);
+        if (delivery.status !== DeliveryStatus.WAITING || req.user?.role === 'RECEIVING') return row;
+        return { ...row, hasManualCallSlot: freeSlotVehicleTypes.has(delivery.vehicleType) };
+      }),
       lentSlotRows,
       upcoming,
       insights: {

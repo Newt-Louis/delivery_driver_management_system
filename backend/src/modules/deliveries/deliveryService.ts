@@ -9,7 +9,7 @@ import { triggerAutoAssign, triggerAutoAssignForReleasedSlot } from '../../servi
 import { checkInDelivery } from '../../services/checkInDelivery';
 import { canOverrideDeliveryWindow } from '../../services/deliveryWindowPolicy';
 import { cancelDelivery, completeDelivery } from '../../services/deliveryLifecycle';
-import { manualCallDelivery, manualCallResultIsSuccess } from '../../services/manualCallDelivery';
+import { findManualCallSlotsWithCapacity, manualCallDelivery, manualCallResultIsSuccess } from '../../services/manualCallDelivery';
 import { getScopeForDelivery } from '../../services/realtimeScope';
 import { MANUAL_REGISTRATION_ROLES, roleHasUnitOperationScope } from '../../domain/permissions';
 import { assertCanAccessOperationalLocation, assertCanOperateUnit } from '../../domain/permissionAssertions';
@@ -33,7 +33,6 @@ import type { CheckInLookupPayload, RegisterDeliveryPayload } from './deliveryFo
 import * as deliveryRepository from './deliveryRepository';
 import { toPublicQueue } from '../../domain/publicDeliveryView';
 import { compareSlotsForDisplay } from '../../domain/slotCode';
-import { ACTIVE_SLOT_DELIVERY_STATUSES, MANUAL_SLOT_STATUSES } from '../../services/slotState';
 
 const DELIVERY_UNIT_CONFIG_SELECT = {
   id: true,
@@ -541,26 +540,6 @@ export async function checkInById(id: string, user: AuthUser | undefined, body: 
   return updated;
 }
 
-const BORROWABLE_SLOT_UNIT_SELECT = {
-  id: true,
-  unit: true,
-  displayName: true,
-  shortName: true,
-  icon: true,
-  logoUrl: true,
-  primaryColor: true,
-  businessLocationId: true,
-} as const;
-
-/**
- * Slots the operator may call a WAITING delivery into ("Mượn slot" popup).
- * Not filtered by the operator's unit scope: borrowing is agreed offline, so every slot of the
- * same vehicle type in the delivery's BusinessLocation is a candidate. Grouping mirrors the
- * rules enforced later by manualCallDelivery() so the popup never offers a slot that the call would reject:
- *  - sameUnit:   slot.assignedUnit === delivery.receivingUnit and active count < maxCapacity
- *  - otherUnits: different unit and no active delivery at all
- * Vehicle type: exact match (VehicleType only has TRUCK and MOTORBIKE).
- */
 export async function getBorrowableSlots(id: string, user: AuthUser | undefined) {
   const delivery = await prisma.deliveryRegistration.findUnique({
     where: { id },
@@ -573,25 +552,8 @@ export async function getBorrowableSlots(id: string, user: AuthUser | undefined)
     throw domainError.conflict('Chỉ mượn slot cho xe đang chờ (WAITING).', 'InvalidStatus');
   }
 
-  const baseWhere: Prisma.SlotWhereInput = {
-    isActive: true,
-    status: { notIn: MANUAL_SLOT_STATUSES },
-    zone: { unitConfig: { businessLocationId: scope.businessLocationId, isActive: true } },
-  };
   const vehicleType = delivery.vehicleType;
-
-  const slots = await prisma.slot.findMany({
-    where: { ...baseWhere, vehicleType },
-    select: {
-      id: true,
-      name: true,
-      assignedUnit: true,
-      vehicleType: true,
-      maxCapacity: true,
-      zone: { select: { id: true, code: true, name: true, unitConfig: { select: BORROWABLE_SLOT_UNIT_SELECT } } },
-      _count: { select: { deliveries: { where: { status: { in: ACTIVE_SLOT_DELIVERY_STATUSES } } } } },
-    },
-  });
+  const slots = await findManualCallSlotsWithCapacity(scope.businessLocationId, vehicleType);
 
   const toItem = (slot: (typeof slots)[number]) => ({
     id: slot.id,
@@ -602,15 +564,15 @@ export async function getBorrowableSlots(id: string, user: AuthUser | undefined)
     zone: { id: slot.zone.id, code: slot.zone.code, name: slot.zone.name },
     unitConfig: slot.zone.unitConfig,
   });
-  const sorted = [...slots].sort(compareSlotsForDisplay);
+  const sorted = slots.sort(compareSlotsForDisplay);
   return {
     deliveryId: delivery.id,
     vehicleType,
     sameUnit: sorted
-      .filter((slot) => slot.assignedUnit === delivery.receivingUnit && slot._count.deliveries < slot.maxCapacity)
+      .filter((slot) => slot.assignedUnit === delivery.receivingUnit)
       .map(toItem),
     otherUnits: sorted
-      .filter((slot) => slot.assignedUnit !== delivery.receivingUnit && slot._count.deliveries === 0)
+      .filter((slot) => slot.assignedUnit !== delivery.receivingUnit)
       .map(toItem),
   };
 }
@@ -635,8 +597,7 @@ export async function callDelivery(id: string, slotId: string, user: AuthUser | 
   assertCanAccessOperationalLocation(user, targetSlot.zone.unitConfig.businessLocationId);
   // No unit permission check on the target slot: "Mượn slot" lets an operator of the delivery's unit
   // call it into another unit's slot in the same BusinessLocation (agreed offline, no approval).
-  // Permission on the delivery's own unit is enforced by ensureDeliveryAccess above; same-location,
-  // capacity and the "cross-unit slot must be empty" rule are enforced in manualCallDelivery().
+  // ensureDeliveryAccess checks the delivery's own unit. manualCallDelivery checks location and capacity.
 
   const result = await manualCallDelivery({
     deliveryId: id,

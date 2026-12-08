@@ -20,9 +20,7 @@ interface Props {
 /**
  * "Mượn slot" popup for a WAITING delivery. Slot options come from
  * GET /api/deliveries/:id/borrowable-slots (same vehicle type, same BusinessLocation,
- * not limited to the operator's unit scope):
- *  - "Cùng đơn vị": same unit, still has free capacity
- *  - "Khác đơn vị": other units, completely empty
+ * with free capacity, grouped by whether they belong to the delivery's unit).
  */
 export default function CallModal({ delivery, preselectedSlotId, unitConfig, onClose, onCall, loading }: Props) {
   const [selected, setSelected] = useState(preselectedSlotId ?? '');

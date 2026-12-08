@@ -62,7 +62,11 @@ export default function QueueTable({ receivingOnly = false, deliveries, unit, un
     // The backend rejects these actions anyway when the user has no permission on the vehicle's unit.
     const busy = !!d.isLentSlotRow || !!actionLoading;
     return <Space wrap size="small" style={{ maxWidth: 170 }} onClick={event => event.stopPropagation()}>
-      {!receivingOnly && d.status === 'WAITING' && <Button color="cyan" variant="solid" disabled={!!d.isLentSlotRow} onClick={() => onCall(d)} size="small">Mượn slot</Button>}
+      {!receivingOnly && d.status === 'WAITING' && (
+        d.hasManualCallSlot === false
+          ? <Button type="default" disabled size="small">Đã đầy</Button>
+          : <Button color="cyan" variant="solid" disabled={!!d.isLentSlotRow} onClick={() => onCall(d)} size="small">Mượn slot</Button>
+      )}
       {d.status === 'CALLED' && <><Button type="primary" disabled={busy} loading={actionLoading === d.id + 'start-receiving'} onClick={() => onAction(d.id, 'start-receiving')} size="small">Bắt đầu nhận</Button><Button color="orange" variant="solid" disabled={busy} loading={actionLoading === d.id + 'recall'} onClick={() => onRecall(d)} size="small">Gọi lại</Button></>}
       {['RECEIVING', 'AUTO_WAREHOUSE_RECEIVING'].includes(d.status) && <Button color="green" variant="solid" disabled={busy} loading={actionLoading === d.id + 'complete'} onClick={() => onAction(d.id, 'complete')} size="small">Hoàn tất</Button>}
       {(receivingOnly ? d.status === 'CALLED' : !['COMPLETED', 'CANCELLED'].includes(d.status)) && <Button danger disabled={busy} onClick={() => onAction(d.id, 'cancel')} size="small">Hủy</Button>}

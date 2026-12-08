@@ -37,6 +37,7 @@ Ghi chú kiến trúc frontend:
 - Không còn nút "Xem" và modal chi tiết. Click vào dòng (desktop) hoặc mở mục `Collapse` (mobile) để bung `DeliveryDetailPanel` ngay bên dưới. Panel chỉ hiển thị (nhà cung cấp, mã đăng ký, tài xế, điện thoại, loại xe/hàng, đơn vị nhận, số lần gọi, PO, ghi chú, lý do hủy, các mốc thời gian trong ngày, vị trí; không hiện "Ngày giao" vì hệ thống chỉ vận hành trong ngày), **không có timeline lịch sử và không có nút thao tác**; thao tác vẫn nằm trên dòng. Mỗi lần chỉ mở một dòng. Dòng có con trỏ dạng tay khi hover, dòng đang mở được tô nền `colorPrimaryBg`.
 - Panel gọi `GET /api/deliveries/:id` khi được mở (một số trường như NCC, PO, note, các mốc thời gian không dùng cho bảng), query key `['delivery', id]`. Endpoint này không còn trả `historyEvents`; timeline xem ở trang Lịch sử. Socket `queue_updated`/`slot_updated`/`delivery_called`/`delivery_completed` invalidate cả `['delivery']`, nên panel đang mở tự cập nhật; panel đang đóng không gọi API.
 - Nút "Mượn slot" (chỉ xe `WAITING`) mở `CallModal`. Popup gọi `GET /api/deliveries/:id/borrowable-slots` mỗi lần mở (query key `['borrowable-slots', id]`, được invalidate theo socket), hiển thị hai nhóm "Cùng đơn vị" và "Khác đơn vị" (kèm logo/tên đơn vị của slot; slot nhiều chỗ hiện thêm "đang có/sức chứa"). Không hiển thị slot khác loại xe. Gợi ý AI vẫn mở popup này với slot chọn sẵn; nếu slot đó không còn trống thì popup báo và bắt chọn lại. Dashboard không còn nút đổi slot cho xe đã `CALLED`.
+- Nếu không còn slot cùng loại xe có sức chứa trong khu vực, nút chuyển thành “Đã đầy” và bị vô hiệu hóa. Bảng dùng `hasManualCallSlot` từ dispatch và cập nhật cùng dữ liệu realtime.
 - Nút "Gọi lại" (xe `CALLED`) không mở popup chọn slot: gọi thẳng `PATCH /api/deliveries/:id/call` với `slotId` = slot hiện tại của xe (`doRecall` trong `useDashboard`). Backend nhận diện là gọi lại (`outcome: 'recalled'`): ghi event `RECALLED`, emit `delivery_called`/`queue_updated`/`slot_updated`, gửi web push; không đổi trạng thái, slot hay `calledTime`. Nút chỉ bị khoá trong lúc request đang chạy; chưa có chống spam (TODO trong `useDashboard.doRecall` và `deliveryService.callDelivery`).
 - Mỗi lần gọi lại là một event `RECALLED`, nên mốc đếm của job `auto-cancel-called-no-show` được tính lại từ lần gọi lại gần nhất. Tag "Chưa vào" trên dashboard và chỉ số `noShowRisk` vẫn tính từ `calledTime` (lần gọi đầu).
 - Badge trên tab đếm các lượt trong danh sách đang điều phối của đơn vị (`WAITING`, `CALLED`, `RECEIVING`, `AUTO_WAREHOUSE_RECEIVING`); tab `Tất cả` cộng các đơn vị trong scope. Số này không phụ thuộc bộ lọc hoặc giới hạn số dòng đang hiển thị, và không bao gồm lượt đã hủy, hoàn tất hay chưa check-in.
@@ -93,7 +94,7 @@ API lifecycle:
 - `GET /api/deliveries/:id/borrowable-slots`
   - Role: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`. Người gọi phải có quyền trên **đơn vị của xe** (`ensureDeliveryAccess`); không cần quyền trên đơn vị sở hữu slot.
   - Chỉ cho xe `WAITING`; trạng thái khác trả 409.
-  - Trả slot đang hoạt động, không `MAINTENANCE`/`RESERVED`, **cùng loại xe**, cùng `BusinessLocation`, chia hai nhóm theo đúng luật của `manualCallDelivery()`: `sameUnit` (`slot.assignedUnit === delivery.receivingUnit`, số xe đang chiếm < `maxCapacity`) và `otherUnits` (khác đơn vị, không có xe nào). Mỗi slot chỉ gồm `id`, `name`, `vehicleType`, `maxCapacity`, `activeCount`, `zone { id, code, name }`, `unitConfig` (trường hiển thị).
+  - Trả slot đang hoạt động, không `MAINTENANCE`/`RESERVED`, **cùng loại xe**, cùng `BusinessLocation` và còn sức chứa (`activeCount < maxCapacity`). Chia nhóm `sameUnit` (`slot.assignedUnit === delivery.receivingUnit`) và `otherUnits` (khác đơn vị). Mỗi slot chỉ gồm `id`, `name`, `vehicleType`, `maxCapacity`, `activeCount`, `zone { id, code, name }`, `unitConfig` (trường hiển thị).
 - `PATCH /api/deliveries/:id/call`
   - Role: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING`.
   - Quyền: cần quyền trên đơn vị của xe và slot phải cùng khu vực vận hành. **Không** kiểm tra quyền trên đơn vị sở hữu slot, vì mượn slot được thoả thuận ngoài thực tế, hệ thống không duyệt.
@@ -123,8 +124,7 @@ Service:
   - Lock delivery.
   - Lock slot.
   - Validate slot active, cùng khu vực và còn capacity. API vẫn cho chỉ định xe vào slot khác loại xe (sức chứa kiểm tra dưới lock), nhưng giao diện dashboard chỉ đưa ra slot cùng loại xe.
-  - Cùng đơn vị: slot có thể nhận theo `maxCapacity`.
-  - Khác đơn vị: chỉ cho mượn khi slot trống hoàn toàn và cùng business location. Khung giờ giao hàng không ảnh hưởng việc gọi xe hay mượn slot.
+  - Cùng đơn vị và khác đơn vị đều nhận xe đến giới hạn `maxCapacity`. Xe ở trạng thái `CALLED`, `RECEIVING` và `AUTO_WAREHOUSE_RECEIVING` đều tính là đang chiếm chỗ. Khung giờ giao hàng không ảnh hưởng việc gọi xe hay mượn slot.
   - Không cho gọi vào slot `MAINTENANCE`/`RESERVED`.
   - Chuyển loại xe tại slot chỉ do thao tác gọi thủ công; auto-assign vẫn dùng bộ lọc loại xe của slot và các quy tắc hàng hóa hiện có.
   - Idempotent nếu delivery đã được call vào đúng slot.

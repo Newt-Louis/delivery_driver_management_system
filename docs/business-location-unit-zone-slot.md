@@ -224,7 +224,7 @@ Khi một màn hình hiển thị tình trạng sức chứa của slot:
 - Mỗi dòng chứa **tối đa một xe** và có **trạng thái riêng** của xe đó. Dòng không có xe là "Trống".
 - Nhìn số dòng cùng tên slot là biết slot chứa được mấy xe. Tổng số dòng của một đơn vị là tổng sức chứa thật của đơn vị, không phải số slot.
 - "Xe đang chiếm chỗ" = delivery `CALLED`, `RECEIVING` hoặc `AUTO_WAREHOUSE_RECEIVING` có `assignedSlotId` là slot đó (`ACTIVE_SLOT_DELIVERY_STATUSES`).
-- Xe đơn vị khác mượn slot chiếm đúng một dòng ở slot đó (bên cho mượn), và có thêm một dòng riêng ở bên đi mượn. Các chỗ còn lại của slot vẫn nhận xe của chính đơn vị sở hữu.
+- Xe đơn vị khác mượn slot chiếm đúng một dòng ở slot đó (bên cho mượn), và có thêm một dòng riêng ở bên đi mượn. Khi gọi thủ công, các chỗ còn lại của slot có thể nhận thêm xe cùng đơn vị hoặc xe mượn slot từ đơn vị khác.
 - Thứ tự dòng trong một slot chỉ để hiển thị, **không phải chỗ đỗ thật**: dòng có xe trước (xe được gọi trước đứng trước), dòng trống sau.
 - Nếu số xe lớn hơn `maxCapacity` (admin hạ sức chứa khi đang có xe), vẫn hiện đủ mỗi xe một dòng, kèm cảnh báo vượt sức chứa (`overCapacity`).
 - Chỗ trống của slot `MAINTENANCE`/`RESERVED` hiển thị là "Tạm ngưng"; slot `isActive = false` không hiển thị.

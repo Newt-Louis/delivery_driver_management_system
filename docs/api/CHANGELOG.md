@@ -10,6 +10,11 @@ Quy ước:
 
 ---
 
+## 2026-12-08 — Mượn slot theo sức chứa còn lại
+
+- `GET /api/deliveries/:id/borrowable-slots` và `PATCH /api/deliveries/:id/call` cho phép mượn slot khác đơn vị khi còn sức chứa, kể cả khi đã có xe được gọi vào slot đó.
+- `GET /api/dashboard/dispatch` bổ sung `active[].hasManualCallSlot` cho xe `WAITING` của các vai trò quản trị. Client có thể dùng giá trị `false` để hiện nút “Đã đầy” và vô hiệu hóa thao tác mở hộp thoại.
+
 ## 2026-12-08 — Phân quyền đăng ký thủ công
 
 - **BREAKING** — Client đăng ký thủ công phải gửi Bearer token khi gọi `POST /api/deliveries/manual-registration-code` và `POST /api/deliveries/register`. Các role được phép là `CHECKIN`, `ADMIN_OPE`, `ADMIN_LOC` và `SUPERADMIN`, theo khu vực vận hành và đơn vị được cấp quyền.
