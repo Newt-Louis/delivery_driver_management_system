@@ -10,6 +10,11 @@ Quy ước:
 
 ---
 
+## 2026-12-08 — Phân quyền đăng ký thủ công
+
+- **BREAKING** — Client đăng ký thủ công phải gửi Bearer token khi gọi `POST /api/deliveries/manual-registration-code` và `POST /api/deliveries/register`. Các role được phép là `CHECKIN`, `ADMIN_OPE`, `ADMIN_LOC` và `SUPERADMIN`, theo khu vực vận hành và đơn vị được cấp quyền.
+- Đăng ký công khai dùng `quickVerificationToken` do `/api/deliveries/quick-verify` cấp. Bỏ cờ `manualRegistration` vẫn cần phiên nhân sự nếu thiếu token xác minh.
+
 ## 2026-11-18 — Đăng ký phải theo khu vực tài xế đã chọn (Việc 7)
 
 ### BREAKING — `POST /api/deliveries/quick-verify`
