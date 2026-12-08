@@ -8,6 +8,8 @@ import * as deliveryService from '../modules/deliveries/deliveryService';
 import { verifyQuickRegistrationCode } from '../modules/deliveries/quickRegistrationService';
 
 const router = Router();
+const manualAccess = Router();
+manualAccess.use(authenticate, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'CHECKIN'), enforceScope);
 
 async function respond(res: Response, action: Promise<unknown>, successStatus = 200) {
   try {
@@ -29,13 +31,16 @@ router.post('/auto-dispatch/:unit', authenticate, enforceScope, requireRole('SUP
 }));
 
 // POST /api/deliveries/register
-router.post('/register', publicWriteLimiter, asyncHandler(async (req, res) => {
+router.post('/register', publicWriteLimiter, (req, res, next) => {
+  if (req.body?.quickVerificationToken && req.body?.manualRegistration !== true) return next();
+  manualAccess(req, res, next);
+}, asyncHandler(async (req, res) => {
   const body = DeliveryFormRequest.parseRegister(req.body);
   await respond(res, deliveryService.registerDelivery(body, {
     userAgent: req.get('user-agent'),
     clientHintMobile: req.get('sec-ch-ua-mobile'),
     clientMobile: body.clientDevice?.mobile,
-  }), 201);
+  }, req.user), 201);
 }));
 
 // POST /api/deliveries/quick-verify
@@ -45,7 +50,7 @@ router.post('/quick-verify', publicWriteLimiter, asyncHandler(async (req, res) =
 }));
 
 // POST /api/deliveries/manual-registration-code — reference code for one manual registration session
-router.post('/manual-registration-code', publicWriteLimiter, asyncHandler(async (_req, res) => {
+router.post('/manual-registration-code', publicWriteLimiter, manualAccess, asyncHandler(async (_req, res) => {
   await respond(res, Promise.resolve(deliveryService.createManualRegistrationCode()), 201);
 }));
 

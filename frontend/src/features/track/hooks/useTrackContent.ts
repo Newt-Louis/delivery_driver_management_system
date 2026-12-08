@@ -4,7 +4,8 @@ import { useSocket } from '../../../context/SocketContext';
 import { retainTrackRoom } from '../../../lib/trackRoom';
 import { saveDeliverySession, removeDeliverySession } from '../../../lib/session';
 import { fetchDeliveryByCode } from '../api';
-import { TERMINAL_STATUSES } from '../../driver-notifications/model';
+import { useDriverNotifications } from '../../driver-notifications/DriverNotificationsProvider';
+import { beginTripSelection, TERMINAL_STATUSES } from '../../driver-notifications/model';
 import { STATUS_INFO } from '../constants';
 import { getTrackUnit, fmtDate } from '../utils';
 import type { TrackDelivery, QueueBannerState } from '../types';
@@ -13,6 +14,13 @@ import type { TrackDelivery, QueueBannerState } from '../types';
 // owned by DriverNotificationsProvider, independently of the current route.
 export function useTrackContent(code: string) {
   const socket = useSocket();
+  const { follow } = useDriverNotifications();
+  const selection = useRef<(() => boolean) | null>(null);
+  useEffect(() => {
+    selection.current = beginTripSelection();
+    return () => { selection.current = null; };
+  }, [code]);
+
   const [delivery, setDelivery] = useState<TrackDelivery | null>(null);
   const [loading, setLoading] = useState(true);
   const [fetchErr, setFetchErr] = useState('');
@@ -75,6 +83,12 @@ export function useTrackContent(code: string) {
       navigator.serviceWorker?.removeEventListener('message', push);
     };
   }, [socket, normalizedCode, fetchDelivery]);
+
+  useEffect(() => {
+    if (!delivery || fetchErr || delivery.registrationCode !== normalizedCode) return;
+    if (selection.current?.()) follow(delivery);
+    selection.current = null;
+  }, [delivery, fetchErr, normalizedCode, follow]);
 
   useEffect(() => {
     let disposed = false;

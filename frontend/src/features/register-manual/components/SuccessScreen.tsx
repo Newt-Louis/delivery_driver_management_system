@@ -8,7 +8,6 @@ import { AUTO_TRACK_SECONDS, GOODS_LABEL } from '../constants';
 import type { SuccessInfo } from '../types';
 import { useDriverNotifications } from '../../driver-notifications/DriverNotificationsProvider';
 import { saveDeliverySession } from '../../../lib/session';
-import FollowTripCard from '../../driver-notifications/FollowTripCard';
 
 type SuccessScreenProps = {
   info: SuccessInfo;
@@ -27,7 +26,7 @@ export default function SuccessScreen({ info, onReset }: SuccessScreenProps) {
   const [secondsToTrack, setSecondsToTrack] = useState(AUTO_TRACK_SECONDS);
   const { units } = useBranding();
   const navigate = useNavigate();
-  const { interactionPending } = useDriverNotifications();
+  const { followedCode } = useDriverNotifications();
 
   const trackPath = `/track/${info.code}`;
   const trackUrl = `${window.location.origin}${trackPath}`;
@@ -59,7 +58,7 @@ export default function SuccessScreen({ info, onReset }: SuccessScreenProps) {
 
   useEffect(() => {
     setSecondsToTrack(AUTO_TRACK_SECONDS);
-    if (interactionPending) return;
+    if (followedCode !== info.code) return;
 
     const interval = window.setInterval(() => {
       setSecondsToTrack((s) => Math.max(0, s - 1));
@@ -72,7 +71,7 @@ export default function SuccessScreen({ info, onReset }: SuccessScreenProps) {
       window.clearInterval(interval);
       window.clearTimeout(timeout);
     };
-  }, [navigate, trackPath, interactionPending]);
+  }, [navigate, trackPath, followedCode, info.code]);
 
   function downloadQRWithInfo() {
     if (!qrDataUrl) return;
@@ -245,7 +244,6 @@ ${locationRow}
         />
 
         <div className="space-y-5">
-          <FollowTripCard delivery={{ registrationCode: info.code, vehiclePlate: info.vehiclePlate, status: 'REGISTERED' }} />
           <Card size="small" title={<Space><ScanOutlined />Mã QR check-in</Space>}>
             <div className="text-center">
               <Typography.Paragraph type="secondary">Đưa mã QR này cho bảo vệ tại cổng để check-in.</Typography.Paragraph>
@@ -274,7 +272,7 @@ ${locationRow}
           ]} />
 
           <Button type="primary" size="large" block icon={<TruckOutlined />} onClick={() => navigate(trackPath)}>
-            Theo dõi hành trình {secondsToTrack > 0 ? `(${secondsToTrack}s)` : ''}
+            Theo dõi hành trình {followedCode === info.code && secondsToTrack > 0 ? `(${secondsToTrack}s)` : ''}
           </Button>
           <Button size="large" block icon={<ReloadOutlined />} onClick={onReset}>Đăng ký chuyến khác</Button>
         </div>

@@ -15,18 +15,20 @@ export interface FollowedTrip {
 
 export type FollowCandidate = Pick<TrackDelivery, 'registrationCode' | 'vehiclePlate' | 'status'>;
 
-export function followAction(current: FollowedTrip | null, candidate: FollowCandidate): 'ignore' | 'confirm' | 'follow' {
-  if (TERMINAL_STATUSES.has(candidate.status)) return 'ignore';
-  return current && current.code !== candidate.registrationCode ? 'confirm' : 'follow';
-}
+// A pending lookup or registration may finish after the driver opened another trip.
+const INTENT_KEY = 'dqm_trip_selection_intent';
+let latestIntent: string;
 
-export function notificationReadiness(supported: boolean, permission: string, pushState: 'off' | 'connecting' | 'ready' | 'error'): 'unsupported' | 'denied' | 'permission' | 'ready' | 'error' | 'connecting' {
-  if (!supported) return 'unsupported';
-  if (permission === 'denied') return 'denied';
-  if (permission !== 'granted') return 'permission';
-  if (pushState === 'ready') return 'ready';
-  if (pushState === 'error') return 'error';
-  return 'connecting';
+export function beginTripSelection(): () => boolean {
+  const intent = crypto.getRandomValues(new Uint32Array(4)).join('-');
+  latestIntent = intent;
+  try {
+    localStorage.setItem(INTENT_KEY, intent);
+  } catch { return () => latestIntent === intent; }
+  return () => {
+    try { return localStorage.getItem(INTENT_KEY) === intent; }
+    catch { return latestIntent === intent; }
+  };
 }
 
 export interface DriverNotice {

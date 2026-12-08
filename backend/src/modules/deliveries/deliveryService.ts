@@ -12,7 +12,7 @@ import { cancelDelivery, completeDelivery } from '../../services/deliveryLifecyc
 import { manualCallDelivery, manualCallResultIsSuccess } from '../../services/manualCallDelivery';
 import { getScopeForDelivery } from '../../services/realtimeScope';
 import { roleHasUnitOperationScope } from '../../domain/permissions';
-import { assertCanAccessOperationalLocation } from '../../domain/permissionAssertions';
+import { assertCanAccessOperationalLocation, assertCanOperateUnit } from '../../domain/permissionAssertions';
 import { reserveRegistrationCode } from '../../services/registrationSequence';
 import { emitTrackUpdated, emitTrackUpdatesForScope } from '../../services/trackRealtime';
 import { getUserUnitPermissions } from '../../services/unitPermission';
@@ -27,7 +27,7 @@ import * as registrationHistoryRepository from '../registrationHistory/registrat
 import { isValidVehiclePlate, vehiclePlateFormatMessage } from '../../domain/vehiclePlate';
 import { DRIVER_PHONE_FORMAT_MESSAGE, isValidDriverPhone } from '../../domain/driverPhone';
 import { orderCodeNotFoundInLocation, verifyQuickRegistrationToken } from './quickRegistrationService';
-import { assertQuickRegistrationDate, assertRegistrationDateIsToday, requiresQuickVerification } from './quickRegistrationPolicy';
+import { assertQuickRegistrationDate, assertRegistrationDateIsToday } from './quickRegistrationPolicy';
 import { generateManualRegistrationCode } from './manualRegistrationCode';
 import type { CheckInLookupPayload, RegisterDeliveryPayload } from './deliveryFormRequest';
 import * as deliveryRepository from './deliveryRepository';
@@ -158,7 +158,7 @@ export async function autoDispatch(unit: ReceivingUnitCode, user: AuthUser | und
   };
 }
 
-export async function registerDelivery(body: RegisterDeliveryPayload, context: RegistrationRequestContext = {}) {
+export async function registerDelivery(body: RegisterDeliveryPayload, context: RegistrationRequestContext = {}, actor?: AuthUser) {
   const vehiclePlate = deliveryRepository.normalizeVehiclePlate(body.vehiclePlate);
   if (!vehiclePlate) {
     throw domainError.badRequest('Vui lòng nhập biển số xe.', 'VehiclePlateRequired');
@@ -174,8 +174,13 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
   if (body.goodsType === GoodsType.AUTO_WAREHOUSE) {
     throw domainError.badRequest('Vui lòng chọn loại hàng giao thực tế. Kho tự động được xác định theo mã nhà cung cấp.', 'InvalidRegistrationGoodsType');
   }
-  if (!quickVerification && (body.quickVerificationToken || (!body.manualRegistration && requiresQuickVerification(poNumber)))) {
+  if (body.quickVerificationToken && (!quickVerification || body.manualRegistration)) {
     throw domainError.badRequest('Mã xác thực không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra lại mã.', 'QuickVerificationRequired');
+  }
+  if (!quickVerification) {
+    assertCanAccessOperationalLocation(actor, body.businessLocationId);
+    if (!actor || !['CHECKIN', 'ADMIN_OPE', 'ADMIN_LOC', 'SUPERADMIN'].includes(actor.role)) throw domainError.forbidden();
+    if (body.unitConfigId) assertCanOperateUnit(actor, body.unitConfigId);
   }
   if (!isValidDriverPhone(driverPhone)) {
     throw domainError.badRequest(DRIVER_PHONE_FORMAT_MESSAGE, 'InvalidDriverPhone');
@@ -204,6 +209,7 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
   if (!unitConfig) {
     throw domainError.badRequest('Đơn vị nhận hàng không thuộc khu vực đã chọn hoặc đã bị tắt.');
   }
+  if (!quickVerification) assertCanOperateUnit(actor, unitConfig.id);
   if (quickVerification) {
     if (
       quickVerification.unitConfigId !== unitConfig.id
@@ -238,6 +244,7 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
   }
 
   const registrationSource = quickVerification ? RegistrationSource.QUICK : RegistrationSource.MANUAL;
+  const auditActor = actor ? userActor(actor) : systemActor('public-register');
   const deviceType = detectRegistrationDevice(context);
   const userAgent = truncateUserAgent(context.userAgent);
 
@@ -271,6 +278,7 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
     if (archivedBlocked) return duplicateRegistration(vehiclePlate);
 
     if (previous) {
+      if (!quickVerification) assertCanOperateUnit(actor, previous.unitConfigId);
       // Bằng chứng của lượt cũ nằm ở registration_history; event REGISTERED
       // và push subscription của mã cũ không còn ý nghĩa sau khi xóa dòng.
       await tx.deliveryHistoryEvent.deleteMany({ where: { deliveryRegistrationId: previous.id } });
@@ -308,7 +316,7 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
     });
 
     await recordDeliveryEvent(created, {
-      ...systemActor('public-register'),
+      ...auditActor,
       eventType: DeliveryHistoryEventType.REGISTERED,
       toStatus: created.status,
       occurredAt: created.createdAt,
@@ -328,7 +336,7 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
         supersededAt: created.createdAt,
       });
       await recordAuditLog({
-        ...systemActor('public-register'), action: 'delivery.registration_superseded', targetType: 'DeliveryRegistration', targetId: created.id,
+        ...auditActor, action: 'delivery.registration_superseded', targetType: 'DeliveryRegistration', targetId: created.id,
         businessLocationId, unitConfigId: unitConfig.id,
         before: { registrationCode: previous.registrationCode, unitConfigId: previous.unitConfigId, receivingUnit: previous.receivingUnit, vehicleType: previous.vehicleType, goodsType: previous.goodsType, poNumber: previous.poNumber },
         after: { registrationCode: created.registrationCode, unitConfigId: created.unitConfigId, receivingUnit: created.receivingUnit, vehicleType: created.vehicleType, goodsType: created.goodsType, poNumber: created.poNumber },

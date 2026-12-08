@@ -8,7 +8,7 @@ import { canSelectPublicLocation } from '../../../lib/publicLocationAccess';
  * - Logged-in staff (other roles) cannot change the header selection: their account location is used.
  * `businessLocationId` is null until a location is known; registration must not proceed then.
  */
-export function useRegistrationLocation() {
+export function useRegistrationLocation(area: 'public' | 'staff' = 'public') {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
   const {
     locations,
@@ -18,7 +18,7 @@ export function useRegistrationLocation() {
     error,
     selectPublicBusinessLocation,
   } = usePublicBusinessLocation();
-  const canSelect = canSelectPublicLocation(authLoading, isAuthenticated, user?.role);
+  const canSelect = area === 'public' && canSelectPublicLocation(authLoading, isAuthenticated, user?.role);
   const usesAccountLocation = !authLoading && isAuthenticated && !canSelect;
 
   const businessLocationId = usesAccountLocation

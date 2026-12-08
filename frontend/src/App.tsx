@@ -29,7 +29,7 @@ function ProtectedRoute({ children, roles }: { children: React.ReactNode; roles?
 
 function isStaffRoute(pathname: string) {
   return [
-    '/check-in', '/dashboard', '/docks', '/superadmin', '/backoffice',
+    '/check-in', '/register-manual', '/dashboard', '/docks', '/superadmin', '/backoffice',
     '/receiving-times', '/reports', '/histories',
   ].some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
@@ -37,7 +37,6 @@ function isStaffRoute(pathname: string) {
 function isPublicDriverRoute(pathname: string) {
   return pathname === '/'
     || pathname === '/register'
-    || pathname === '/register-manual'
     || pathname === '/track'
     || pathname.startsWith('/track/')
     || pathname === '/waiting-screen';
@@ -53,7 +52,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route path="/register-manual" element={<RegisterManual />} />
+      <Route path="/register-manual" element={<ProtectedRoute roles={['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'CHECKIN']}><RegisterManual /></ProtectedRoute>} />
       <Route path="/waiting-screen" element={<WaitingScreen />} />
       <Route path="/taixe" element={<Navigate to="/register" replace />} />
       <Route path="/track" element={<Track />} />

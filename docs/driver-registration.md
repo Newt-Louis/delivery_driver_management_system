@@ -200,4 +200,4 @@ Thi Công normalization:
 - Hiển thị Mã đối chiếu để tài xế có thể đối chiếu khi cần.
 - Cho nút theo dõi.
 - Khi màn thành công mở, tự cuộn về đầu trang để tài xế thấy thông báo. Nút theo dõi tự động đếm ngược 15 giây rồi điều hướng sang `/track/:code`.
-- Lưu mã chuyến vào danh sách gần đây. Tài xế bấm **Nhận thông báo cho chuyến này** ngay trên màn thành công hoặc tại Track để chọn chuyến và bắt đầu thiết lập quyền; đăng ký không tự chọn chuyến. Bộ đếm 15 giây tạm dừng khi xử lý hoặc mở modal xác nhận/thiết lập. Provider giữ cảnh báo xuyên route; xem `track-pwa-push.md`.
+- Màn thành công lưu mã gần đây và tự theo dõi chuyến vừa đăng ký. Nút hoàn tất khởi động yêu cầu quyền trình duyệt khi phù hợp. Sau 15 giây, màn thành công chuyển sang Track nếu thiết bị còn theo dõi mã này. Xem `track-pwa-push.md`.

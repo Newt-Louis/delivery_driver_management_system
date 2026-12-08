@@ -1,6 +1,7 @@
+import { useDriverNotifications } from '../features/driver-notifications/DriverNotificationsProvider';
+import { beginTripSelection } from '../features/driver-notifications/model';
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import type { IScannerControls } from '@zxing/browser';
-import { Link } from 'react-router-dom';
 import { ArrowRightOutlined, CameraOutlined, CheckCircleFilled, LoadingOutlined, UploadOutlined } from '@ant-design/icons';
 import { Alert, AutoComplete, Button, Card, Col, ConfigProvider, Descriptions, Empty, Form, Input, Modal, Radio, Row, Space, Spin, Steps, Typography, theme } from 'antd';
 import { useToast } from '../context/ToastContext';
@@ -137,6 +138,7 @@ function emptyForm(): QuickForm {
 
 export default function Register() {
   const toast = useToast();
+  const { follow, prepareRegistration } = useDriverNotifications();
   const { token } = theme.useToken();
   const [step, setStep] = useState<Step>(1);
   const [orderCode, setOrderCode] = useState('');
@@ -530,6 +532,8 @@ export default function Register() {
     }
     const submitGoodsType = effectiveGoodsType || verified.goodsType;
 
+    prepareRegistration();
+    const isCurrentSelection = beginTripSelection();
     setSubmitting(true);
     try {
       const plate = normalizeVehiclePlateInput(form.vehiclePlate);
@@ -550,6 +554,7 @@ export default function Register() {
         note: verified.kind === 'CONSTRUCTION' && verified.title ? verified.title : undefined,
       });
 
+      if (isCurrentSelection()) follow({ registrationCode: res.registrationCode, vehiclePlate: plate, status: 'REGISTERED' });
       setSuccess({
         code: res.registrationCode,
         referenceCode: verified.orderCode,
@@ -621,7 +626,7 @@ export default function Register() {
             {step === 1 && (
               <Form layout="vertical" onFinish={() => { void handleVerify(); }} requiredMark={false}>
                 {manualFallback && <Alert className="mb-4" type="warning" showIcon title="Chưa thể kiểm tra mã lúc này"
-                  description={<Space orientation="vertical" size="small"><Typography.Text>Bạn có thể tiếp tục bằng cách đăng ký thủ công.</Typography.Text><Link to="/register-manual"><Button color="cyan" variant="solid" size="large">Đăng ký thủ công</Button></Link></Space>} />}
+                  description="Vui lòng liên hệ nhân viên check-in để được hỗ trợ đăng ký." />}
                 <Form.Item
                   label="Mã PO / Thi Công"
                   validateStatus={orderCodeNotFound || locationRequired ? 'error' : undefined}
@@ -646,12 +651,6 @@ export default function Register() {
                 <Button block size="large" icon={<CameraOutlined />} onClick={() => setScannerOpen(true)}>
                   Quét QR hoặc Barcode tại đây
                 </Button>
-                <div className="mt-6 text-center">
-                  <Typography.Title level={4}>Hoặc</Typography.Title>
-                  <Link to="/register-manual" className="block">
-                    <Button color="cyan" variant="solid" size="large" block style={{ minHeight: 64, fontSize: '20px' }}>Đăng ký thủ công</Button>
-                  </Link>
-                </div>
               </Form>
             )}
 

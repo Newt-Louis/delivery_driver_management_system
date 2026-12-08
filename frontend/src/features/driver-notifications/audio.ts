@@ -17,10 +17,11 @@ export function ensureAudio(): AudioContext | null {
 
 // Play a 0-volume buffer to fully unlock AudioContext on iOS Safari.
 // Must be called inside a user-gesture handler (touchstart / click).
-export function unlockIOSAudio() {
-  const ctx = ensureAudio();
-  if (!ctx) return;
+export function prepareDriverAudio() {
   try {
+    if (isDeviceAudioReady()) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
     const buf = ctx.createBuffer(1, 1, 22050);
     const src = ctx.createBufferSource();
     src.buffer = buf;

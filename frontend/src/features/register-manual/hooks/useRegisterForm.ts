@@ -1,5 +1,9 @@
+import { useDriverNotifications } from '../../driver-notifications/DriverNotificationsProvider';
+import { beginTripSelection } from '../../driver-notifications/model';
 import { Form } from 'antd';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAuth } from '../../../context/AuthContext';
+import { filterOperableUnits } from '../../../lib/permissions';
 import { useRegistrationLocation } from './useRegistrationLocation';
 import type { UnitConfig, UnitGoodsType } from '../../../lib/types';
 import {
@@ -43,12 +47,13 @@ function scrollToTopMostError(errorFields: ErrorField[]) {
 }
 
 export function useRegisterForm() {
-  // Header selection, or the account location for logged-in staff (see useRegistrationLocation).
-  const registrationLocation = useRegistrationLocation();
+  const { user } = useAuth();
+  const registrationLocation = useRegistrationLocation('staff');
   const selectedBusinessLocationId = registrationLocation.businessLocationId;
   const [locationPromptOpen, setLocationPromptOpen] = useState(false);
   const [antForm] = Form.useForm<FormState>();
   const toast = useToast();
+  const { follow, prepareRegistration } = useDriverNotifications();
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -171,8 +176,11 @@ export function useRegisterForm() {
 
     setPublicUnitsLoading(true);
     setPublicUnitsMsg('');
+    let active = true;
     getPublicUnitConfigs(form.businessLocationId)
-      .then((units) => {
+      .then((configs) => {
+        if (!active) return;
+        const units = user ? filterOperableUnits(user, configs) : [];
         setPublicUnits(units);
         setForm((current) => {
           if (current.businessLocationId !== form.businessLocationId) return current;
@@ -189,11 +197,13 @@ export function useRegisterForm() {
         if (units.length === 0) setPublicUnitsMsg('Khu vực này chưa có đơn vị nhận hàng đang hoạt động.');
       })
       .catch(() => {
+        if (!active) return;
         setPublicUnits([]);
         setPublicUnitsMsg('Không thể tải danh sách đơn vị. Vui lòng thử lại.');
       })
-      .finally(() => setPublicUnitsLoading(false));
-  }, [form.businessLocationId]);
+      .finally(() => { if (active) setPublicUnitsLoading(false); });
+    return () => { active = false; };
+  }, [form.businessLocationId, user]);
 
   useEffect(() => {
     if (!form.receivingUnit || !selectedUnitScope) {
@@ -384,7 +394,6 @@ export function useRegisterForm() {
       else toast.error('Tài khoản chưa có khu vực vận hành.');
       return;
     }
-    if (!(await validateStep())) return;
     // Sửa loại xe từ màn review sẽ quay thẳng về review, bỏ qua bước biển số.
     const plateMessage = vehiclePlateError(form.vehiclePlate, form.vehicleType);
     if (plateMessage) {
@@ -394,6 +403,10 @@ export function useRegisterForm() {
       window.setTimeout(() => { antForm.validateFields(['vehiclePlate']).catch(() => {}); }, 0);
       return;
     }
+    // Keep native permission and audio preparation in the original button gesture.
+    prepareRegistration();
+    const isCurrentSelection = beginTripSelection();
+    if (!(await validateStep())) return;
     setSubmitting(true);
     setSubmitError('');
     try {
@@ -416,6 +429,7 @@ export function useRegisterForm() {
         deliveryDate: form.deliveryDate,
         note: form.note || undefined,
       });
+      if (isCurrentSelection()) follow({ registrationCode: res.registrationCode, vehiclePlate: plate, status: 'REGISTERED' });
       setSuccess({
         code: res.registrationCode,
         referenceCode: poNumber,

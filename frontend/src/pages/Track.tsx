@@ -4,7 +4,6 @@ import { SearchOutlined } from '@ant-design/icons';
 import { useTrackContent } from '../features/track/hooks/useTrackContent';
 import TrackLookup from '../features/track/components/TrackLookup';
 import QueueBanner from '../features/track/components/QueueBanner';
-import FollowTripCard from '../features/driver-notifications/FollowTripCard';
 import StatusCard from '../features/track/components/StatusCard';
 import QueuePositionCard from '../features/track/components/QueuePositionCard';
 import QrSection from '../features/track/components/QrSection';
@@ -70,7 +69,6 @@ function TrackContent({ code }: { code: string }) {
         <JourneyTimeline delivery={delivery} />
 
         {!isTerminal && <TrackFooter wakeLockActive={wakeLockActive} />}
-        {!isTerminal && <FollowTripCard delivery={delivery} />}
       </div>
     </main>
   );

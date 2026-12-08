@@ -10,7 +10,7 @@ function staffPageAccess(target: string): Plugin {
       res.writeHead(400).end();
       return;
     }
-    const page = /^\/(check-in|dashboard|docks|receiving-times|reports|histories|backoffice|superadmin)(?:\/|$)/i.exec(pathname)?.[1];
+    const page = /^\/(check-in|register-manual|dashboard|docks|receiving-times|reports|histories|backoffice|superadmin)(?:\/|$)/i.exec(pathname)?.[1];
     if (!page) return next();
 
     res.setHeader('Cache-Control', 'private, no-store');

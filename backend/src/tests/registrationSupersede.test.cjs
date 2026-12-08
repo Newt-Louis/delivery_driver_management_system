@@ -45,7 +45,7 @@ function setup() {
   const { registerDelivery } = require(servicePath);
   // Gắn location cho row vừa tạo để mock findDuplicateRegistration lọc theo khu vực.
   const register = async (payload, context) => {
-    const created = await registerDelivery(payload, context);
+    const created = await registerDelivery(payload, context, { id: 'test-staff', role: 'SUPERADMIN', businessLocationId: payload.businessLocationId });
     const row = rows.find((r) => r.id === created.id); if (row) row.unitLocation = payload.businessLocationId;
     return created;
   };

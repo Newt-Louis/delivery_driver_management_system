@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../../lib/api';
+import { beginTripSelection } from '../../driver-notifications/model';
+import { prepareDriverAudio } from '../../driver-notifications/audio';
 import { looksLikeCode } from '../utils';
 import SavedTrips from '../../driver-notifications/SavedTrips';
 import { usePublicBusinessLocation } from '../../../context/PublicBusinessLocationContext';
@@ -17,29 +19,39 @@ export default function TrackLookup() {
   const [checking, setChecking] = useState(false);
   const inputRef = useRef<InputRef>(null);
 
-  useEffect(() => { inputRef.current?.focus(); }, []);
+  const lookup = useRef<(() => boolean) | null>(null);
+  useEffect(() => {
+    inputRef.current?.focus();
+    return () => { lookup.current = null; };
+  }, []);
 
   async function handleSubmit() {
     const val = input.trim().toUpperCase();
     if (!val) return;
+    prepareDriverAudio();
+    const isCurrent = beginTripSelection();
+    lookup.current = isCurrent;
     setError('');
     setChecking(true);
     try {
+      let code = val;
       if (looksLikeCode(val)) {
         await api.get(`/api/track/${val}`);
-        navigate(`/track/${val}`);
       } else {
         const res = await api.get<{ registrationCode: string }>('/api/track/search', { params: { plate: val, businessLocationId: selectedBusinessLocationId || undefined } });
-        navigate(`/track/${res.data.registrationCode}`);
+        code = res.data.registrationCode;
       }
+      if (lookup.current === isCurrent && isCurrent()) navigate(`/track/${code}`);
     } catch (err) {
+      if (lookup.current !== isCurrent || !isCurrent()) return;
       const data = axios.isAxiosError(err) ? err.response?.data as { code?: string; error?: string } | undefined : undefined;
       setError(axios.isAxiosError(err) && err.response?.status === 409
         ? 'Biển số có lượt đăng ký tại nhiều khu vực. Vui lòng chọn khu vực trước khi tra cứu.'
         : data?.code === 'RegistrationSuperseded' && data.error
           ? data.error
           : 'Không tìm thấy. Kiểm tra lại mã đăng ký hoặc biển số xe.');
-      setChecking(false);
+    } finally {
+      if (lookup.current === isCurrent) setChecking(false);
     }
   }
 

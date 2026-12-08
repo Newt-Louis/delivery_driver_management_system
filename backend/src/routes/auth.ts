@@ -48,6 +48,7 @@ router.post('/face-id/register/options', authenticate, asyncHandler(async (req, 
 // Used by the web server before serving an internal page on a direct navigation.
 const staffPageRoles = new Map<string, string[]>([
   ['dashboard', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING']],
+  ['register-manual', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'CHECKIN']],
   ['check-in', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'CHECKIN']],
   ['docks', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE']],
   ['receiving-times', ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE']],

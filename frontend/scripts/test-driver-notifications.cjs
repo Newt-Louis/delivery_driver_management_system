@@ -16,21 +16,27 @@ const model = loadTs('../src/features/driver-notifications/model.ts');
 const trip = { code: 'A', plate: '51F-552.95', status: 'WAITING', seen: [], lastEventAt: '2026-10-27T01:00:00.000Z' };
 const called = { deliveryCode: 'A', status: 'CALLED', eventId: 'A:CALLED:2', occurredAt: '2026-10-27T02:00:00.000Z' };
 
-test('following a new trip requires confirmation only when another trip is selected', () => {
-  const registered = { registrationCode: 'B', vehiclePlate: '51A12345', status: 'REGISTERED' };
-  assert.equal(model.followAction(null, registered), 'follow');
-  assert.equal(model.followAction(trip, { ...registered, registrationCode: 'A' }), 'follow');
-  assert.equal(model.followAction(trip, registered), 'confirm');
-  assert.equal(model.followAction(trip, { ...registered, status: 'COMPLETED' }), 'ignore');
+test('a late registration or lookup loses to the most recent visit, including another tab', () => {
+  const values = new Map();
+  const globals = {
+    crypto: require('node:crypto').webcrypto,
+    localStorage: { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) },
+  };
+  const firstTab = loadTs('../src/features/driver-notifications/model.ts', globals);
+  const otherTab = loadTs('../src/features/driver-notifications/model.ts', globals);
+  const registration = firstTab.beginTripSelection();
+  const visitA = firstTab.beginTripSelection();
+  assert.equal(registration(), false);
+  assert.equal(visitA(), true);
+  const visitB = otherTab.beginTripSelection();
+  assert.equal(visitA(), false);
+  assert.equal(visitB(), true);
 });
 
-test('notification readiness never equates selecting a trip with successful push setup', () => {
-  assert.equal(model.notificationReadiness(false, 'granted', 'ready'), 'unsupported');
-  assert.equal(model.notificationReadiness(true, 'denied', 'ready'), 'denied');
-  assert.equal(model.notificationReadiness(true, 'default', 'off'), 'permission');
-  assert.equal(model.notificationReadiness(true, 'granted', 'connecting'), 'connecting');
-  assert.equal(model.notificationReadiness(true, 'granted', 'error'), 'error');
-  assert.equal(model.notificationReadiness(true, 'granted', 'ready'), 'ready');
+test('Track recognizes current and legacy registration codes and sends plates to scoped search', () => {
+  const { looksLikeCode } = loadTs('../src/features/track/utils.ts', { require: () => ({}) });
+  for (const code of ['PVTABCD261026001', 'E12345678']) assert.ok(looksLikeCode(code));
+  for (const plate of ['51G55673', '59D255488', '51-G5 5673']) assert.equal(looksLikeCode(plate), false);
 });
 
 test('only the selected trip alerts; duplicate socket/push and late statuses are rejected', () => {
@@ -42,12 +48,12 @@ test('only the selected trip alerts; duplicate socket/push and late statuses are
 });
 
 test('snapshot recovery and backend events share the same call identity', () => {
-  const event = model.noticeFromDelivery({ registrationCode: 'A', vehiclePlate: trip.plate, status: 'CALLED', calledTime: called.occurredAt, assignedSlot: { code: 'E2' } });
+  const event = model.noticeFromDelivery({ registrationCode: 'A', vehiclePlate: trip.plate, status: 'CALLED', calledTime: called.occurredAt, assignedSlot: { name: 'E2' } });
   assert.equal(event.eventId, 'A:CALLED:' + called.occurredAt);
   assert.match(event.title, /E2/);
   assert.match(event.body, /51F-552.95/);
   assert.equal(model.TERMINAL_STATUSES.has('COMPLETED'), true);
-  const recalled = model.noticeFromDelivery({ registrationCode: 'A', vehiclePlate: trip.plate, status: 'CALLED', calledTime: trip.lastEventAt, notificationCalledAt: called.occurredAt, assignedSlot: { code: 'E2' } });
+  const recalled = model.noticeFromDelivery({ registrationCode: 'A', vehiclePlate: trip.plate, status: 'CALLED', calledTime: trip.lastEventAt, notificationCalledAt: called.occurredAt, assignedSlot: { name: 'E2' } });
   assert.equal(recalled.eventId, event.eventId, 'recall recovery uses its own event time, not the first call');
   const cancelled = model.noticeFromDelivery({ registrationCode: 'A', status: 'CANCELLED', updatedAt: '2026-10-27T04:00:00.000Z', receivingStartTime: trip.lastEventAt });
   assert.equal(model.acceptsNotice({ ...trip, status: 'RECEIVING', lastEventAt: called.occurredAt }, cancelled), true, 'terminal snapshot cannot inherit an older receiving timestamp');

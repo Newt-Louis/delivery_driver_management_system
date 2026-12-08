@@ -36,6 +36,7 @@ const NAVIGATION_GROUPS: NavigationGroup[] = [
       { to: '/dashboard', label: 'Điều phối', icon: <HomeOutlined />, roles: ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING'] },
       { to: '/docks', label: 'Quản lý dock', icon: <AppstoreOutlined />, roles: ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE'] },
       { to: '/check-in', label: 'Check-in', icon: <LoginOutlined />, roles: ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'CHECKIN'] },
+      { to: '/register-manual', label: 'Đăng ký thủ công', icon: <FileTextOutlined />, roles: ['SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'CHECKIN'] },
     ],
   },
   {
