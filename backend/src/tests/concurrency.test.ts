@@ -171,6 +171,7 @@ async function createSlot(
     maxCapacity?: number;
     acceptedGoods?: GoodsType[];
     goodsPriority?: GoodsType[];
+    autoAssign?: boolean;
   },
 ) {
   return prisma.slot.create({
@@ -185,7 +186,7 @@ async function createSlot(
       goodsPriority: options.goodsPriority ?? [],
       status: SlotStatus.AVAILABLE,
       isActive: true,
-      autoAssign: true,
+      autoAssign: options.autoAssign ?? true,
     },
   });
 }
@@ -541,7 +542,7 @@ test('check-in is blocked outside enabled delivery windows unless an operator co
 test('5 concurrent manual calls for one delivery create one call and four recall events', async () => {
   await withScope('MANUALONE', ReceivingUnit.EMART, async (scope) => {
     const [slot, user] = await Promise.all([
-      createSlot(scope, { suffix: 'S1' }),
+      createSlot(scope, { suffix: 'S1', autoAssign: false }),
       createAdminUser(scope),
     ]);
     const delivery = await createDelivery(scope, 1, {
@@ -572,6 +573,22 @@ test('5 concurrent manual calls for one delivery create one call and four recall
     assert.equal(callEvents, 5);
     assert.equal(final.status, DeliveryStatus.CALLED);
     assert.equal(final.assignedSlotId, slot.id);
+  });
+});
+
+test('two dashboard borrow confirmations cannot move or recall the same waiting vehicle twice', async () => {
+  await withScope('BORROWRACE', ReceivingUnit.EMART, async scope => {
+    const [a, b, user] = await Promise.all([
+      createSlot(scope, { suffix: 'A', autoAssign: false }),
+      createSlot(scope, { suffix: 'B', autoAssign: false }),
+      createAdminUser(scope),
+    ]);
+    const delivery = await createDelivery(scope, 1, { status: DeliveryStatus.WAITING, checkinTime: new Date() });
+    const results = await Promise.all([a, b].map(slot => manualCallDelivery({
+      deliveryId: delivery.id, slotId: slot.id, calledByUserId: user.id, waitingOnly: true,
+    })));
+    assert.deepEqual(results.map(result => result.outcome).sort(), ['called', 'invalid_status']);
+    assert.equal(await prisma.deliveryHistoryEvent.count({ where: { originalDeliveryId: delivery.id } }), 1);
   });
 });
 
@@ -686,13 +703,14 @@ test('auto-cancel no-show cancels overdue CALLED delivery and leaves row for arc
 test('10 concurrent motorbike manual calls do not exceed slot maxCapacity=3', async () => {
   await withScope('CAPACITY3', ReceivingUnit.EMART, async (scope) => {
     const [slot, user] = await Promise.all([
-      createSlot(scope, { suffix: 'M1', vehicleType: VehicleType.MOTORBIKE, maxCapacity: 3 }),
+      createSlot(scope, { suffix: 'M1', vehicleType: VehicleType.MOTORBIKE, maxCapacity: 3, autoAssign: false, acceptedGoods: [GoodsType.GENERAL_GOODS] }),
       createAdminUser(scope),
     ]);
     const deliveries = await Promise.all(
       Array.from({ length: 10 }, (_, i) => createDelivery(scope, i + 1, {
         status: DeliveryStatus.WAITING,
         vehicleType: VehicleType.MOTORBIKE,
+        goodsType: Object.values(GoodsType)[i % Object.values(GoodsType).length],
         checkinTime: new Date(Date.now() + i),
       })),
     );
@@ -973,15 +991,15 @@ test('manual call rejects a same-unit slot from another BusinessLocation', async
 test('manual call accepts either vehicle type in a different-type slot and still enforces capacity', async () => {
   await withScope('CROSSVEHICLE', ReceivingUnit.EMART, async (scope) => {
     const [truckSlot, motorbikeSlot, user] = await Promise.all([
-      createSlot(scope, { suffix: 'T1', vehicleType: VehicleType.TRUCK, maxCapacity: 2 }),
-      createSlot(scope, { suffix: 'M1', vehicleType: VehicleType.MOTORBIKE, maxCapacity: 1 }),
+      createSlot(scope, { suffix: 'T1', vehicleType: VehicleType.TRUCK, maxCapacity: 2, autoAssign: false }),
+      createSlot(scope, { suffix: 'M1', vehicleType: VehicleType.MOTORBIKE, maxCapacity: 1, autoAssign: false }),
       createAdminUser(scope),
     ]);
     const [truck, motorbikeA, motorbikeB, extra] = await Promise.all([
       createDelivery(scope, 1, { status: DeliveryStatus.WAITING, vehicleType: VehicleType.TRUCK, checkinTime: new Date() }),
       createDelivery(scope, 2, { status: DeliveryStatus.WAITING, vehicleType: VehicleType.MOTORBIKE, checkinTime: new Date() }),
-      createDelivery(scope, 3, { status: DeliveryStatus.WAITING, vehicleType: VehicleType.MOTORBIKE, checkinTime: new Date() }),
-      createDelivery(scope, 4, { status: DeliveryStatus.WAITING, vehicleType: VehicleType.TRUCK, checkinTime: new Date() }),
+      createDelivery(scope, 3, { status: DeliveryStatus.WAITING, vehicleType: VehicleType.MOTORBIKE, checkinTime: new Date(Date.now() + 1000) }),
+      createDelivery(scope, 4, { status: DeliveryStatus.WAITING, vehicleType: VehicleType.TRUCK, checkinTime: new Date(Date.now() + 1000) }),
     ]);
     const call = (deliveryId: string, slotId: string) => manualCallDelivery({ deliveryId, slotId, calledByUserId: user.id });
     assert.equal((await call(truck.id, motorbikeSlot.id)).outcome, 'called');

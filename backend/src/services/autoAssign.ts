@@ -1,5 +1,6 @@
 import { ReceivingUnit, type ReceivingUnit as ReceivingUnitCode } from '../domain/unitCodes';
-import { DeliveryHistoryEventType, DeliveryRegistration, DeliveryStatus, GoodsType, Prisma, Slot, SlotStatus } from '@prisma/client';
+import { DeliveryHistoryEventType, DeliveryRegistration, DeliveryStatus, Prisma, Slot, SlotStatus } from '@prisma/client';
+import { candidateGoodsForSlot } from './borrowPriority';
 import { formatTicketCode } from '../routes/track';
 import { prisma } from '../lib/prisma';
 import { emitDeliveryCalled, emitQueueUpdated, emitSlotUpdated, type SocketScope } from '../socket';
@@ -24,31 +25,6 @@ type AssignResult = {
   activeCount: number;
 };
 
-const DEFAULT_GOODS_PRIORITY: GoodsType[] = [
-  GoodsType.FRESH_FOOD,
-  GoodsType.GENERAL_GOODS,
-  GoodsType.THI_CONG,
-  GoodsType.AUTO_WAREHOUSE,
-];
-
-function candidateGoodsForSlot(slot: Slot): GoodsType[] {
-  const acceptedGoods = slot.acceptedGoods as GoodsType[];
-  const priority = slot.goodsPriority as GoodsType[];
-
-  const allowedGoods = acceptedGoods.length > 0
-    ? acceptedGoods
-    : DEFAULT_GOODS_PRIORITY;
-
-  if (allowedGoods.length === 0) return [];
-
-  const ordered = [
-    ...priority.filter((goodsType) => allowedGoods.includes(goodsType)),
-    ...allowedGoods.filter((goodsType) => !priority.includes(goodsType)),
-  ];
-
-  return [...new Set(ordered)];
-}
-
 async function findNextWaitingDeliveryForSlot(
   tx: Prisma.TransactionClient,
   slot: Slot,
@@ -68,7 +44,7 @@ async function findNextWaitingDeliveryForSlot(
         AND "goods_type" = ${goodsType}::"GoodsType"
       ORDER BY
         "checkin_time" ASC NULLS LAST,
-        "created_at" ASC
+        "created_at" ASC, "id" ASC
       LIMIT 1
       FOR UPDATE SKIP LOCKED
     `);

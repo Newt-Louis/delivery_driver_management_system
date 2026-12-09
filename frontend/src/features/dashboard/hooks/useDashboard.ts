@@ -82,13 +82,14 @@ export function useDashboard() {
     if (!callTarget) return;
     setCallLoading(true);
     try {
-      await callDelivery(callTarget.id, slotId);
+      await callDelivery(callTarget.id, slotId, true);
       invalidateAll();
       setCallTarget(null);
       setCallPreSlot(undefined);
     } catch (err: unknown) {
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
         ?? 'Không thể gọi xe vào vị trí này.';
+      invalidateAll();
       toast.error(message);
     } finally {
       setCallLoading(false);
@@ -141,6 +142,10 @@ export function useDashboard() {
   }
 
   function openCallModal(delivery: DeliveryRegistration, preSlotId?: string) {
+    if (!delivery.hasManualCallSlot || !delivery.isBorrowTurn) {
+      toast.error(delivery.hasManualCallSlot ? 'Xe chưa đến lượt mượn slot.' : 'Không còn vị trí trống cùng loại xe.');
+      return;
+    }
     setCallTarget(delivery);
     setCallPreSlot(preSlotId);
   }

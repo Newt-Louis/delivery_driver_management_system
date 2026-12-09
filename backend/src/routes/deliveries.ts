@@ -101,8 +101,8 @@ router.get('/:id/borrowable-slots', authenticate, enforceScope, requireRole('SUP
 
 // PATCH /api/deliveries/:id/call
 router.patch('/:id/call', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING'), asyncHandler(async (req, res) => {
-  const slotId = DeliveryFormRequest.parseCallSlotId(req.body);
-  await respond(res, deliveryService.callDelivery(req.params.id, slotId, req.user));
+  const { slotId, waitingOnly } = DeliveryFormRequest.parseCall(req.body);
+  await respond(res, deliveryService.callDelivery(req.params.id, slotId, req.user, waitingOnly));
 }));
 
 // PATCH /api/deliveries/:id/start-receiving

@@ -1,3 +1,4 @@
+import { BORROW_TURN_MESSAGE, isBorrowTurn } from '../../services/borrowPriority';
 import { ReceivingUnit, type ReceivingUnit as ReceivingUnitCode } from '../../domain/unitCodes';
 import { DeliveryHistoryEventType, DeliveryHistoryFinalStatus, DeliveryStatus, GoodsType, Prisma, RegistrationSource } from '@prisma/client';
 import type { AuthUser } from '../../middleware/auth';
@@ -555,6 +556,10 @@ export async function getBorrowableSlots(id: string, user: AuthUser | undefined)
   const vehicleType = delivery.vehicleType;
   const slots = await findManualCallSlotsWithCapacity(scope.businessLocationId, vehicleType);
 
+  if (slots.length && !await isBorrowTurn(prisma, delivery)) {
+    throw domainError.conflict(BORROW_TURN_MESSAGE, 'NotBorrowTurn');
+  }
+
   const toItem = (slot: (typeof slots)[number]) => ({
     id: slot.id,
     name: slot.name,
@@ -577,7 +582,7 @@ export async function getBorrowableSlots(id: string, user: AuthUser | undefined)
   };
 }
 
-export async function callDelivery(id: string, slotId: string, user: AuthUser | undefined) {
+export async function callDelivery(id: string, slotId: string, user: AuthUser | undefined, waitingOnly = false) {
   const preDelivery = await deliveryRepository.findDeliveryForLifecycleScope(id);
   if (!preDelivery) throw domainError.notFound('Not found');
   await ensureDeliveryAccess(user, preDelivery, 'receiving');
@@ -603,6 +608,7 @@ export async function callDelivery(id: string, slotId: string, user: AuthUser | 
     deliveryId: id,
     slotId,
     calledByUserId: user!.id,
+    waitingOnly,
     recallOnly: user?.role === 'RECEIVING',
     actor: userActor(user),
   });

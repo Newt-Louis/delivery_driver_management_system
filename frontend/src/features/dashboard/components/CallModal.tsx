@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Empty, Modal, Radio, Space, Spin, Typography } from 'antd';
@@ -24,7 +25,7 @@ interface Props {
  */
 export default function CallModal({ delivery, preselectedSlotId, unitConfig, onClose, onCall, loading }: Props) {
   const [selected, setSelected] = useState(preselectedSlotId ?? '');
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['borrowable-slots', delivery.id],
     queryFn: () => fetchBorrowableSlots(delivery.id),
     staleTime: 0,
@@ -52,7 +53,7 @@ export default function CallModal({ delivery, preselectedSlotId, unitConfig, onC
       footer={(
         <Space>
           <Button onClick={onClose} disabled={loading}>Hủy</Button>
-          <Button type="primary" loading={loading} disabled={!chosen} onClick={() => chosen && onCall(chosen.id)}>
+          <Button type="primary" loading={loading} disabled={!chosen || isError} onClick={() => chosen && onCall(chosen.id)}>
             Gọi → {chosen?.name ?? '...'}
           </Button>
         </Space>
@@ -70,7 +71,7 @@ export default function CallModal({ delivery, preselectedSlotId, unitConfig, onC
         {preselectedMissing && <Alert type="warning" showIcon title="Vị trí được đề xuất không còn trống. Vui lòng chọn vị trí khác." />}
 
         {isLoading && <Spin size="small"><div style={{ minHeight: 60 }} /></Spin>}
-        {isError && <Alert type="error" showIcon title="Không thể tải danh sách vị trí" action={<Button size="small" onClick={() => refetch()}>Thử lại</Button>} />}
+        {isError && <Alert type="error" showIcon title={(isAxiosError(error) && error.response?.data?.message) || 'Không thể tải danh sách vị trí'} action={<Button size="small" onClick={() => refetch()}>Thử lại</Button>} />}
         {data && (
           <Radio.Group value={selected} onChange={(event) => setSelected(event.target.value)} style={{ width: '100%' }}>
             {groups.map((group) => (

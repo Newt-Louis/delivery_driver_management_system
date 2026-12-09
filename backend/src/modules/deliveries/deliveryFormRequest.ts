@@ -41,7 +41,7 @@ const checkInByIdSchema = z.object({
   overrideDeliveryWindow: z.boolean().optional(),
 }).optional().default({});
 
-const callSchema = z.object({ slotId: z.string() });
+const callSchema = z.object({ slotId: z.string(), waitingOnly: z.boolean().optional() });
 
 const cancelSchema = z.object({
   reason: z.string().trim().min(3, 'Vui lòng nhập lý do hủy'),
@@ -64,6 +64,6 @@ export const DeliveryFormRequest = {
   }),
   parseCheckInLookup: (body: unknown): CheckInLookupPayload => checkInLookupSchema.parse(body),
   parseCheckInById: (body: unknown): { overrideDeliveryWindow?: boolean } => checkInByIdSchema.parse(body ?? {}),
-  parseCallSlotId: (body: unknown): string => callSchema.parse(body).slotId,
+  parseCall: (body: unknown) => callSchema.parse(body),
   parseCancelReason: (body: unknown): string => cancelSchema.parse(body).reason,
 };

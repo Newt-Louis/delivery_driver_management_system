@@ -146,6 +146,7 @@ export interface DeliveryRegistration {
   callCount?: number;
   /** Dispatch only: a WAITING delivery has a same-vehicle-type slot with capacity at its location. */
   hasManualCallSlot?: boolean;
+  isBorrowTurn?: boolean;
   /** Set when the delivery is called into a slot owned by another unit ("Mượn slot"). Dispatch only. */
   slotBorrow?: { lenderUnitConfigId: string; borrowerUnitConfigId: string } | null;
   /** Dispatch only: row listed in the LENDING unit's tab (`lentSlotRows`); actions are read-only there. */

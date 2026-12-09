@@ -6,7 +6,8 @@ test('a partly occupied slot in another unit is available until its last place i
   const lender = { id: 'tenant', unit: 'TENANT', businessLocationId: 'location', isActive: true };
   const makeSlot = (id, unit, vehicleType, maxCapacity, status = 'AVAILABLE') => ({
     id, name: id, assignedUnit: unit.unit, vehicleType, maxCapacity, status, isActive: true,
-    zone: { id: unit.id, code: unit.id, name: unit.id, unitConfig: unit },
+    autoAssign: false, acceptedGoods: [], goodsPriority: [],
+    zone: { unitConfigId: unit.id, id: unit.id, code: unit.id, name: unit.id, unitConfig: unit },
   });
   const sharedSlot = makeSlot('shared', lender, 'TRUCK', 2, 'OCCUPIED');
   const slots = [
@@ -16,7 +17,7 @@ test('a partly occupied slot in another unit is available until its last place i
     makeSlot('remote', { ...lender, businessLocationId: 'elsewhere' }, 'TRUCK', 1),
   ];
   const makeDelivery = (id, status, assignedSlotId = null) => ({
-    id, status, assignedSlotId, unitConfigId: owner.id, receivingUnit: owner.unit, vehicleType: 'TRUCK',
+    id, goodsType: 'GENERAL_GOODS', status, assignedSlotId, unitConfigId: owner.id, receivingUnit: owner.unit, vehicleType: 'TRUCK',
   });
   const deliveries = [
     makeDelivery('first', 'CALLED', sharedSlot.id),
@@ -42,8 +43,9 @@ test('a partly occupied slot in another unit is available until its last place i
           slot.isActive === where.isActive
           && !where.status.notIn.includes(slot.status)
           && (!where.vehicleType || slot.vehicleType === where.vehicleType)
-          && slot.zone.unitConfig.businessLocationId === where.zone.unitConfig.businessLocationId
-          && slot.zone.unitConfig.isActive === where.zone.unitConfig.isActive,
+          && (where.zone.unitConfigId ? slot.zone.unitConfigId === where.zone.unitConfigId
+            : slot.zone.unitConfig.businessLocationId === where.zone.unitConfig.businessLocationId
+              && slot.zone.unitConfig.isActive === where.zone.unitConfig.isActive),
         ).map((slot) => ({
           ...slot,
           _count: { deliveries: occupants({ assignedSlotId: slot.id, ...select._count.select.deliveries.where }).length },
@@ -54,6 +56,7 @@ test('a partly occupied slot in another unit is available until its last place i
       findUnique: async ({ where }) => deliveries.find((delivery) => delivery.id === where.id),
       findMany: async ({ where }) => where.assignedSlotId
         ? occupants(where)
+        : where.status === 'WAITING' ? deliveries.filter(d => d.status === 'WAITING' && d.unitConfigId === where.unitConfigId && d.vehicleType === where.vehicleType)
         : deliveries.filter((delivery) => where.AND[0].status.in?.includes(delivery.status)),
       count: async ({ where }) => occupants(where).length,
       update: async ({ where, data }) => Object.assign(deliveries.find((delivery) => delivery.id === where.id), data),
@@ -83,7 +86,12 @@ test('a partly occupied slot in another unit is available until its last place i
   assert.equal((await dispatch()).EMART.active.find(({ id }) => id === 'second').hasManualCallSlot, true);
 
   const call = (deliveryId) => manualCallDelivery({ deliveryId, slotId: sharedSlot.id, calledByUserId: user.id });
+  assert.equal((await dispatch()).EMART.active.find(d => d.id === 'second').isBorrowTurn, true);
+  assert.equal((await dispatch()).EMART.active.find(d => d.id === 'third').isBorrowTurn, false);
+  await assert.rejects(getBorrowableSlots('third', user), /chưa đến lượt/);
+  assert.equal((await call('third')).outcome, 'invalid_status');
   assert.equal((await call('second')).outcome, 'called');
+  assert.equal((await manualCallDelivery({ deliveryId: 'second', slotId: sharedSlot.id, waitingOnly: true })).outcome, 'invalid_status');
   assert.equal((await call('third')).outcome, 'slot_full');
   assert.equal((await call('second')).outcome, 'recalled');
 
@@ -91,5 +99,24 @@ test('a partly occupied slot in another unit is available until its last place i
   assert.equal((await dispatch()).EMART.active.find(({ id }) => id === 'third').hasManualCallSlot, false);
 
   deliveries[0].status = 'COMPLETED';
+  assert.equal((await dispatch()).EMART.active.find(d => d.id === 'third').isBorrowTurn, true);
   assert.equal((await dispatch()).EMART.active.find(({ id }) => id === 'third').hasManualCallSlot, true);
+});
+
+test('borrow heads follow each home slot priority, FIFO and available auto capacity', () => {
+  const { borrowTurnIds } = require('../services/borrowPriority.ts');
+  const goods = ['FRESH_FOOD', 'GENERAL_GOODS', 'AUTO_WAREHOUSE', 'THI_CONG'];
+  const queue = goods.flatMap(goodsType => [1, 2].map(n => ({ id: goodsType + n, goodsType, vehicleType: 'TRUCK' })));
+  const slot = (id, priority) => ({ id, acceptedGoods: [], goodsPriority: priority, vehicleType: 'TRUCK', autoAssign: true });
+  const same = [slot('A', goods), slot('B', goods)];
+  const heads = (rows, slots, free = []) => [...borrowTurnIds(rows, slots, new Set(free))].sort();
+  assert.deepEqual(heads(queue, same), ['FRESH_FOOD1']);
+  assert.deepEqual(heads(queue.slice(1), same), ['FRESH_FOOD2']);
+  assert.deepEqual(heads(queue.slice(2), same), ['GENERAL_GOODS1']);
+  assert.deepEqual(heads(queue.slice(4), same), ['AUTO_WAREHOUSE1']);
+  assert.deepEqual(heads(queue, goods.map(g => slot(g, [g]))), goods.map(g => g + '1').sort());
+  assert.deepEqual(heads(queue, same, ['A']), []);
+  assert.deepEqual(heads(queue, [{ ...same[0], autoAssign: false }], ['A']), ['FRESH_FOOD1']);
+  assert.deepEqual(heads(queue, [{ ...same[0], acceptedGoods: goods.slice(0, 2) }]),
+    ['AUTO_WAREHOUSE1', 'FRESH_FOOD1', 'THI_CONG1']);
 });

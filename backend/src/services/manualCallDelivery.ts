@@ -1,3 +1,4 @@
+import { BORROW_TURN_MESSAGE, isBorrowTurn } from './borrowPriority';
 import { ReceivingUnit, type ReceivingUnit as ReceivingUnitCode } from '../domain/unitCodes';
 import { DeliveryRegistration, DeliveryHistoryEventType, DeliveryStatus, Prisma, Slot, type VehicleType } from '@prisma/client';
 import { prisma } from '../lib/prisma';
@@ -118,6 +119,7 @@ export async function manualCallDelivery(args: {
   slotId: string;
   calledByUserId: string;
   recallOnly?: boolean;
+  waitingOnly?: boolean;
   actor?: HistoryActor;
 }): Promise<ManualCallResult> {
   return prisma.$transaction(async (tx) => {
@@ -133,6 +135,9 @@ export async function manualCallDelivery(args: {
       return { outcome: 'delivery_not_found', message: 'Not found' };
     }
 
+    if (args.waitingOnly && delivery.status !== DeliveryStatus.WAITING) {
+      return { outcome: 'invalid_status', delivery, message: 'Xe không còn trong hàng chờ.' };
+    }
     if (args.recallOnly && (delivery.status !== DeliveryStatus.CALLED || delivery.assignedSlotId !== args.slotId)) {
       return { outcome: 'invalid_status', delivery, message: 'Nhân viên nhận hàng chỉ được gọi lại xe đang được gọi vào slot hiện tại.' };
     }
@@ -227,6 +232,10 @@ export async function manualCallDelivery(args: {
         slot,
         message: `Slot ${slot.name} đã đủ sức chứa.`,
       };
+    }
+
+    if (delivery.status === DeliveryStatus.WAITING && !await isBorrowTurn(tx, delivery)) {
+      return { outcome: 'invalid_status', delivery, message: BORROW_TURN_MESSAGE };
     }
 
     await releaseOldSlot(tx, delivery, slot.id);

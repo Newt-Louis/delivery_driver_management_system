@@ -192,4 +192,4 @@ Hai tab dùng toolbar responsive với tìm kiếm theo tên; Receiving time con
 
 ## Loại hàng của slot
 
-Slot có thể nhận và sắp ưu tiên bốn loại: tươi sống, hàng thường, thi công và kho tự động. Danh sách ưu tiên đồng thời xác định loại hàng slot được nhận; danh sách đầy đủ được lưu bằng `acceptedGoods` rỗng. Slot cũ được migration giữ phạm vi loại hàng trước đó, cần thêm kho tự động vào danh sách nếu muốn nhận thêm.
+Slot có thể nhận và sắp ưu tiên bốn loại: hàng bảo quản nhiệt độ, hàng thường, thi công và kho tự động. Danh sách ưu tiên đồng thời xác định loại hàng slot được nhận; danh sách đầy đủ được lưu bằng `acceptedGoods` rỗng. Slot cũ được migration giữ phạm vi loại hàng trước đó, cần thêm kho tự động vào danh sách nếu muốn nhận thêm.

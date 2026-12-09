@@ -22,8 +22,8 @@ export async function fetchBorrowableSlots(deliveryId: string): Promise<Borrowab
   return response.data;
 }
 
-export async function callDelivery(deliveryId: string, slotId: string): Promise<void> {
-  await api.patch(`/api/deliveries/${deliveryId}/call`, { slotId });
+export async function callDelivery(deliveryId: string, slotId: string, waitingOnly = false): Promise<void> {
+  await api.patch(`/api/deliveries/${deliveryId}/call`, { slotId, waitingOnly });
 }
 
 export async function runDeliveryAction(id: string, action: DeliveryLifecycleAction, reason?: string): Promise<void> {

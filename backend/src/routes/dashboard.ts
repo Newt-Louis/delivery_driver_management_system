@@ -1,3 +1,5 @@
+import { borrowTurnIds } from '../services/borrowPriority';
+import { isManualSlotStatus } from '../services/slotState';
 import { Router, Request, Response } from 'express';
 import { DeliveryStatus, SchedulerJobTrigger, SlotStatus, GoodsType, VehicleType, Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
@@ -230,7 +232,7 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
         status: { in: [DeliveryStatus.WAITING, DeliveryStatus.CALLED, DeliveryStatus.RECEIVING, DeliveryStatus.AUTO_WAREHOUSE_RECEIVING] },
       }),
       select: DISPATCH_ACTIVE_SELECT,
-      orderBy: [{ checkinTime: 'asc' }],
+      orderBy: [{ checkinTime: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
     }),
     prisma.deliveryRegistration.findMany({
       where: scopedDeliveryWhere(units, {
@@ -246,7 +248,7 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
     // Only what insights/recommendations need; the slot list itself is no longer returned.
     prisma.slot.findMany({
       where: scopedSlotWhere(units, { isActive: true }),
-      select: { id: true, name: true, assignedUnit: true, vehicleType: true, status: true },
+      select: { id: true, name: true, assignedUnit: true, vehicleType: true, status: true, acceptedGoods: true, goodsPriority: true, autoAssign: true, zone: { select: { unitConfigId: true } } },
     }).then((slots) => slots.sort(compareSlotsForDisplay)),
   ]);
 
@@ -257,6 +259,7 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
       ? findManualCallSlotsWithCapacity(businessLocationId)
       : [],
   ]);
+  const freeSlotIds = new Set(manualCallSlots.map(slot => slot.id));
   const freeSlotVehicleTypes = new Set(manualCallSlots.map((slot) => slot.vehicleType));
   // "Mượn slot": a delivery of one unit called into a slot owned by another unit.
   // slotBorrow is set on every such row; the row is listed in its own unit's `active`
@@ -309,6 +312,8 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
 
     const availableSlots = slots.filter((s) => s.status === 'AVAILABLE');
     const waiting  = active.filter((d) => d.status === DeliveryStatus.WAITING);
+    const turns = borrowTurnIds(waiting.filter(d => d.receivingUnit === unit),
+      slots.filter(slot => slot.zone.unitConfigId === unitConfig.id && !isManualSlotStatus(slot.status)), freeSlotIds);
     const called   = active.filter((d) => d.status === DeliveryStatus.CALLED);
     const receiving = active.filter((d) =>
       d.status === DeliveryStatus.RECEIVING || d.status === DeliveryStatus.AUTO_WAREHOUSE_RECEIVING,
@@ -417,7 +422,7 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
       active: active.map((delivery) => {
         const row = compactOwnRow(delivery);
         if (delivery.status !== DeliveryStatus.WAITING || req.user?.role === 'RECEIVING') return row;
-        return { ...row, hasManualCallSlot: freeSlotVehicleTypes.has(delivery.vehicleType) };
+        return { ...row, hasManualCallSlot: freeSlotVehicleTypes.has(delivery.vehicleType), isBorrowTurn: turns.has(delivery.id) };
       }),
       lentSlotRows,
       upcoming,
