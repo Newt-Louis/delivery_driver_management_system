@@ -214,11 +214,6 @@ body .ant-tooltip .ant-tooltip-container {
   vertical-align: top;
 }
 
-.waiting-slot-table .ant-table-row > td,
-.waiting-slot-table .ant-table-row .ant-typography {
-  color: inherit;
-}
-
 .waiting-vehicle-table-highlight {
   outline: 2px solid currentColor;
   outline-offset: -2px;

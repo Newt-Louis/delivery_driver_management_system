@@ -55,6 +55,24 @@ function useStateColors(): Record<WaitingBoardRowState, string> {
   };
 }
 
+function shortTicketCode(ticketCode: string | null) {
+  return ticketCode?.split('-').pop() || '—';
+}
+
+function StatusCell({ state }: { state: WaitingBoardRowState }) {
+  const colors = useStateColors();
+  const { token } = theme.useToken();
+  return (
+    <div
+      className="flex min-h-7 items-center justify-center whitespace-nowrap px-1 py-1 text-center leading-tight text-white"
+      title={STATE_LABEL[state]}
+      style={{ background: colors[state], borderRadius: token.borderRadiusSM }}
+    >
+      {STATE_LABEL[state]}
+    </div>
+  );
+}
+
 function Legend() {
   const colors = useStateColors();
   const { token } = theme.useToken();
@@ -88,8 +106,6 @@ function SlotBoardSection({ unitBoard, brand, highlightId, desktop }: { unitBoar
   const { token } = theme.useToken();
   const [vehicleType, setVehicleType] = useState<VehicleType>('TRUCK');
 
-  const stateColors = useStateColors();
-
   const rowsFor = (type: VehicleType): BoardRow[] => {
     if (!unitBoard) return [];
     const placeIndex = new Map<string, number>();
@@ -113,30 +129,28 @@ function SlotBoardSection({ unitBoard, brand, highlightId, desktop }: { unitBoar
     {
       title: 'Vị trí',
       key: 'slot',
-      width: '36%',
+      width: desktop ? '30%' : '4rem',
       render: (_, row) => (
         <Space size={4} wrap>
-          <Typography.Text className="break-words" title={row.slotLabel}>{row.slotLabel}<span className="sr-only"> · {STATE_LABEL[row.state]}</span></Typography.Text>
+          <Typography.Text className="break-words" title={row.slotLabel}>{row.slotLabel}</Typography.Text>
           {row.overCapacity && <Tag color="error" className="!m-0">Vượt sức chứa</Tag>}
         </Space>
       ),
     },
     {
-      title: 'Số thứ tự',
-      key: 'ticket',
-      width: '32%',
-      render: (_, row) => row.occupant
-        ? <Typography.Text className="break-words">{row.occupant.ticketCode ?? '—'}</Typography.Text>
-        : <Typography.Text type="secondary">{row.state === 'UNAVAILABLE' ? 'Tạm ngưng' : 'Trống'}</Typography.Text>,
+      title: <span>Số thứ tự<br />Biển số xe</span>,
+      key: 'vehicle',
+      width: '40%',
+      render: (_, { occupant, state }) => (
+        <div className="flex flex-col break-words">
+          <Typography.Text type={occupant ? undefined : 'secondary'}>
+            {occupant ? shortTicketCode(occupant.ticketCode) : state === 'UNAVAILABLE' ? 'Tạm ngưng' : 'Trống'}
+          </Typography.Text>
+          <Typography.Text type={occupant ? undefined : 'secondary'}>{occupant?.vehiclePlate ?? '—'}</Typography.Text>
+        </div>
+      ),
     },
-    {
-      title: 'Biển số xe',
-      key: 'plate',
-      width: '32%',
-      render: (_, row) => row.occupant
-        ? <Typography.Text className="break-words text-base">{row.occupant.vehiclePlate}</Typography.Text>
-        : <Typography.Text type="secondary">—</Typography.Text>,
-    },
+    { title: 'Trạng thái', key: 'state', width: desktop ? '30%' : undefined, render: (_, row) => <StatusCell state={row.state} /> },
   ];
 
   return (
@@ -157,12 +171,8 @@ function SlotBoardSection({ unitBoard, brand, highlightId, desktop }: { unitBoar
             <Card key={group.vehicleType} size="small" className="min-w-0" styles={{ body: { padding: 0 } }} title={group.label}>
               {rows.length ? (
                 <Table
-                  className="waiting-vehicle-table waiting-slot-table"
+                  className="waiting-vehicle-table"
                   rowHoverable={false}
-                  onRow={(row) => ({
-                    title: STATE_LABEL[row.state],
-                    style: { color: stateColors[row.state] },
-                  })}
                   columns={columns}
                   dataSource={rows}
                   rowKey="key"
@@ -196,7 +206,7 @@ function WaitingSection({ unitBoard, desktop }: { unitBoard: WaitingBoardUnit | 
       render: (_, item) => (
         <Typography.Text strong className="break-words">
           {items[0]?.deliveryId === item.deliveryId && <ArrowRightOutlined className="mr-1 text-[var(--ant-color-warning)]" />}
-          {item.ticketCode ?? '—'}
+          {shortTicketCode(item.ticketCode)}
         </Typography.Text>
       ),
     },
