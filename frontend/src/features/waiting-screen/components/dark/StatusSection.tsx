@@ -11,7 +11,6 @@ export default function DarkVehicleSection({ items, primaryColor, highlightId, i
 
   const sectionStatus = status ?? (isCalled ? 'called' : 'waiting');
   const showsSlot = sectionStatus === 'called' || sectionStatus === 'receiving';
-  const isWaiting = sectionStatus === 'waiting';
   const statusColor = sectionStatus === 'receiving' ? '#4ADE80' : sectionStatus === 'waiting' ? '#FBBF24' : primaryColor;
   const sectionLabel = {
     called: `Mời vào (${items.length})`,
@@ -49,7 +48,6 @@ export default function DarkVehicleSection({ items, primaryColor, highlightId, i
       {items.map((d, i) => {
         const ticket = formatTicketForDelivery(d) ?? `#${i + 1}`;
         const isHl   = d.id === highlightId;
-        const isNext = isWaiting && i === 0;
         return (
           <div key={d.id}
                className="grid items-center px-4 border-b border-thiso-800 last:border-0"
@@ -59,16 +57,11 @@ export default function DarkVehicleSection({ items, primaryColor, highlightId, i
                  paddingBottom: compact ? '0.85rem' : '0.7rem',
                  background: isHl
                    ? (sectionStatus === 'called' ? `${primaryColor}30` : sectionStatus === 'receiving' ? 'rgba(34,197,94,0.22)' : 'rgba(251,191,36,0.22)')
-                   : isNext ? 'rgba(245,158,11,0.16)'
                    : sectionStatus === 'called' ? `${primaryColor}12`
                    : sectionStatus === 'receiving' ? 'rgba(22,163,74,0.10)'
                    : '#111827',
                }}>
             <div className="flex items-center gap-1 min-w-0">
-              {isNext && (
-                <span className="font-black bg-amber-400 text-thiso-950 rounded shrink-0"
-                      style={{ fontSize: compact ? '0.6rem' : '0.55rem', padding: '2px 4px' }}>▶</span>
-              )}
               <span className="font-mono font-bold leading-none"
                     style={{ fontSize: compact ? '0.8rem' : '0.88rem', color: sectionStatus === 'waiting' ? '#FBBF24' : statusColor, whiteSpace: 'nowrap' }}>
                 {ticket}

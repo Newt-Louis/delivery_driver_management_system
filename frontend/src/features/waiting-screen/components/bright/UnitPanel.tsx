@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRightOutlined, NotificationOutlined } from '@ant-design/icons';
+import { NotificationOutlined } from '@ant-design/icons';
 import { Avatar, Badge, Card, Empty, Radio, Space, Table, Tag, Typography, theme, type TableColumnsType } from 'antd';
 import type { VehicleType } from '../../../../lib/types';
 import { getUnitBrand } from '../../utils';
@@ -138,16 +138,13 @@ function SlotBoardSection({ unitBoard, brand, highlightId, desktop }: { unitBoar
       ),
     },
     {
-      title: <span>Số thứ tự<br />Biển số xe</span>,
-      key: 'vehicle',
+      title: 'Số thứ tự',
+      key: 'ticket',
       width: '40%',
       render: (_, { occupant, state }) => (
-        <div className="flex flex-col break-words">
-          <Typography.Text type={occupant ? undefined : 'secondary'}>
-            {occupant ? shortTicketCode(occupant.ticketCode) : state === 'UNAVAILABLE' ? 'Tạm ngưng' : 'Trống'}
-          </Typography.Text>
-          <Typography.Text type={occupant ? undefined : 'secondary'}>{occupant?.vehiclePlate ?? '—'}</Typography.Text>
-        </div>
+        <Typography.Text className="break-words" type={occupant ? undefined : 'secondary'}>
+          {occupant ? shortTicketCode(occupant.ticketCode) : state === 'UNAVAILABLE' ? 'Tạm ngưng' : 'Trống'}
+        </Typography.Text>
       ),
     },
     { title: 'Trạng thái', key: 'state', width: desktop ? '30%' : undefined, render: (_, row) => <StatusCell state={row.state} /> },
@@ -198,14 +195,13 @@ function WaitingSection({ unitBoard, desktop }: { unitBoard: WaitingBoardUnit | 
   const waitingTotal = unitBoard?.waitingTotal ?? {};
   const total = (waitingTotal.TRUCK ?? 0) + (waitingTotal.MOTORBIKE ?? 0);
 
-  const columns = (items: WaitingBoardWaitingItem[]): TableColumnsType<WaitingBoardWaitingItem> => [
+  const columns: TableColumnsType<WaitingBoardWaitingItem> = [
     {
       title: 'Số thứ tự',
       key: 'ticket',
       width: '45%',
       render: (_, item) => (
         <Typography.Text strong className="break-words">
-          {items[0]?.deliveryId === item.deliveryId && <ArrowRightOutlined className="mr-1 text-[var(--ant-color-warning)]" />}
           {shortTicketCode(item.ticketCode)}
         </Typography.Text>
       ),
@@ -224,7 +220,8 @@ function WaitingSection({ unitBoard, desktop }: { unitBoard: WaitingBoardUnit | 
         <span className="inline-flex items-center gap-2">
           <Badge status="warning" />
           <Typography.Text strong style={{ color: token.colorWarning, fontSize: 'clamp(1.25rem, 2.5vw, 1.75rem)' }}>
-            Đã check-in / Đang chờ ({total})
+            {/* Đã check-in / Đang chờ ({total}) */}
+            Danh sách hàng chờ ({total})
           </Typography.Text>
         </span>
         {!desktop && <VehicleTypeSwitch value={vehicleType} onChange={setVehicleType} label="Chọn loại xe: đã check-in và đang chờ" />}
@@ -243,7 +240,7 @@ function WaitingSection({ unitBoard, desktop }: { unitBoard: WaitingBoardUnit | 
               title={`${group.label} (${groupTotal})`}
             >
               {items.length ? (
-                <Table className="waiting-vehicle-table" columns={columns(items)} dataSource={items} rowKey="deliveryId" pagination={false} size="small" tableLayout="fixed" />
+                <Table className="waiting-vehicle-table" columns={columns} dataSource={items} rowKey="deliveryId" pagination={false} size="small" tableLayout="fixed" />
               ) : (
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có xe CHECK-IN" className="my-5" />
               )}
@@ -280,10 +277,14 @@ export default function BrightUnitPanel({ unitKey, unitBoard, highlightId, brand
           </Space>
           {cooldownSeconds !== null && <Typography.Text type="secondary" className="!leading-none" style={{ fontSize: 'clamp(1.5rem, 5vw, 3rem)' }}>({cooldownSeconds})</Typography.Text>}
         </Space>
+        {/* Chú giải của bảng đang tắt
         <Legend />
+        */}
       </div>
       <div className="space-y-3 px-3 pb-3">
+        {/* Tắt tạm thời chờ quyết định hoặc refactor toàn bộ UI
         <SlotBoardSection unitBoard={unitBoard} brand={brand} highlightId={highlightId} desktop={desktop} />
+        */}
         <WaitingSection unitBoard={unitBoard} desktop={desktop} />
       </div>
     </Card>

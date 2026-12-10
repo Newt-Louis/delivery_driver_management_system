@@ -30,19 +30,15 @@ export function CalledCard({ d, stt, highlight, primaryColor }: {
   );
 }
 
-export function WaitingCard({ d, stt, highlight, isNext }: {
-  d: PublicQueueDelivery; stt: string; highlight: boolean; isNext: boolean;
+export function WaitingCard({ d, stt, highlight }: {
+  d: PublicQueueDelivery; stt: string; highlight: boolean;
 }) {
   const waitMin = d.checkinTime ? Math.floor((Date.now() - new Date(d.checkinTime).getTime()) / 60000) : null;
   const isUrgent = d.goodsType === 'FRESH_FOOD' && waitMin !== null && waitMin >= 25;
   return (
     <div className={`rounded-xl border-2 flex flex-col overflow-hidden transition-all
       ${highlight ? 'ring-4 ring-amber-400/70 scale-[1.02]' : ''}
-      ${isUrgent ? 'border-red-400 bg-red-50' : isNext ? 'border-amber-500 bg-amber-50' : 'border-amber-200 bg-amber-50/50'}`}>
-      {isNext && (
-        <div className={`px-2 py-1 text-center text-[10px] font-black tracking-widest leading-none animate-pulse
-          ${isUrgent ? 'bg-red-500 text-white' : 'bg-amber-500 text-white'}`}>▶ TIẾP THEO</div>
-      )}
+      ${isUrgent ? 'border-red-400 bg-red-50' : 'border-amber-200 bg-amber-50/50'}`}>
       <div className={`px-2 py-1.5 text-center font-mono font-black tracking-widest leading-none
         ${isUrgent ? 'bg-red-400 text-white' : 'bg-amber-400 text-white'}`}
            style={{ fontSize: 'clamp(0.7rem, 1.4vw, 0.95rem)' }}>{stt}</div>
@@ -110,7 +106,7 @@ export function VTypeColumn({ items, highlightId, primaryColor, cardType }: {
         const ticket = formatTicketForDelivery(d) ?? `#${i + 1}`;
         const isHighlight = d.id === highlightId;
         if (cardType === 'called') return <CalledCard key={d.id} d={d} stt={ticket} highlight={isHighlight} primaryColor={primaryColor} />;
-        if (cardType === 'waiting') return <WaitingCard key={d.id} d={d} stt={ticket} highlight={isHighlight} isNext={i === 0} />;
+        if (cardType === 'waiting') return <WaitingCard key={d.id} d={d} stt={ticket} highlight={isHighlight} />;
         return <ReceivingCard key={d.id} d={d} stt={ticket} highlight={isHighlight} />;
       })}
     </div>
