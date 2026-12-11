@@ -5,7 +5,6 @@ import { useTrackContent } from '../features/track/hooks/useTrackContent';
 import TrackLookup from '../features/track/components/TrackLookup';
 import QueueBanner from '../features/track/components/QueueBanner';
 import StatusCard from '../features/track/components/StatusCard';
-import QueuePositionCard from '../features/track/components/QueuePositionCard';
 import QrSection from '../features/track/components/QrSection';
 import DeliveryInfoCard from '../features/track/components/DeliveryInfoCard';
 import JourneyTimeline from '../features/track/components/JourneyTimeline';
@@ -38,7 +37,7 @@ function TrackContent({ code }: { code: string }) {
     );
   }
 
-  const { delivery, si, isTerminal, unitMeta, queueBanner, setQueueBanner, qrDataUrl, qrExpanded, setQrExpanded, wakeLockActive } = hook;
+  const { delivery, si, isTerminal, unitMeta, queueBanner, setQueueBanner, qrDataUrl, qrExpanded, setQrExpanded } = hook;
 
   return (
     <main className="min-h-[calc(100vh-60px)]">
@@ -52,10 +51,6 @@ function TrackContent({ code }: { code: string }) {
       >
         <StatusCard delivery={delivery} si={si} unitMeta={unitMeta!} isTerminal={isTerminal} />
 
-        {delivery.status === 'WAITING' && delivery.queueInfo && (
-          <QueuePositionCard queueInfo={delivery.queueInfo} />
-        )}
-
         {!isTerminal && qrDataUrl && (
           <QrSection
             delivery={delivery}
@@ -68,7 +63,7 @@ function TrackContent({ code }: { code: string }) {
         <DeliveryInfoCard delivery={delivery} unitMeta={unitMeta!} />
         <JourneyTimeline delivery={delivery} />
 
-        {!isTerminal && <TrackFooter wakeLockActive={wakeLockActive} />}
+        {!isTerminal && <TrackFooter />}
       </div>
     </main>
   );

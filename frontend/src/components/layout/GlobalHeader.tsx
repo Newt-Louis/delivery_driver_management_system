@@ -18,7 +18,6 @@ import {
 import { Avatar, Button, Drawer, Dropdown, Grid, Layout, Menu, Space, Tooltip, Typography, theme, type DropdownProps, type MenuProps } from 'antd';
 import { useAuth } from '../../context/AuthContext';
 import { useBranding } from '../../context/BrandingContext';
-import { usePublicBusinessLocation } from '../../context/PublicBusinessLocationContext';
 import { useThemeMode } from '../../context/ThemeModeContext';
 import { STAFF_HEADER_HEIGHT } from '../../theme/antTheme';
 import PublicBusinessLocationSelector from '../PublicBusinessLocationSelector';
@@ -80,7 +79,6 @@ function pathIsActive(pathname: string, destination: string) {
 export default function GlobalHeader({ area }: { area: HeaderArea }) {
   const { user, isAuthenticated, hasRole, logout } = useAuth();
   const { mall } = useBranding();
-  const { selectedBusinessLocation } = usePublicBusinessLocation();
   const { mode, toggleMode } = useThemeMode();
   const { token } = theme.useToken();
   const screens = Grid.useBreakpoint();
@@ -191,9 +189,8 @@ export default function GlobalHeader({ area }: { area: HeaderArea }) {
         {isPublic ? (
           <div ref={publicHeaderRef} className="relative mx-auto flex w-full min-w-0 max-w-7xl items-center gap-2">
             <div ref={publicStartRef} className="flex min-w-0 items-center gap-2.5 py-2" style={{ maxWidth: publicMenuWide ? 'calc(50% - 60px)' : undefined }}>
-              {!publicMenuWide && <Button type="text" icon={<MenuOutlined />} aria-label="Mở menu" onClick={() => setDrawerOpen(true)} />}
               <Link to="/" aria-label="Về trang chủ" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                <Avatar shape="square" size={36} src={selectedBusinessLocation?.logoUrl || undefined} icon={<HomeOutlined />}>{selectedBusinessLocation?.code.slice(0, 2).toUpperCase()}</Avatar>
+                <Avatar shape="square" size={36} icon={<HomeOutlined />} />
               </Link>
               <PublicBusinessLocationSelector />
             </div>
@@ -206,7 +203,10 @@ export default function GlobalHeader({ area }: { area: HeaderArea }) {
                 </Dropdown>
               )}
             </div>}
-            <div ref={publicEndRef} className="ml-auto shrink-0"><HeaderAccount showAccount={false} mode={mode} onToggleMode={toggleMode} accountMenu={accountMenu} /></div>
+            <div ref={publicEndRef} className="ml-auto flex shrink-0 items-center gap-1">
+              <HeaderAccount showAccount={false} mode={mode} onToggleMode={toggleMode} accountMenu={accountMenu} />
+              {!publicMenuWide && <Button type="text" icon={<MenuOutlined />} aria-label="Mở menu" onClick={() => setDrawerOpen(true)} />}
+            </div>
             <div ref={publicMenuMeasureRef} aria-hidden="true" className="pointer-events-none absolute -z-10 h-0 overflow-hidden opacity-0" style={{ width: 'max-content' }}>
               <Menu mode="horizontal" disabledOverflow selectedKeys={[]} items={publicHeaderItems} className="public-header-menu border-b-0" style={{ background: 'transparent', borderBottom: 0 }} />
             </div>

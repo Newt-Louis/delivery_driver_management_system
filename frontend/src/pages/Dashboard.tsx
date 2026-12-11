@@ -82,7 +82,7 @@ export default function Dashboard() {
         totalActive={totalActive}
         onChange={setActiveTab}
       />
-      <DashboardAlerts summary={summary} onExpireDone={receivingOnly ? undefined : invalidateAll} showOperationalAlerts={activeTab !== 'ALL'} />
+      <DashboardAlerts summary={summary} onExpireDone={receivingOnly ? undefined : invalidateAll} showOperationalAlerts={false} />
 
       {isLoading && <LoadingState />}
 

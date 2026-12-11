@@ -61,7 +61,7 @@ router.get('/search', publicLookupLimiter, asyncHandler(async (req: Request, res
 }));
 
 // GET /api/track/:code — public, no sensitive fields
-// When status=WAITING, also returns queueInfo { position, totalWaiting, estimatedWaitMinutes, availableSlots }
+// When status=WAITING, also returns queueInfo { position }
 router.get('/:code', asyncHandler(async (req: Request, res: Response) => {
   const delivery = await getTrackDelivery(req.params.code);
   if (!delivery) {

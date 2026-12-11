@@ -10,6 +10,10 @@ Quy ước:
 
 ---
 
+## 2026-12-10 — Bỏ ước tính thời gian chờ trên Track
+
+- **BREAKING**: `GET /api/track/:code` và `track_updated` chỉ giữ `position` trong `queueInfo` khi có vị trí. Client dùng trường này cho thông báo thay đổi vị trí và bỏ các chỉ số ước tính cũ. Payload Track cũng bỏ `unitConfig.truckSlotMinutes` và `unitConfig.motorbikeSlotMinutes`.
+
 ## 2026-12-08 — Mượn slot theo sức chứa còn lại
 
 - `GET /api/deliveries/:id/borrowable-slots` và `PATCH /api/deliveries/:id/call` cho phép mượn slot khác đơn vị khi còn sức chứa, kể cả khi đã có xe được gọi vào slot đó.

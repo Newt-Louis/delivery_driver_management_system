@@ -28,7 +28,6 @@ export function useTrackContent(code: string) {
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [qrExpanded, setQrExpanded] = useState(false);
   const [queueBanner, setQueueBanner] = useState<QueueBannerState | null>(null);
-  const [wakeLockActive, setWakeLockActive] = useState(false);
   const prevPositionRef = useRef<number | null>(null);
   const normalizedCode = code.trim().toUpperCase();
   const trackUrl = window.location.origin + '/track/' + normalizedCode;
@@ -111,8 +110,7 @@ export function useTrackContent(code: string) {
         const next = await (navigator as unknown as { wakeLock: { request(t: string): Promise<{ release(): Promise<void>; addEventListener(t: string, f: () => void): void }> } }).wakeLock.request('screen');
         if (disposed) { await next.release(); return; }
         lock = next;
-        setWakeLockActive(true);
-        next.addEventListener('release', () => { lock = null; if (!disposed) setWakeLockActive(false); });
+        next.addEventListener('release', () => { lock = null; });
       } catch { /* optional device feature */ }
       finally { acquiring = false; }
     }
@@ -122,7 +120,6 @@ export function useTrackContent(code: string) {
       disposed = true;
       document.removeEventListener('visibilitychange', acquire);
       void lock?.release().catch(() => {});
-      setWakeLockActive(false);
     };
   }, [delivery?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -139,9 +136,8 @@ export function useTrackContent(code: string) {
     return () => clearTimeout(timer);
   }, [queueBanner]);
 
-  return { delivery, loading, fetchErr, superseded, qrDataUrl, qrExpanded, setQrExpanded, queueBanner, setQueueBanner, wakeLockActive,
+  return { delivery, loading, fetchErr, superseded, qrDataUrl, qrExpanded, setQrExpanded, queueBanner, setQueueBanner,
     si: delivery ? STATUS_INFO[delivery.status] ?? STATUS_INFO.REGISTERED : STATUS_INFO.REGISTERED,
     isTerminal: !!delivery && TERMINAL_STATUSES.has(delivery.status),
-    isUrgentQueue: delivery?.status === 'WAITING' && (delivery.queueInfo?.position ?? 99) <= 5,
     unitMeta: delivery ? getTrackUnit(delivery) : null, trackUrl, fmtDate };
 }

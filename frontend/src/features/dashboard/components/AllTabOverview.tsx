@@ -12,6 +12,7 @@ export default function AllTabOverview({ dispatch, summary, onAction }: {
   summary?: DashboardSummary;
   onAction: (id: string) => void;
 }) {
+  /* Tạm ẩn cảnh báo điều phối, chờ quyết định sử dụng lại hoặc bỏ.
   const [expanded, setExpanded] = useState<Severity | null>(null);
   const [connectorLeft, setConnectorLeft] = useState<number | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -70,13 +71,20 @@ export default function AllTabOverview({ dispatch, summary, onAction }: {
     </Button>;
   };
 
+  */
+
   return <section className="mb-5" aria-label="Tổng quan điều phối hôm nay">
-    <div ref={gridRef}><AdaptiveGrid minColumnWidth={200}>
+    {/* <div ref={gridRef}> */}
+    <AdaptiveGrid minColumnWidth={200}>
       <Card size="small"><Statistic title="Tổng lượt xe đã đăng ký" value={summary?.totalRegisteredToday ?? '–'}/></Card>
       <Card size="small"><Statistic title="Tổng lượt xe đã check-in" value={summary?.totalCheckedInToday ?? '–'}/></Card>
+      {/* Tạm ẩn các ô mở danh sách cảnh báo.
       {alertButton('warning', 'Cảnh báo')}
       {alertButton('error', 'Xử lý gấp')}
-    </AdaptiveGrid></div>
+      */}
+    </AdaptiveGrid>
+    {/* </div> */}
+    {/* Tạm ẩn danh sách cảnh báo điều phối.
     <div id="dashboard-overview-alerts">
       <Collapse
         activeKey={expanded ? ['alerts'] : []}
@@ -98,5 +106,6 @@ export default function AllTabOverview({ dispatch, summary, onAction }: {
         }]}
       />
     </div>
+    */}
   </section>;
 }

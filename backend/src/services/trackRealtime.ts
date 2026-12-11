@@ -15,7 +15,7 @@ const TRACK_UNIT_CONFIG_SELECT = {
 
 /**
  * Track payload (GET /api/track/:code and socket `track_updated`): only fields the track page
- * (and the queue estimate below) read. Opening it requires the registration code, so the driver's
+ * (and the queue update banner) read. Opening it requires the registration code, so the driver's
  * own name/phone stay, but slot internals and unused delivery columns are not sent.
  */
 const TRACK_SELECT = {
@@ -45,8 +45,6 @@ const TRACK_SELECT = {
   unitConfig: {
     select: {
       ...TRACK_UNIT_CONFIG_SELECT,
-      truckSlotMinutes: true,
-      motorbikeSlotMinutes: true,
       businessLocation: { select: { locationName: true } },
     },
   },
@@ -81,78 +79,15 @@ export async function getTrackDelivery(registrationCode: string) {
     const queueUnitWhere = delivery.unitConfigId
       ? { unitConfigId: delivery.unitConfigId }
       : { receivingUnit: delivery.receivingUnit };
-    const slotUnitWhere = delivery.unitConfigId
-      ? { zone: { unitConfigId: delivery.unitConfigId } }
-      : { assignedUnit: delivery.receivingUnit };
-    const [ahead, totalWaiting, timeConfig, unitCfg, slots] = await Promise.all([
-      prisma.deliveryRegistration.count({
-        where: {
-          ...queueUnitWhere,
-          vehicleType: delivery.vehicleType,
-          status: DeliveryStatus.WAITING,
-          checkinTime: { lt: delivery.checkinTime },
-        },
-      }),
-      prisma.deliveryRegistration.count({
-        where: {
-          ...queueUnitWhere,
-          vehicleType: delivery.vehicleType,
-          status: DeliveryStatus.WAITING,
-        },
-      }),
-      prisma.receivingTimeConfig.findFirst({
-        where: {
-          ...(delivery.unitConfigId ? { unitConfigId: delivery.unitConfigId } : { unit: delivery.receivingUnit }),
-          vehicleType: delivery.vehicleType,
-          goodsType: delivery.goodsType,
-        },
-      }),
-      delivery.unitConfigId
-        ? Promise.resolve(delivery.unitConfig)
-        : prisma.unitConfig.findFirst({ where: { unit: delivery.receivingUnit, isActive: true }, orderBy: { createdAt: 'asc' } }),
-      prisma.slot.findMany({
-        where: {
-          ...slotUnitWhere,
-          vehicleType: delivery.vehicleType,
-          isActive: true,
-          autoAssign: true,
-          status: { notIn: ['MAINTENANCE', 'RESERVED'] },
-        },
-        include: {
-          _count: {
-            select: {
-              deliveries: {
-                where: { status: { in: ['CALLED', 'RECEIVING', 'AUTO_WAREHOUSE_RECEIVING'] } },
-              },
-            },
-          },
-        },
-      }),
-    ]);
-
-    const position = ahead + 1;
-    const availableSlots = slots.filter(s => s._count.deliveries < s.maxCapacity).length;
-    const fallbackMinutes = delivery.vehicleType === 'MOTORBIKE'
-      ? (unitCfg?.motorbikeSlotMinutes ?? 15)
-      : (unitCfg?.truckSlotMinutes ?? 30);
-    const avgReceivingMinutes = timeConfig?.configuredMinutes ?? fallbackMinutes;
-    const estimatedWaitMinutes = availableSlots > 0
-      ? Math.max(0, Math.round(Math.ceil((position - availableSlots) / availableSlots) * avgReceivingMinutes))
-      : Math.round(position * avgReceivingMinutes);
-    const sampleCount = timeConfig?.sampleCount ?? 0;
-    const confidence: 'high' | 'medium' | 'low' =
-      sampleCount >= 20 ? 'high' : sampleCount >= 5 ? 'medium' : 'low';
-
-    queueInfo = {
-      position,
-      totalWaiting,
-      estimatedWaitMinutes,
-      availableSlots,
-      avgReceivingMinutes,
-      sampleCount,
-      confidence,
-      estimatedCallTime: new Date(Date.now() + estimatedWaitMinutes * 60_000).toISOString(),
-    };
+    const ahead = await prisma.deliveryRegistration.count({
+      where: {
+        ...queueUnitWhere,
+        vehicleType: delivery.vehicleType,
+        status: DeliveryStatus.WAITING,
+        checkinTime: { lt: delivery.checkinTime },
+      },
+    });
+    queueInfo = { position: ahead + 1 };
   }
 
   return {

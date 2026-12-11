@@ -16,17 +16,6 @@ export interface TrackUnitConfig {
   primaryColor?: string | null;
 }
 
-export interface QueueInfo {
-  position: number;
-  totalWaiting: number;
-  estimatedWaitMinutes: number;
-  availableSlots: number;
-  avgReceivingMinutes: number;
-  sampleCount: number;
-  confidence: 'high' | 'medium' | 'low';
-  estimatedCallTime: string | null;
-}
-
 export interface TrackDelivery {
   id: string;
   registrationCode: string;
@@ -54,7 +43,7 @@ export interface TrackDelivery {
   note: string | null;
   createdAt: string;
   updatedAt?: string;
-  queueInfo: QueueInfo | null;
+  queueInfo: { position: number } | null;
 }
 
 export interface StatusInfo {
