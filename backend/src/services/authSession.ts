@@ -1,3 +1,4 @@
+import { domainError } from '../modules/shared/domainError';
 import { randomUUID } from 'node:crypto';
 import { Request } from 'express';
 import jwt, { JwtPayload, TokenExpiredError } from 'jsonwebtoken';
@@ -280,9 +281,8 @@ async function updateSession(session: StoredAuthSession): Promise<void> {
   }
 }
 
-async function writeAuthUserCache(user: SafeAuthUser, session?: StoredAuthSession): Promise<void> {
-  const redis = await getRedis();
-  const data: FullAuthSession = {
+function cachedProfile(user: SafeAuthUser, session?: StoredAuthSession): FullAuthSession {
+  return {
     ...user,
     ip: session?.ip ?? '',
     deviceId: session?.deviceId ?? null,
@@ -292,7 +292,11 @@ async function writeAuthUserCache(user: SafeAuthUser, session?: StoredAuthSessio
     createdAt: session?.createdAt ?? new Date().toISOString(),
     lastSeenAt: session?.lastSeenAt ?? new Date().toISOString(),
   };
-  await redis.set(userProfileKey(user.id), JSON.stringify(data));
+}
+
+async function writeAuthUserCache(user: SafeAuthUser, session?: StoredAuthSession): Promise<void> {
+  const redis = await getRedis();
+  await redis.set(userProfileKey(user.id), JSON.stringify(cachedProfile(user, session)));
 }
 
 async function readAuthUserCache(userId: string): Promise<SafeAuthUser | null> {
@@ -375,14 +379,58 @@ export function sanitizeSession(session: StoredAuthSession) {
   };
 }
 
+// Redis serializes admission for all backend instances sharing this session store.
+const admitSession = `
+  local index, newKey, profileKey = KEYS[1], KEYS[2], KEYS[3]
+  local rawSession, ttl, now, policy, profile = unpack(ARGV)
+  local nextSession = cjson.decode(rawSession)
+  local conflicts, activeIds, replacedIds = {}, {}, {}
+
+  if policy ~= 'multiple' then
+    for _, sid in ipairs(redis.call('SMEMBERS', index)) do
+      local raw = redis.call('GET', 'auth:session:' .. sid)
+      local valid, old = pcall(cjson.decode, raw or '')
+      if valid and type(old) == 'table' and old.userId == nextSession.userId
+          and type(old.expiresAt) == 'string' and old.expiresAt > now then
+        table.insert(activeIds, sid)
+        if not old.deviceId or old.deviceId == cjson.null or old.deviceId ~= nextSession.deviceId then
+          table.insert(conflicts, raw)
+          table.insert(replacedIds, sid)
+        end
+      else
+        redis.call('SREM', index, sid)
+      end
+    end
+
+    if policy ~= 'force' and #conflicts > 0 then
+      return {'conflict', conflicts}
+    end
+    for _, sid in ipairs(replacedIds) do
+      local remaining = redis.call('PTTL', 'auth:session:' .. sid)
+      -- Older sessions can lack a Redis TTL but still have an application expiry.
+      if remaining < 0 then remaining = tonumber(ttl) * 1000 end
+      redis.call('SET', 'auth:replaced:' .. sid, '1', 'PX', math.max(1, remaining))
+    end
+    for _, sid in ipairs(activeIds) do
+      redis.call('DEL', 'auth:session:' .. sid)
+      redis.call('SREM', index, sid)
+    end
+  end
+
+  redis.call('SET', newKey, rawSession, 'EX', ttl)
+  redis.call('SADD', index, nextSession.id)
+  redis.call('SET', profileKey, profile)
+  return {'created', replacedIds}
+`;
+
 export async function createAuthSession(args: {
   user: Pick<User, 'id' | 'name' | 'email' | 'role' | 'unit' | 'businessLocationId'>;
-  supersededSessions?: StoredAuthSession[];
+  force?: boolean;
   req?: Request;
   requestInfo?: AuthRequestInfo;
   deviceId?: string | null;
   deviceName?: string | null;
-}): Promise<IssuedAuthSession> {
+}): Promise<IssuedAuthSession & { replacedSessionIds: string[] }> {
   const config = await getAuthSessionConfig();
   const now = new Date();
   const requestInfo = args.requestInfo ?? {
@@ -405,20 +453,25 @@ export async function createAuthSession(args: {
   };
   const safeUser = await buildSafeAuthUser(args.user);
   const token = signToken(safeUser, session.id, config);
-  await writeAuthUserCache(safeUser, session);
   const redis = await getRedis();
-  const transaction = redis.multi();
-  for (const previous of args.supersededSessions ?? []) {
-    if (!previous.deviceId || previous.deviceId !== session.deviceId) {
-      transaction.set(`auth:replaced:${previous.id}`, '1', { EX: secondsUntil(previous.expiresAt) });
-    }
-    transaction.del(sessionKey(previous.id)).sRem(userSessionsKey(session.userId), previous.id);
+  const policy = config.singleSessionPerUser ? (args.force ? 'force' : 'single') : 'multiple';
+  const [status, rows] = await redis.eval(admitSession, {
+    keys: [userSessionsKey(session.userId), sessionKey(session.id), userProfileKey(session.userId)],
+    arguments: [
+      JSON.stringify(session), String(secondsUntil(session.expiresAt)), new Date().toISOString(),
+      policy, JSON.stringify(cachedProfile(safeUser, session)),
+    ],
+  }) as ['conflict' | 'created', string[]];
+
+  if (status === 'conflict') {
+    const conflicts = rows.map((raw) => JSON.parse(raw) as StoredAuthSession);
+    conflicts.sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt));
+    throw domainError.conflict('Tài khoản này đang đăng nhập ở thiết bị khác.', 'ActiveSessionExists', {
+      activeSessions: conflicts.map(sanitizeSession),
+    });
   }
-  await transaction
-    .set(sessionKey(session.id), JSON.stringify(session), { EX: secondsUntil(session.expiresAt) })
-    .sAdd(userSessionsKey(session.userId), session.id)
-    .exec();
   return {
+    replacedSessionIds: rows,
     token: token.token,
     tokenExpiresAt: token.expiresAt,
     tokenExpiresInSeconds: token.expiresInSeconds,

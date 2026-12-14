@@ -117,6 +117,10 @@ Success:
 }
 ```
 
+Sau khi xác thực mật khẩu và kiểm tra chính sách IP, Redis kiểm tra và cấp phiên trong một thao tác nguyên tử. Khi nhiều thiết bị đăng nhập đồng thời vào tài khoản chưa có phiên và giới hạn một phiên đang bật, yêu cầu được Redis xử lý trước nhận token. Các yêu cầu còn lại nhận HTTP 409 và người dùng có thể xác nhận tiếp quản.
+
+Kiểm thử hồi quy từ thư mục `backend` bằng `node --import tsx --test src/tests/authSessionRace.test.cjs` với PostgreSQL và Redis kiểm thử riêng, cấu hình một phiên bật.
+
 Nếu user đang có session ở thiết bị khác và `auth.session.singleSessionPerUser = true`, backend trả:
 
 ```json

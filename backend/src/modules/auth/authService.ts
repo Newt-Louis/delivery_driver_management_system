@@ -5,7 +5,6 @@ import type { AuthRequestInfo, SafeAuthUser, StoredAuthSession } from '../../ser
 import {
   authResponse,
   createAuthSession,
-  getActiveUserSessions,
   renewAccessToken,
   refreshAuthUserCache,
   revokeSession,
@@ -14,7 +13,6 @@ import {
   userPayload,
 } from '../../services/authSession';
 import {
-  getAuthSessionConfig,
   getFaceIdAuthConfig,
   getStaticIpAuthConfig,
   roleIsConfigured,
@@ -74,33 +72,14 @@ export async function login(body: LoginRequest, context: AuthRequestContext) {
   }
 
   // TODO(FaceID): Restore the WebAuthn challenge here after per-account enrollment is available.
-  const sessionConfig = await getAuthSessionConfig();
-  const activeSessions = sessionConfig.singleSessionPerUser
-    ? await getActiveUserSessions(user.id)
-    : [];
-  const deviceId = body.deviceId?.trim() || null;
-  const sameDeviceSessions = activeSessions.filter((session) => session.deviceId && session.deviceId === deviceId);
-  const conflictingSessions = activeSessions.filter((session) => !session.deviceId || session.deviceId !== deviceId);
-
-  if (sessionConfig.singleSessionPerUser && conflictingSessions.length > 0 && !body.force) {
-    throw domainError.conflict('Tài khoản này đang đăng nhập ở thiết bị khác.', 'ActiveSessionExists', {
-      activeSessions: conflictingSessions.map(sanitizeSession),
-    });
-  }
-
-  const supersededSessions = body.force ? activeSessions : sameDeviceSessions;
   const issued = await createAuthSession({
-    supersededSessions,
     user,
     requestInfo: context,
-    deviceId,
-    deviceName: body.deviceName ?? null,
+    deviceId: body.deviceId,
+    deviceName: body.deviceName,
+    force: body.force,
   });
-
-  for (const session of supersededSessions) {
-    if (!session.deviceId || session.deviceId !== deviceId) notifySessionReplaced(session.id);
-  }
-
+  for (const sid of issued.replacedSessionIds) notifySessionReplaced(sid);
   const safeUser = await refreshAuthUserCache(user.id) ?? userPayload(user);
   return {
     ...authResponse(safeUser, issued),
