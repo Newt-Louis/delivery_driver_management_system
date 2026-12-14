@@ -1,6 +1,6 @@
 import type { DeliveryRegistration, UnitDispatch } from '../../../lib/types';
 import type { DeliveryLifecycleAction, UnitKey } from '../types';
-import { Empty, Typography } from 'antd';
+import { Empty } from 'antd';
 import AICard from './AICard';
 import QueueTable from './QueueTable';
 import UnitHeader from './UnitHeader';
@@ -31,6 +31,7 @@ export default function UnitTabView({
     return <Empty description="Không có dữ liệu" />;
   }
 
+  const goodsOptions = (unitDispatch.goodsTypes ?? []).map(type => ({ value: type.id, label: type.name }));
   return (
     <div>
       {!receivingOnly && (
@@ -41,8 +42,9 @@ export default function UnitTabView({
           */}
         </>
       )}
-      <Typography.Title level={4}>Đang điều phối ({unitDispatch.active.length})</Typography.Title>
       <QueueTable
+        goodsOptions={goodsOptions}
+        title={`Đang điều phối (${unitDispatch.active.length})`}
         receivingOnly={receivingOnly}
         // Own deliveries + other units' vehicles currently in this unit's slots (read-only rows).
         deliveries={unitDispatch.lentSlotRows?.length ? [...unitDispatch.active, ...unitDispatch.lentSlotRows] : unitDispatch.active}
@@ -53,7 +55,7 @@ export default function UnitTabView({
         onRecall={onRecall}
         actionLoading={actionLoading}
       />
-      <UpcomingSection deliveries={unitDispatch.upcoming} unit={unit} unitConfig={unitDispatch.unitConfig} />
+      <UpcomingSection goodsOptions={goodsOptions} deliveries={unitDispatch.upcoming} unit={unit} unitConfig={unitDispatch.unitConfig} />
     </div>
   );
 }

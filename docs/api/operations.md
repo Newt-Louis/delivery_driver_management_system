@@ -59,22 +59,23 @@ Object theo mã đơn vị trong phạm vi người dùng:
 {
   "EMART": {
     "unitConfig": { "id": "…", "unit": "EMART", "displayName": "Emart", "shortName": "Emart", "icon": "", "logoUrl": null, "primaryColor": "#…", "businessLocationId": "…" },
+    "goodsTypes": [ { "id": "…", "name": "…" } ],
     "active": [ /* chuyến WAITING/CALLED/RECEIVING/AUTO_WAREHOUSE_RECEIVING của đơn vị */ ],
     "lentSlotRows": [ /* xe đơn vị khác đang ở slot của đơn vị này */ ],
-    "upcoming": [ /* REGISTERED hôm nay */ ],
+    "upcoming": [ /* REGISTERED của ngày hôm nay (giờ Việt Nam) */ ],
     "insights": { "alerts": [], "recommendations": [], "stats": { "waiting": 0, "called": 0, "receiving": 0, "slotsTotal": 0, "slotsAvailable": 0, "…": 0 }, "nextHour": { "count": 0, "firstSlot": null } }
   }
 }
 ```
 
-`active[]`: `id`, `registrationCode`, `status`, `ticketNumber`, `vehiclePlate`, `vehicleType`, `goodsType`, `receivingUnit`, `unitConfigId`, `assignedSlotId`, `vendorName`, `driverName`, `driverPhone`, `poNumber`, `requestedTime`, `checkinTime`, `calledTime`, `receivingStartTime`, `createdAt`, `callCount`, `slotBorrow`, `assignedSlot { id, name, vehicleType, zone { id, code, name, unitConfigId } }`.
+`active[]`: `id`, `registrationCode`, `status`, `ticketNumber`, `vehiclePlate`, `vehicleType`, `goodsType`, `unitGoodsTypeId`, `receivingUnit`, `unitConfigId`, `assignedSlotId`, `vendorName`, `driverName`, `driverPhone`, `poNumber`, `requestedTime`, `checkinTime`, `calledTime`, `receivingStartTime`, `createdAt`, `callCount`, `slotBorrow`, `assignedSlot { id, name, vehicleType, zone { id, code, name, unitConfigId } }`.
 
 - **Đơn vị của dòng:** dùng `unitConfig` của dòng nếu có, nếu không thì `[unit].unitConfig`. `unitConfig` (và `assignedSlot.zone.unitConfig`) **chỉ có trên dòng mượn slot** (`slotBorrow != null`), vì chỉ ở đó đơn vị của xe khác đơn vị của slot.
 - `slotBorrow`: `{ lenderUnitConfigId, borrowerUnitConfigId }` khi xe đang ở slot đơn vị khác, ngược lại `null`.
 - `hasManualCallSlot`: chỉ trả trên dòng `WAITING` của `SUPERADMIN`, `ADMIN_LOC` và `ADMIN_OPE`. Cho biết có slot cùng loại xe còn sức chứa trong khu vực hay không, tính cả slot khác đơn vị, theo cùng bộ lọc của `borrowable-slots`.
 - `isBorrowTurn`: trả cùng `hasManualCallSlot`. Khi còn chỗ, chỉ bật nút “Mượn slot” nếu xe đến lượt theo ưu tiên slot hoặc FIFO của nhóm chưa có slot nhận hàng.
 - `lentSlotRows[]`: thêm `isLentSlotRow: true` và `detailRestricted`. `detailRestricted: true` nghĩa là người dùng không có quyền trên đơn vị của xe: dòng chỉ có dạng rút gọn (không tài xế/NCC/PO/`registrationCode`), mọi thao tác bị chặn. Không tính vào `insights` của đơn vị cho mượn. App hiển thị chỉ đọc.
-- `upcoming[]`: `id`, `registrationCode`, `status`, `ticketNumber`, `vehiclePlate`, `vehicleType`, `goodsType`, `receivingUnit`, `unitConfigId`, `vendorName`, `requestedTime`, `createdAt`.
+- `upcoming[]`: `id`, `registrationCode`, `status`, `ticketNumber`, `vehiclePlate`, `vehicleType`, `goodsType`, `unitGoodsTypeId`, `receivingUnit`, `unitConfigId`, `vendorName`, `requestedTime`, `createdAt`.
 
 Khi nhận socket `queue_updated`/`slot_updated` (tín hiệu, xem [realtime.md](realtime.md)) thì gọi lại API này. Gộp các tín hiệu đến cùng lúc thành một lần gọi.
 
@@ -99,7 +100,7 @@ Hai PATCH không yêu cầu request body. Backend tự xác định khu vực v�
 
 ### `GET /api/deliveries/:id`
 
-Chi tiết một chuyến: `id`, `registrationCode`, `status`, `ticketNumber`, `vehiclePlate`, `vehicleType`, `goodsType`, `receivingUnit`, `unitConfigId`, `assignedSlotId`, `vendorName`, `driverName`, `driverPhone`, `poNumber`, `note`, `cancelReason`, `requestedTime`, `createdAt`, `checkinTime`, `calledTime`, `receivingStartTime`, `completedTime`, `callCount`, `unitConfig`, `assignedSlot { id, name, vehicleType, zone { id, code, name } }`. Không có timeline (xem `/api/histories`).
+Chi tiết một chuyến: `id`, `registrationCode`, `status`, `ticketNumber`, `vehiclePlate`, `vehicleType`, `goodsType`, `unitGoodsTypeId`, `receivingUnit`, `unitConfigId`, `assignedSlotId`, `vendorName`, `driverName`, `driverPhone`, `poNumber`, `note`, `cancelReason`, `requestedTime`, `createdAt`, `checkinTime`, `calledTime`, `receivingStartTime`, `completedTime`, `callCount`, `unitConfig`, `assignedSlot { id, name, vehicleType, zone { id, code, name } }`. Không có timeline (xem `/api/histories`).
 
 ### `GET /api/deliveries/:id/borrowable-slots`
 
@@ -148,7 +149,7 @@ Danh sách chuyến trong phạm vi (dùng cho màn hình nội bộ khác).
 
 ### `GET /api/slots` (`SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`), `GET /api/slots/all` (`SUPERADMIN`, `ADMIN_LOC`, gồm slot ngưng hoạt động)
 
-Mỗi slot: `id`, `name`, `assignedUnit`, `vehicleType`, `acceptedGoods`, `goodsPriority`, `autoAssign`, `maxCapacity`, `status`, `isActive`, `lastUsedAt`, `zoneId`, `zone { id, code, name, unitConfig }`, `deliveries[]` (xe đang ở slot: `id`, `status`, `ticketNumber`, `vehiclePlate`, `vehicleType`, `goodsType`, `receivingUnit`, `unitConfigId`, `assignedSlotId`, `vendorName`, `checkinTime`, `calledTime`, `receivingStartTime`, `createdAt`). Không trả `code`.
+Mỗi slot: `id`, `name`, `assignedUnit`, `vehicleType`, `acceptedGoods`, `goodsPriority`, `autoAssign`, `maxCapacity`, `status`, `isActive`, `lastUsedAt`, `zoneId`, `zone { id, code, name, unitConfig }`, `deliveries[]` (xe đang ở slot: `id`, `status`, `ticketNumber`, `vehiclePlate`, `vehicleType`, `goodsType`, `unitGoodsTypeId`, `receivingUnit`, `unitConfigId`, `assignedSlotId`, `vendorName`, `checkinTime`, `calledTime`, `receivingStartTime`, `createdAt`). Không trả `code`.
 
 ### `PATCH /api/slots/:id/status`
 

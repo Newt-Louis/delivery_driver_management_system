@@ -13,6 +13,7 @@ Mỗi file tập trung vào một miền nghiệp vụ riêng:
 - [driver-registration.md](driver-registration.md): trang chủ `/`, đăng ký bằng mã tại `/register` và đăng ký thủ công tại `/register-manual`.
 - [check-in-flow.md](check-in-flow.md): luồng check-in chuẩn qua user role `CHECKIN` và route `/check-in`.
 - [receiving-dashboard-lifecycle.md](receiving-dashboard-lifecycle.md): dashboard điều phối, bắt đầu nhận hàng, hoàn tất, hủy.
+- [goods-master-data-audit.md](goods-master-data-audit.md): kiểm kê phụ thuộc loại hàng, số liệu local và kế hoạch danh mục chung do SUPERADMIN quản lý.
 - [auto-assign.md](auto-assign.md): logic tự động gọi xe vào slot.
 - [realtime-socket.md](realtime-socket.md): Socket.IO rooms và realtime events.
 - [track-pwa-push.md](track-pwa-push.md): trang tracking tài xế, web push, âm thanh và rung.

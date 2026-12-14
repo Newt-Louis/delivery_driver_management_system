@@ -77,7 +77,7 @@ export default function AllTabOverview({ dispatch, summary, onAction }: {
     {/* <div ref={gridRef}> */}
     <AdaptiveGrid minColumnWidth={200}>
       <Card size="small"><Statistic title="Tổng lượt xe đã đăng ký" value={summary?.totalRegisteredToday ?? '–'}/></Card>
-      <Card size="small"><Statistic title="Tổng lượt xe đã check-in" value={summary?.totalCheckedInToday ?? '–'}/></Card>
+      <Card size="small"><Statistic title="Tổng lượt xe đã check-in" value={Object.values(dispatch).reduce((total, unit) => total + unit.insights.stats.waiting, 0)}/></Card>
       {/* Tạm ẩn các ô mở danh sách cảnh báo.
       {alertButton('warning', 'Cảnh báo')}
       {alertButton('error', 'Xử lý gấp')}

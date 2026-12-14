@@ -118,34 +118,40 @@ export function formatDateTime(iso: string | null | undefined): string {
   });
 }
 
+export function matchesDeliveryFilter(delivery: DeliveryRegistration, query: string, vehicleFilter: VehicleTypeFilter) {
+  if (vehicleFilter !== 'ALL' && delivery.vehicleType !== vehicleFilter) return false;
+  if (!query) return true;
+
+  const ticket = getTicketCode(delivery) ?? '';
+  return (
+    delivery.vehiclePlate.toLowerCase().includes(query) ||
+    // Restricted rows (lent slot, no permission) have no vendor/driver/registration fields.
+    (delivery.vendorName?.toLowerCase().includes(query) ?? false) ||
+    (delivery.driverName?.toLowerCase().includes(query) ?? false) ||
+    (delivery.registrationCode?.toLowerCase().includes(query) ?? false) ||
+    ticket.toLowerCase().includes(query) ||
+    (delivery.poNumber?.toLowerCase().includes(query) ?? false)
+  );
+}
+
 export function filterDispatchDeliveries(
   deliveries: DeliveryRegistration[],
   search: string,
   statusFilter: StatusFilter,
   vehicleFilter: VehicleTypeFilter,
+  goodsId?: string,
 ) {
   const query = search.trim().toLowerCase();
   return deliveries
     .filter((delivery) => {
+      if (goodsId && delivery.unitGoodsTypeId !== goodsId) return false;
       if (statusFilter === 'RECEIVING') {
         if (!['RECEIVING', 'AUTO_WAREHOUSE_RECEIVING'].includes(delivery.status)) return false;
       } else if (statusFilter !== 'ALL' && delivery.status !== statusFilter) {
         return false;
       }
 
-      if (vehicleFilter !== 'ALL' && delivery.vehicleType !== vehicleFilter) return false;
-      if (!query) return true;
-
-      const ticket = getTicketCode(delivery) ?? '';
-      return (
-        delivery.vehiclePlate.toLowerCase().includes(query) ||
-        // Restricted rows (lent slot, no permission) have no vendor/driver/registration fields.
-        (delivery.vendorName?.toLowerCase().includes(query) ?? false) ||
-        (delivery.driverName?.toLowerCase().includes(query) ?? false) ||
-        (delivery.registrationCode?.toLowerCase().includes(query) ?? false) ||
-        ticket.toLowerCase().includes(query) ||
-        (delivery.poNumber?.toLowerCase().includes(query) ?? false)
-      );
+      return matchesDeliveryFilter(delivery, query, vehicleFilter);
     })
     .sort((a, b) => {
       const statusA = STATUS_ORDER[a.status] ?? 9;

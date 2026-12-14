@@ -2,6 +2,7 @@ import { borrowTurnIds } from '../services/borrowPriority';
 import { isManualSlotStatus } from '../services/slotState';
 import { Router, Request, Response } from 'express';
 import { DeliveryStatus, SchedulerJobTrigger, SlotStatus, GoodsType, VehicleType, Prisma } from '@prisma/client';
+import { getVNDateKey, getVNDateRangeUtc } from '../lib/dateVN';
 import { prisma } from '../lib/prisma';
 import { asyncHandler } from '../lib/asyncHandler';
 import { authenticate, requireRole, enforceScope } from '../middleware/auth';
@@ -180,6 +181,7 @@ const DISPATCH_ACTIVE_SELECT = {
   vehiclePlate: true,
   vehicleType: true,
   goodsType: true,
+  unitGoodsTypeId: true,
   receivingUnit: true,
   unitConfigId: true,
   assignedSlotId: true,
@@ -211,6 +213,7 @@ const DISPATCH_UPCOMING_SELECT = {
   vehiclePlate: true,
   vehicleType: true,
   goodsType: true,
+  unitGoodsTypeId: true,
   receivingUnit: true,
   unitConfigId: true,
   vendorName: true,
@@ -222,11 +225,10 @@ const DISPATCH_UPCOMING_SELECT = {
 router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING'), asyncHandler(async (req: Request, res: Response) => {
   const units = await resolveDashboardUnits(req);
   const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
-  const todayEnd   = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+  const { start: todayStart, end: tomorrowStart } = getVNDateRangeUtc(getVNDateKey(now));
   const oneHourLater = new Date(now.getTime() + 60 * 60 * 1000);
 
-  const [allActive, allUpcoming, allSlots] = await Promise.all([
+  const [allActive, allUpcoming, allSlots, goodsTypes] = await Promise.all([
     prisma.deliveryRegistration.findMany({
       where: scopedDeliveryWhere(units, {
         status: { in: [DeliveryStatus.WAITING, DeliveryStatus.CALLED, DeliveryStatus.RECEIVING, DeliveryStatus.AUTO_WAREHOUSE_RECEIVING] },
@@ -238,8 +240,8 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
       where: scopedDeliveryWhere(units, {
         status: DeliveryStatus.REGISTERED,
         OR: [
-          { requestedTime: { gte: todayStart, lte: todayEnd } },
-          { createdAt: { gte: todayStart }, requestedTime: null },
+          { requestedTime: { gte: todayStart, lt: tomorrowStart } },
+          { createdAt: { gte: todayStart, lt: tomorrowStart }, requestedTime: null },
         ],
       }),
       select: DISPATCH_UPCOMING_SELECT,
@@ -250,6 +252,11 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
       where: scopedSlotWhere(units, { isActive: true }),
       select: { id: true, name: true, assignedUnit: true, vehicleType: true, status: true, acceptedGoods: true, goodsPriority: true, autoAssign: true, zone: { select: { unitConfigId: true } } },
     }).then((slots) => slots.sort(compareSlotsForDisplay)),
+    prisma.unitGoodsType.findMany({
+      where: { unitConfigId: { in: units.map(unit => unit.id) } },
+      select: { id: true, name: true, unitConfigId: true },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }, { id: 'asc' }],
+    }),
   ]);
 
   const businessLocationId = req.scope!.businessLocationId;
@@ -419,6 +426,7 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
 
     result[unit] = {
       unitConfig,
+      goodsTypes: goodsTypes.filter(type => type.unitConfigId === unitConfig.id).map(({ id, name }) => ({ id, name })),
       active: active.map((delivery) => {
         const row = compactOwnRow(delivery);
         if (delivery.status !== DeliveryStatus.WAITING || req.user?.role === 'RECEIVING') return row;

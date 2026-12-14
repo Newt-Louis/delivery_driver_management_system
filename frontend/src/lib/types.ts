@@ -305,6 +305,7 @@ export interface UnitInsight {
 }
 
 export interface UnitDispatch {
+  goodsTypes?: Pick<UnitGoodsType, 'id' | 'name'>[];
   unitConfig?: Pick<UnitConfig, 'id' | 'unit' | 'displayName' | 'shortName' | 'icon' | 'logoUrl' | 'primaryColor' | 'businessLocationId'>;
   active: DeliveryRegistration[];
   /** Other units' deliveries occupying this unit's slots ("Mượn slot"), shown read-only. */

@@ -10,6 +10,10 @@ Quy ước:
 
 ---
 
+## 2026-12-14 — Bộ lọc loại hàng trên Dashboard
+
+- `GET /api/dashboard/dispatch` trả danh mục `goodsTypes` theo từng đơn vị và `unitGoodsTypeId` trên dòng điều phối/đã đặt có quyền xem đầy đủ. `upcoming` chỉ gồm các lượt của ngày hiện tại theo múi giờ Việt Nam. `insights.stats.registered` tiếp tục đếm riêng số xe đã đặt cho hôm nay.
+
 ## 2026-12-14 — Tiếp quản phiên và tạm dừng Face ID
 
 - **BREAKING** — Phiên bị thay thế trả `401 SessionReplaced` khi xác thực hoặc gia hạn. Client xóa token, hiển thị “Đã đăng nhập ở thiết bị khác” và mở màn hình đăng nhập.

@@ -88,6 +88,7 @@ export default function Dashboard() {
 
       {!isLoading && activeTab === 'ALL' && dispatch && (
         <AllTabView
+          key={Object.values(dispatch)[0]?.unitConfig?.businessLocationId}
           dispatch={dispatch}
           summary={summary}
           onSuggestionAction={openCallBySuggestion}
@@ -104,6 +105,7 @@ export default function Dashboard() {
 
       {!isLoading && activeTab && activeTab !== 'ALL' && (
         <UnitTabView
+          key={activeUnitDispatch?.unitConfig?.id ?? activeTab}
           receivingOnly={receivingOnly}
           unit={activeTab}
           unitDispatch={activeUnitDispatch}

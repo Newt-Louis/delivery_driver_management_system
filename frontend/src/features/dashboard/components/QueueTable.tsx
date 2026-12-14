@@ -9,13 +9,15 @@ import { formatWait } from '../../../lib/utils';
 import { DISPATCH_CSV_HEADERS, GOODS_CSV_LABEL, VEHICLE_FULL } from '../constants';
 import type { DeliveryLifecycleAction, StatusFilter, UnitKey, VehicleTypeFilter } from '../types';
 import { buildDispatchCsvRows, filterDispatchDeliveries, getDeliveryUnitConfig, getDeliveryWaitState, getUnitMeta } from '../utils';
-import FilterBar from './FilterBar';
+import FilterBar, { type GoodsFilterOptions } from './FilterBar';
 import UnitBrandMark from './UnitBrandMark';
 import DeliveryDetailPanel from './DeliveryDetailPanel';
-import { LoadMoreTrigger } from './LoadMoreTrigger';
+import { ScrollableRows } from './ScrollableRows';
 import { useProgressiveRows } from '../hooks/useProgressiveRows';
 
 interface Props {
+  title: string;
+  goodsOptions: GoodsFilterOptions;
   receivingOnly?: boolean;
   deliveries: DeliveryRegistration[];
   unit?: UnitKey;
@@ -27,14 +29,15 @@ interface Props {
   actionLoading: string | null;
 }
 
-export default function QueueTable({ receivingOnly = false, deliveries, unit, unitConfig, unitConfigsByUnit, onCall, onAction, onRecall, actionLoading }: Props) {
+export default function QueueTable({ title, goodsOptions, receivingOnly = false, deliveries, unit, unitConfig, unitConfigsByUnit, onCall, onAction, onRecall, actionLoading }: Props) {
+  const [goodsId, setGoodsId] = useState<string>();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [vehicleFilter, setVehicleFilter] = useState<VehicleTypeFilter>('ALL');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const screens = Grid.useBreakpoint();
-  const filtered = useMemo(() => filterDispatchDeliveries(deliveries, search, statusFilter, vehicleFilter), [deliveries, search, statusFilter, vehicleFilter]);
-  const { limit, hasMore, loadMore, reset } = useProgressiveRows(filtered.length);
+  const filtered = useMemo(() => filterDispatchDeliveries(deliveries, search, statusFilter, vehicleFilter, goodsId), [deliveries, search, statusFilter, vehicleFilter, goodsId]);
+  const { scrollRef, limit, hasMore, loadMore, reset } = useProgressiveRows(filtered.length);
   useEffect(() => { reset(); }, [unit, reset]);
   const visible = filtered.slice(0, limit);
   // Unit = the unit the driver delivers to, never the owner of a borrowed slot.
@@ -87,11 +90,11 @@ export default function QueueTable({ receivingOnly = false, deliveries, unit, un
     { title: 'Thao tác', key: 'actions', width: 80, render: (_, d) => actions(d) },
   ];
   const emptyText = deliveries.length ? 'Không tìm thấy kết quả phù hợp' : 'Không có xe nào đang điều phối';
-  return <Space orientation="vertical" size="middle" className="w-full">
-    <FilterBar search={search} onSearch={value => { setSearch(value); reset(); }} statusFilter={statusFilter} onStatus={value => { setStatusFilter(value); reset(); }} vehicleFilter={vehicleFilter} onVehicle={value => { setVehicleFilter(value); reset(); }} total={filtered.length} onExport={receivingOnly ? undefined : () => downloadCsv('dieu-phoi-hang-cho', DISPATCH_CSV_HEADERS, buildDispatchCsvRows(filtered.filter(d => !d.isLentSlotRow), unitConfigsByUnit ?? (unitConfig ? { [unit ?? '']: unitConfig } : undefined)))} />
+  return <Card size="small" title={unit ? title : <h2 className="m-0 whitespace-normal text-xl font-semibold sm:text-2xl">{title}</h2>}>
+    <FilterBar goodsOptions={goodsOptions} goodsId={goodsId} onGoods={id => { setGoodsId(id); reset(); }} search={search} onSearch={value => { setSearch(value); reset(); }} statusFilter={statusFilter} onStatus={value => { setStatusFilter(value); reset(); }} vehicleFilter={vehicleFilter} onVehicle={value => { setVehicleFilter(value); reset(); }} total={filtered.length} onExport={receivingOnly ? undefined : () => downloadCsv('dieu-phoi-hang-cho', DISPATCH_CSV_HEADERS, buildDispatchCsvRows(filtered.filter(d => !d.isLentSlotRow), unitConfigsByUnit ?? (unitConfig ? { [unit ?? '']: unitConfig } : undefined)))} />
+    <ScrollableRows label="Xe đang điều phối" scrollRef={scrollRef} hasMore={hasMore} onLoadMore={loadMore}>
     {screens.lg
-      ? <Card size="small" styles={{ body: { padding: 0 } }}>
-        <Table<DeliveryRegistration>
+      ? <Table<DeliveryRegistration>
           rowKey="id"
           columns={columns}
           dataSource={visible}
@@ -108,7 +111,6 @@ export default function QueueTable({ receivingOnly = false, deliveries, unit, un
             expandedRowRender: d => <DeliveryDetailPanel id={d.id} />,
           }}
         />
-      </Card>
       : filtered.length === 0
         ? <Empty description={emptyText} />
         : <Collapse
@@ -124,6 +126,6 @@ export default function QueueTable({ receivingOnly = false, deliveries, unit, un
             };
           })}
         />}
-    <LoadMoreTrigger key={limit} hasMore={hasMore} onLoadMore={loadMore} />
-  </Space>;
+    </ScrollableRows>
+  </Card>;
 }
