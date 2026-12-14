@@ -35,15 +35,11 @@ router.post('/login', authLoginLimiter, asyncHandler(async (req, res) => {
   const body = AuthFormRequest.parseLogin(req.body);
   try {
     const result = await authService.login(body, authRequestContext(req));
-    res.status('faceIdRequired' in result ? 202 : 200).json(result);
+    res.json(result);
   } catch (error) {
     if (sendDomainError(res, error)) return;
     throw error;
   }
-}));
-
-router.post('/face-id/register/options', authenticate, asyncHandler(async (req, res) => {
-  await respond(res, authService.faceRegistrationOptions(req.user!, authRequestContext(req)));
 }));
 
 // Used by the web server before serving an internal page on a direct navigation.
@@ -96,6 +92,11 @@ router.post('/logout', authenticate, asyncHandler(async (req, res) => {
   await respond(res, authService.logout(req.authSession));
 }));
 
+/* TODO(FaceID): Re-enable registration and authentication with per-account settings.
+router.post('/face-id/register/options', authenticate, asyncHandler(async (req, res) => {
+  await respond(res, authService.faceRegistrationOptions(req.user!, authRequestContext(req)));
+}));
+
 router.post('/face-id/register/verify', authenticate, asyncHandler(async (req, res) => {
   const body = AuthFormRequest.parseFaceRegisterVerify(req.body);
   await respond(res, authService.verifyFaceRegistrationForUser(req.user!, body), 201);
@@ -110,5 +111,7 @@ router.post('/face-id/authenticate/verify', authLoginLimiter, asyncHandler(async
   const body = AuthFormRequest.parseFaceAuthVerify(req.body);
   await respond(res, authService.verifyFaceAuthenticationForLogin(body, authRequestContext(req)));
 }));
+
+*/
 
 export default router;

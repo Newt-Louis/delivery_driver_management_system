@@ -1,7 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
+import { AuthSessionError } from '../services/authSession';
 import { ZodError } from 'zod';
 
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction): void {
+  if (err instanceof AuthSessionError) {
+    res.status(err.statusCode).json({ error: err.code, message: err.message });
+    return;
+  }
+
   if (err instanceof ZodError) {
     res.status(400).json({
       error: 'Validation Error',

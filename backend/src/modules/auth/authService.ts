@@ -1,3 +1,4 @@
+import { notifySessionReplaced } from '../../socket';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../lib/prisma';
 import type { AuthRequestInfo, SafeAuthUser, StoredAuthSession } from '../../services/authSession';
@@ -8,7 +9,6 @@ import {
   renewAccessToken,
   refreshAuthUserCache,
   revokeSession,
-  revokeUserSessions,
   sanitizeSession,
   setSuperadminOperationalBusinessLocation,
   userPayload,
@@ -35,7 +35,7 @@ import type {
   LoginRequest,
   OperationalContextRequest,
 } from './authFormRequest';
-import { countActiveFaceCredentials, findUserByEmail } from './authRepository';
+import { findUserByEmail } from './authRepository';
 
 export type AuthRequestContext = AuthRequestInfo & RequestIpSource & WebAuthnRequestContext;
 
@@ -73,24 +73,7 @@ export async function login(body: LoginRequest, context: AuthRequestContext) {
     });
   }
 
-  const faceIdConfig = await getFaceIdAuthConfig();
-  const faceCredentialCount = await countActiveFaceCredentials(user.id);
-  const faceIdApplies = faceIdConfig.enabled && roleIsConfigured(user.role, faceIdConfig.roles);
-
-  if (faceIdApplies && (faceCredentialCount > 0 || faceIdConfig.requireRegisteredCredential)) {
-    if (faceCredentialCount === 0) {
-      throw domainError.forbidden('Tài khoản này bắt buộc dùng Face ID nhưng chưa có thiết bị được đăng ký.', {
-        error: 'FaceIdRequired',
-      });
-    }
-
-    return {
-      faceIdRequired: true,
-      user: userPayload(user),
-      ...(await createFaceAuthenticationOptions(user, context, faceIdConfig)),
-    };
-  }
-
+  // TODO(FaceID): Restore the WebAuthn challenge here after per-account enrollment is available.
   const sessionConfig = await getAuthSessionConfig();
   const activeSessions = sessionConfig.singleSessionPerUser
     ? await getActiveUserSessions(user.id)
@@ -105,18 +88,18 @@ export async function login(body: LoginRequest, context: AuthRequestContext) {
     });
   }
 
-  if (sessionConfig.singleSessionPerUser && body.force) {
-    await revokeUserSessions(user.id);
-  } else if (sameDeviceSessions.length > 0) {
-    await revokeUserSessions(user.id, (session) => session.deviceId === deviceId);
-  }
-
+  const supersededSessions = body.force ? activeSessions : sameDeviceSessions;
   const issued = await createAuthSession({
+    supersededSessions,
     user,
     requestInfo: context,
     deviceId,
     deviceName: body.deviceName ?? null,
   });
+
+  for (const session of supersededSessions) {
+    if (!session.deviceId || session.deviceId !== deviceId) notifySessionReplaced(session.id);
+  }
 
   const safeUser = await refreshAuthUserCache(user.id) ?? userPayload(user);
   return {
@@ -124,7 +107,7 @@ export async function login(body: LoginRequest, context: AuthRequestContext) {
     unitPermissions: safeUser.operationUnits,
     authPolicy: {
       staticIpEnabled: staticIpPolicy.enabled,
-      faceIdEnabled: faceIdConfig.enabled,
+      faceIdEnabled: false,
     },
   };
 }

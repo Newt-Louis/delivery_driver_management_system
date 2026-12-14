@@ -4,7 +4,6 @@ import { roleHasUnitOperationScope } from '../domain/permissions';
 import { prisma } from '../lib/prisma';
 import { AuthSessionError, verifyAccessToken, type SafeAuthUser } from '../services/authSession';
 import { getRedis } from '../services/redis';
-import { invalidateUserUnitPermissionCache } from '../services/unitPermission';
 import { scheduleWaitingBoardRefresh } from '../modules/waitingScreen/waitingBoardRealtime';
 
 let io: SocketServer;
@@ -22,75 +21,14 @@ type JoinRealtimeScopePayload = SocketScope & {
 };
 
 const PING_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
-const MAX_MISSED_PONGS = 5;
-
-interface DisconnectedEntry {
-  userId: string;
-  timer: ReturnType<typeof setTimeout>;
-  missedPongs: number;
-}
-
-const disconnectedSockets = new Map<string, DisconnectedEntry>();
-
 function uniq(values: Array<string | null | undefined>): string[] {
   return [...new Set(values.filter((v): v is string => Boolean(v)))];
 }
 
-export async function cleanupUserRedisData(userId: string): Promise<void> {
-  const redis = await getRedis();
-
-  // Remove all sessions for this user
-  const sessionIds = await redis.sMembers(`auth:user:${userId}:sessions`);
-  for (const sid of sessionIds) {
-    await redis.del(`auth:session:${sid}`);
-  }
-  await redis.del(`auth:user:${userId}:sessions`);
-
-  // Remove profile + permission caches
-  await redis.del(`auth:user:${userId}:profile`);
-  await invalidateUserUnitPermissionCache(userId);
-
-  console.log(`[socket] Cleaned up Redis data for user ${userId}`);
-}
-
-function startDisconnectTimer(socketId: string, userId: string): void {
-  const existing = disconnectedSockets.get(socketId);
-  if (existing) {
-    clearTimeout(existing.timer);
-    disconnectedSockets.delete(socketId);
-  }
-
-  const entry: DisconnectedEntry = {
-    userId,
-    timer: setTimeout(async () => {
-      const e = disconnectedSockets.get(socketId);
-      if (!e) return;
-
-      e.missedPongs++;
-      if (e.missedPongs >= MAX_MISSED_PONGS) {
-        disconnectedSockets.delete(socketId);
-        try {
-          await cleanupUserRedisData(e.userId);
-        } catch (err) {
-          console.error(`[socket] Failed to cleanup Redis for user ${e.userId}`, err);
-        }
-      } else {
-        // Restart timer for next ping cycle
-        startDisconnectTimer(socketId, userId);
-      }
-    }, PING_INTERVAL_MS),
-    missedPongs: 0,
-  };
-
-  disconnectedSockets.set(socketId, entry);
-}
-
-function cancelDisconnectTimer(socketId: string): void {
-  const entry = disconnectedSockets.get(socketId);
-  if (entry) {
-    clearTimeout(entry.timer);
-    disconnectedSockets.delete(socketId);
-  }
+export function notifySessionReplaced(sid: string): void {
+  const room = `auth:session:${sid}`;
+  io?.to(room).emit('auth_session_replaced', sid);
+  io?.in(room).disconnectSockets(true);
 }
 
 export function initSocket(server: HttpServer): SocketServer {
@@ -103,8 +41,24 @@ export function initSocket(server: HttpServer): SocketServer {
   io.on('connection', (socket) => {
     console.log(`Client connected: ${socket.id}`);
 
-    // If this socket reconnects, cancel any pending disconnect cleanup
-    cancelDisconnectTimer(socket.id);
+    socket.on('auth:watch', async (token: unknown, reply: unknown) => {
+      if (typeof token !== 'string' || typeof reply !== 'function') return;
+      try {
+        const { session } = await verifyAccessToken(token);
+        const room = `auth:session:${session.id}`;
+        await socket.join(room);
+        // Cover a takeover between token verification and joining the notification room.
+        const redis = await getRedis();
+        if (!await redis.exists(room)) {
+          await socket.leave(room);
+          reply(await redis.exists(`auth:replaced:${session.id}`) ? 'SessionReplaced' : 'SessionExpired');
+          return;
+        }
+        reply('ok');
+      } catch (error) {
+        reply(error instanceof AuthSessionError ? error.code : 'Unavailable');
+      }
+    });
 
     socket.on('track:join', (rawCode: unknown, ack?: (res: { ok: boolean; room?: string; error?: string }) => void) => {
       const code = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
@@ -159,12 +113,6 @@ export function initSocket(server: HttpServer): SocketServer {
 
     socket.on('disconnect', () => {
       console.log(`Client disconnected: ${socket.id}`);
-      // Try to resolve userId from socket data before starting timer
-      // userId is stored via socket.data when connection is established with valid token
-      const userId = (socket.data as { userId?: string })?.userId;
-      if (userId) {
-        startDisconnectTimer(socket.id, userId);
-      }
     });
   });
 

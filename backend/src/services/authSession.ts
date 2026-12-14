@@ -265,10 +265,19 @@ async function readSession(sessionId: string): Promise<StoredAuthSession | null>
   return parseSession(await redis.get(sessionKey(sessionId)));
 }
 
-async function writeSession(session: StoredAuthSession): Promise<void> {
+async function inactiveSessionError(sid: string): Promise<AuthSessionError> {
   const redis = await getRedis();
-  await redis.set(sessionKey(session.id), JSON.stringify(session));
-  await redis.sAdd(userSessionsKey(session.userId), session.id);
+  return await redis.exists(`auth:replaced:${sid}`)
+    ? new AuthSessionError(401, 'SessionReplaced', 'Đã đăng nhập ở thiết bị khác')
+    : new AuthSessionError(401, 'SessionExpired', 'Phiên đăng nhập đã hết hạn.');
+}
+
+async function updateSession(session: StoredAuthSession): Promise<void> {
+  const redis = await getRedis();
+  // A request already in flight must never recreate a revoked session.
+  if (!await redis.set(sessionKey(session.id), JSON.stringify(session), { XX: true, EX: secondsUntil(session.expiresAt) })) {
+    throw await inactiveSessionError(session.id);
+  }
 }
 
 async function writeAuthUserCache(user: SafeAuthUser, session?: StoredAuthSession): Promise<void> {
@@ -368,6 +377,7 @@ export function sanitizeSession(session: StoredAuthSession) {
 
 export async function createAuthSession(args: {
   user: Pick<User, 'id' | 'name' | 'email' | 'role' | 'unit' | 'businessLocationId'>;
+  supersededSessions?: StoredAuthSession[];
   req?: Request;
   requestInfo?: AuthRequestInfo;
   deviceId?: string | null;
@@ -393,11 +403,21 @@ export async function createAuthSession(args: {
     tokenTtlMinutes: config.tokenTtlMinutes,
     renewGraceMinutes: config.renewGraceMinutes,
   };
-  await writeSession(session);
-
   const safeUser = await buildSafeAuthUser(args.user);
-  await writeAuthUserCache(safeUser, session);
   const token = signToken(safeUser, session.id, config);
+  await writeAuthUserCache(safeUser, session);
+  const redis = await getRedis();
+  const transaction = redis.multi();
+  for (const previous of args.supersededSessions ?? []) {
+    if (!previous.deviceId || previous.deviceId !== session.deviceId) {
+      transaction.set(`auth:replaced:${previous.id}`, '1', { EX: secondsUntil(previous.expiresAt) });
+    }
+    transaction.del(sessionKey(previous.id)).sRem(userSessionsKey(session.userId), previous.id);
+  }
+  await transaction
+    .set(sessionKey(session.id), JSON.stringify(session), { EX: secondsUntil(session.expiresAt) })
+    .sAdd(userSessionsKey(session.userId), session.id)
+    .exec();
   return {
     token: token.token,
     tokenExpiresAt: token.expiresAt,
@@ -426,33 +446,8 @@ function verifyJwt(token: string, ignoreExpiration = false): AuthJwtPayload {
 async function resolveActiveSessionAndUser(payload: AuthJwtPayload): Promise<{ user: SafeAuthUser; session: StoredAuthSession }> {
   const session = await readSession(payload.sid);
 
-  // Session expired or not found — auto-recreate from JWT if user still active
-  if (!session || session.userId !== payload.sub || new Date(session.expiresAt).getTime() <= Date.now()) {
-    const user = await readAuthUserCache(payload.sub) ?? await refreshAuthUserCache(payload.sub);
-    if (!user) {
-      throw new AuthSessionError(401, 'UserInactive', 'Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.');
-    }
-
-    // Create a fresh session from JWT payload
-    const config = await getAuthSessionConfig();
-    const now = new Date();
-    const newSession: StoredAuthSession = {
-      id: payload.sid,
-      userId: payload.sub,
-      deviceId: payload.sid ? null : null,
-      deviceName: null,
-      selectedBusinessLocationId: null,
-      ip: '',
-      userAgent: null,
-      createdAt: now.toISOString(),
-      lastSeenAt: now.toISOString(),
-      expiresAt: new Date(now.getTime() + sessionWindowSeconds(config) * 1000).toISOString(),
-      tokenTtlMinutes: config.tokenTtlMinutes,
-      renewGraceMinutes: config.renewGraceMinutes,
-    };
-    await writeSession(newSession);
-    await writeAuthUserCache(user, newSession);
-    return { user: await applySessionOperationalScope(user, newSession), session: newSession };
+  if (!session || session.userId !== payload.sub || Date.parse(session.expiresAt) <= Date.now()) {
+    throw await inactiveSessionError(payload.sid);
   }
 
   const user = await readAuthUserCache(session.userId) ?? await refreshAuthUserCache(session.userId);
@@ -462,7 +457,7 @@ async function resolveActiveSessionAndUser(payload: AuthJwtPayload): Promise<{ u
   }
 
   const touchedSession = { ...session, lastSeenAt: new Date().toISOString() };
-  await writeSession(touchedSession);
+  await updateSession(touchedSession);
   await writeAuthUserCache(user, touchedSession);
   return { user: await applySessionOperationalScope(user, touchedSession), session: touchedSession };
 }
@@ -492,7 +487,7 @@ export async function setSuperadminOperationalBusinessLocation(
     selectedBusinessLocationId: location.id,
     lastSeenAt: new Date().toISOString(),
   };
-  await writeSession(nextSession);
+  await updateSession(nextSession);
 
   const baseUser = await refreshAuthUserCache(user.id) ?? user;
   return {
@@ -518,7 +513,7 @@ export async function renewAccessToken(token: string): Promise<{ user: SafeAuthU
     tokenTtlMinutes: config.tokenTtlMinutes,
     renewGraceMinutes: config.renewGraceMinutes,
   };
-  await writeSession(renewedSession);
+  await updateSession(renewedSession);
   const signed = signToken(user, renewedSession.id, config);
   return {
     user,
