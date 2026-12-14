@@ -8,7 +8,7 @@ Backend là API độc lập, không chỉ phục vụ trình duyệt. Web, mobi
 
 ## Thành Phần Chính
 
-- `backend/src/routes/auth.ts`: controller mỏng cho login, me, renew, logout và Face ID/WebAuthn endpoints.
+- `backend/src/routes/auth.ts`: controller mỏng cho login, me, renew và logout.
 - `backend/src/modules/auth/authFormRequest.ts`: Zod schema và parser cho body/header của `/api/auth`.
 - `backend/src/modules/auth/authService.ts`: điều phối login, static IP policy, Face ID/WebAuthn, session conflict, renew/logout và response auth.
 - `backend/src/modules/auth/authRepository.ts`: truy vấn user và Face ID credential count cho auth route.
@@ -41,7 +41,7 @@ Redis keys:
 - `auth:user:{userId}:unit-permissions`: danh sách `UnitConfig` mà user vận hành được thao tác.
 - `app-config:{key}`: cache JSON của từng dòng `app_configs`.
 
-Session Redis hiện không đặt TTL ở Redis. Nếu key session bị xóa do logout/revoke/Socket.IO cleanup nhưng JWT vẫn còn hợp lệ và user DB còn active, `resolveActiveSessionAndUser()` tự tạo lại session Redis từ JWT payload rồi cho request tiếp tục. API protected chỉ trả `401` khi JWT không hợp lệ/hết hạn, user không còn active, user đã có `users.deleted_at`, hoặc session bị revoke theo cách không thể phục hồi từ JWT hợp lệ.
+Phiên Redis có hạn đến hết cửa sổ gia hạn. Khi mất bản ghi phiên, API và renew trả 401. Khi một thiết bị xác nhận tiếp quản, server xóa phiên cũ và lưu lý do SessionReplaced đến hết hạn phiên đó.
 
 Redis không tự đồng bộ với PostgreSQL. Mọi thao tác ghi database phải chủ động refresh hoặc xóa key Redis tương ứng. Route quản trị user hiện refresh profile/unit permission sau create/update/reset password, và xóa cache + revoke session khi deactivate/delete. App config nên dùng helper `upsertAppConfigValue()` hoặc gọi `refreshAppConfigCache(key)` sau khi SUPERADMIN lưu thay đổi.
 
@@ -182,7 +182,7 @@ Key `auth.session`:
 - `renewGraceMinutes`: khoảng session Redis còn cho phép renew sau khi token hết hạn.
 - `singleSessionPerUser`: bật cảnh báo khi user đăng nhập ở thiết bị khác và yêu cầu `force` nếu muốn đá phiên cũ.
 
-Static IP và Face ID/WebAuthn vẫn tồn tại trong backend nhưng không phải workflow chính ở giai đoạn này.
+Static IP tiếp tục áp dụng theo cấu hình. Face ID/WebAuthn đang tạm dừng và các route đăng ký/xác thực chưa được mount.
 
 Các config auth được cache trong Redis theo key `app-config:{key}` và hiện không đặt TTL. Khi SUPERADMIN cập nhật một dòng `app_configs`, backend phải dùng `upsertAppConfigValue()` hoặc refresh đúng key đó để request sau đọc config mới ngay.
 

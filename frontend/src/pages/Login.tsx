@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { LockOutlined, MailOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Col, Form, Grid, Input, Layout, Row, Space, Typography } from 'antd';
 import { useAuth } from '../context/AuthContext';
@@ -21,10 +21,18 @@ export default function Login() {
   const { mall } = useBranding();
   const navigate = useNavigate();
   const [form] = Form.useForm<LoginValues>();
-  const [error, setError] = useState('');
+  const { search } = useLocation();
+  const [error, setError] = useState(new URLSearchParams(search).get('reason') === 'session-replaced'
+    ? 'Đã đăng nhập ở thiết bị khác' : '');
   const [hasActiveSessionConflict, setHasActiveSessionConflict] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const screens = Grid.useBreakpoint();
+
+  useEffect(() => {
+    if (new URLSearchParams(search).get('reason') === 'session-replaced') {
+      navigate('/login', { replace: true });
+    }
+  }, [navigate, search]);
 
   if (isLoading) return null;
   if (isAuthenticated) return <Navigate to={homePathForRole(user?.role)} replace />;
@@ -44,7 +52,8 @@ export default function Login() {
       });
 
       if (!res.data?.token) {
-        setError('Tài khoản cần bước xác thực bổ sung chưa được hỗ trợ trên giao diện này.');
+        // TODO(FaceID): Handle the WebAuthn challenge here when per-account enrollment is available.
+        setError('Không thể tạo phiên đăng nhập.');
         return;
       }
 

@@ -36,3 +36,7 @@ Ghi chú:
 - Phòng `business-location` và `unit-config` join được không cần đăng nhập, nên không event nào trong đó mang dữ liệu cá nhân.
 - `ticketCode` trong `delivery_called` hiện ghép theo mã đơn vị (`EMART-T007`), có thể khác số thẻ trên màn hình nếu đơn vị đặt `shortName` khác mã (nợ kỹ thuật). Hiển thị số thẻ nên lấy từ board/dispatch.
 - Xe mượn slot: event phát vào phòng `unit-config` của cả đơn vị của xe lẫn đơn vị sở hữu slot.
+
+## Theo dõi phiên nhân sự
+
+Sau mỗi lần kết nối, gọi `socket.emit("auth:watch", token, callback)` với JWT hiện tại. Callback nhận `ok` khi đăng ký thành công. Khi nhận sự kiện `auth_session_replaced(sid)` cho phiên hiện tại hoặc callback trả `SessionReplaced`, client xóa token và đưa người dùng về màn hình đăng nhập.

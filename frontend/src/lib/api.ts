@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { clearAuthToken, getAuthToken, setAuthToken } from './authCookies';
+import { clearAuthToken, getAuthToken, setAuthToken, tokenSessionId } from './authCookies';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? '';
 
@@ -22,8 +22,17 @@ async function renewToken(): Promise<string | null> {
   if (!nextToken) return null;
 
   const maxAge = res.data?.session?.expiresInSeconds ?? res.data?.expiresInSeconds ?? 60;
+  if (getAuthToken() !== token) return null;
   setAuthToken(nextToken, maxAge);
   return nextToken;
+}
+
+export function handleSessionReplaced(sid?: string): void {
+  const currentSid = tokenSessionId(getAuthToken());
+  if (authRedirecting || (currentSid && currentSid !== sid)) return;
+  authRedirecting = true;
+  clearAuthToken();
+  window.location.replace('/login?reason=session-replaced');
 }
 
 function redirectToLogin(message: string): void {
@@ -55,6 +64,11 @@ api.interceptors.response.use(
     const hasBearerToken = Boolean(config?.headers?.Authorization);
     const isLogin = url.includes('/api/auth/login');
     const isRenew = url.includes('/api/auth/renew');
+    const sid = tokenSessionId(config?.headers?.Authorization?.toString().replace(/^Bearer /, '') ?? null);
+    if (err.response?.status === 401 && err.response.data?.error === 'SessionReplaced') {
+      handleSessionReplaced(sid);
+      return Promise.reject(err);
+    }
     if (err.response?.status === 401 && hasBearerToken && !isLogin && !isRenew && !config?._retry) {
       try {
         config._retry = true;
@@ -66,7 +80,11 @@ api.interceptors.response.use(
           config.headers.Authorization = `Bearer ${renewed}`;
           return api(config);
         }
-      } catch {
+      } catch (renewError) {
+        if (axios.isAxiosError(renewError) && renewError.response?.data?.error === 'SessionReplaced') {
+          handleSessionReplaced(sid);
+          return Promise.reject(err);
+        }
         const message = err.response?.data?.message ?? 'Phiên đăng nhập hết hạn.';
         redirectToLogin(message);
       }

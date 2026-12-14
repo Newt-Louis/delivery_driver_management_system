@@ -21,7 +21,7 @@ Body `{ "email": "…", "password": "…", "deviceId": "…"?, "deviceName": "�
 ```
 
 - Mỗi tài khoản có thể bị giới hạn **một phiên**. Đang có phiên ở thiết bị khác thì trả `409 { "error": "ActiveSessionExists", "activeSessions": [...] }`; gửi lại với `"force": true` để đăng xuất phiên cũ. App nên gửi `deviceId` cố định cho mỗi thiết bị: đăng nhập lại trên cùng `deviceId` thay phiên cũ mà không cần `force`.
-- Có thể yêu cầu Face ID (`faceIdRequired: true`) tuỳ cấu hình.
+- Face ID/WebAuthn đang tạm dừng. Khi phiên bị tiếp quản, API và renew trả 401 với mã `SessionReplaced`.
 
 ### `POST /api/auth/renew`
 

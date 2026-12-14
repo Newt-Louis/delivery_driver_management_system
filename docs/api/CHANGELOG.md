@@ -10,6 +10,12 @@ Quy ước:
 
 ---
 
+## 2026-12-14 — Tiếp quản phiên và tạm dừng Face ID
+
+- **BREAKING** — Phiên bị thay thế trả `401 SessionReplaced` khi xác thực hoặc gia hạn. Client xóa token, hiển thị “Đã đăng nhập ở thiết bị khác” và mở màn hình đăng nhập.
+- Socket của người dùng đã đăng nhập gửi `auth:watch` với JWT và callback sau mỗi lần kết nối. Server gửi `auth_session_replaced` kèm ID phiên trước khi ngắt socket của phiên cũ.
+- **BREAKING** — Tạm dừng bốn route `/api/auth/face-id/*`. Đăng nhập mật khẩu không yêu cầu bước WebAuthn.
+
 ## 2026-12-10 — Bỏ ước tính thời gian chờ trên Track
 
 - **BREAKING**: `GET /api/track/:code` và `track_updated` chỉ giữ `position` trong `queueInfo` khi có vị trí. Client dùng trường này cho thông báo thay đổi vị trí và bỏ các chỉ số ước tính cũ. Payload Track cũng bỏ `unitConfig.truckSlotMinutes` và `unitConfig.motorbikeSlotMinutes`.

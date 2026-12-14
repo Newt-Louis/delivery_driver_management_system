@@ -44,3 +44,13 @@ export function getOrCreateDeviceId(): string {
   setCookie(DEVICE_ID_COOKIE, id, 365 * 24 * 60 * 60);
   return id;
 }
+
+export function tokenSessionId(token: string | null): string | undefined {
+  if (!token) return undefined;
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(payload)).sid;
+  } catch {
+    return undefined;
+  }
+}

@@ -68,7 +68,7 @@ API:
 
 - `POST /api/auth/login`
   - Nếu static IP config bật và role nằm trong policy, IP phải hợp lệ.
-  - Nếu Face ID config bật và role nằm trong policy, có thể trả `202 faceIdRequired`.
+  - Face ID tạm dừng kể cả khi còn cấu hình cũ. Bốn route Face ID dưới đây được lưu để phát triển sau, hiện trả 404.
 - `POST /api/auth/face-id/register/options`
 - `POST /api/auth/face-id/register/verify`
 - `POST /api/auth/face-id/authenticate/options`

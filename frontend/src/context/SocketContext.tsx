@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
-import api from '../lib/api';
-import { getAuthToken } from '../lib/authCookies';
+import api, { handleSessionReplaced } from '../lib/api';
+import { getAuthToken, tokenSessionId } from '../lib/authCookies';
 import { useAuth } from './AuthContext';
 import { usePublicBusinessLocation } from './PublicBusinessLocationContext';
 
@@ -52,18 +52,39 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   if (!socketRef.current) {
     socketRef.current = io(SOCKET_URL, {
       transports: ['websocket', 'polling'],
-      autoConnect: true,
+      autoConnect: false,
       auth: { token: getAuthToken() ?? undefined },
     });
   }
 
   useEffect(() => {
     const socket = socketRef.current!;
+    let active = true;
+    function watchSession(retry = true) {
+      const token = getAuthToken();
+      if (!user?.id || !token) return;
+      socket.emit('auth:watch', token, async (status: string) => {
+        if (!active) return;
+        if (status === 'SessionReplaced') handleSessionReplaced(tokenSessionId(token));
+        if (retry && (status === 'TokenExpired' || status === 'SessionExpired')) {
+          try {
+            await api.get('/api/auth/me');
+            if (active) watchSession(false);
+          } catch { /* API interceptor handles expired sessions. */ }
+        }
+      });
+    }
+    const onConnect = () => watchSession();
+    socket.on('connect', onConnect);
+    socket.on('auth_session_replaced', handleSessionReplaced);
     socket.connect();
     return () => {
+      active = false;
+      socket.off('connect', onConnect);
+      socket.off('auth_session_replaced', handleSessionReplaced);
       socket.disconnect();
     };
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     const socket = socketRef.current!;

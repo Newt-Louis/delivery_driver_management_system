@@ -89,3 +89,7 @@ File:
 
 - Track tài xế có room riêng theo `registrationCode`, không dùng dashboard room.
 - Chỉ xem Track không tự chọn nhận thông báo cá nhân. Sau thao tác theo dõi, provider giữ room ngay cả khi sang `/waiting-screen`; event queue toàn khu vực không kích hoạt cảnh báo cá nhân. Chi tiết: `track-pwa-push.md`.
+
+## Tiếp quản phiên đăng nhập
+
+Client đã đăng nhập gửi `auth:watch` với JWT sau khi kết nối hoặc kết nối lại, trên mọi trang. Sau khi xác thực, socket tham gia phòng riêng của phiên. Khi người dùng xác nhận đăng nhập trên thiết bị khác, server phát `auth_session_replaced` kèm ID phiên cho phòng cũ và ngắt socket của phòng đó. Trình duyệt xóa token, về `/login` và hiển thị “Đã đăng nhập ở thiết bị khác”.

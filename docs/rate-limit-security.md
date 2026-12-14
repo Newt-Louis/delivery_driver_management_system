@@ -23,8 +23,6 @@ Hàm:
 Auth:
 
 - `POST /api/auth/login`
-- `POST /api/auth/face-id/authenticate/options`
-- `POST /api/auth/face-id/authenticate/verify`
 
 Public write:
 
