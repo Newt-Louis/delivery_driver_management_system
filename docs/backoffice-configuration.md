@@ -47,7 +47,7 @@ Các tab cấu hình theo đơn vị không tự dựng danh sách unit ở fron
 
 - `BrandTab`: render card thương hiệu cho từng `UnitConfig`; lưu bằng `PATCH /api/units/:unit/config` để giữ contract cũ nhưng dữ liệu resolve trong scope hiện tại.
   - Logo upload đi qua `POST /api/files/upload`, file nằm trong `DATAFILE_ROOT/uploads/<locationCode>/<unitCode>/<yyyy>/<mm>/<dd>/`, sau đó `UnitConfig.logoUrl` lưu `publicUrl` đang được dùng.
-- `UnitsTab`: render cấu hình hàng hóa, khung giờ được check-in (bật/tắt từng khung; không có khung nào bật = check-in cả ngày), phút nhận hàng ước tính mỗi xe, auto-cancel no-show và API tích hợp theo từng `UnitConfig`.
+- `UnitsTab`: render cấu hình hàng hóa, khung giờ được check-in (bật/tắt từng khung; không có khung nào bật = check-in cả ngày), phút nhận hàng ước tính mỗi xe, auto-cancel no-show và công tắc nhận NCC Ưu tiên theo từng `UnitConfig`.
 - `ZonesTab`: tạo/sửa zone bằng `unitConfigId`; nhãn đơn vị lấy từ `UnitConfig.displayName/shortName/unit`.
 - `SlotsTab`: filter hiển thị slot bằng `slot.zone.unitConfig.id`, không bằng text `assignedUnit`; `SlotModal` cho ADMIN_LOC sắp xếp thứ tự ưu tiên loại hàng bằng kéo thả.
 - `PriorityVendorTab`: filter/tạo vendor bằng `unitConfigId`; backend tự lưu snapshot `unit` để tương thích public register.
@@ -136,7 +136,7 @@ Trang `Superadmin` là master-data console, không phải dashboard vận hành.
 
 - Locations: tạo/sửa/deactivate `BusinessLocation`.
   - Logo/avatar location upload đi qua `POST /api/files/upload`; file nằm trong `DATAFILE_ROOT/uploads/<locationCode>/<yyyy>/<mm>/<dd>/`, còn `BusinessLocation.logoUrl/avatarUrl` lưu `publicUrl` đang được dùng.
-- Unit configs: tạo/sửa/deactivate unit động trong từng location; response không trả `vendorApiKey`/`poApiKey`.
+- Unit configs: tạo, sửa và tắt đơn vị theo khu vực. Form tạo và sửa có công tắc **Nhận NCC Ưu tiên**.
 - Zones và Slots: dữ liệu vận hành cụ thể thuộc Backoffice/ADMIN_LOC. `/superadmin` có thể đọc/audit system-wide khi cần, nhưng không phải bề mặt chính để ADMIN_LOC cấu hình zone/slot hằng ngày.
 - Users: đọc user system-wide qua `/api/users` nhưng backend loại tài khoản `SUPERADMIN` khỏi danh sách; Superadmin tạo/sửa `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING`, `CHECKIN` bằng modal riêng trong `UsersTab`, tiếp tục dùng user API để giữ rule hierarchy/cache/audit tập trung.
 - Goods types và Time windows: dữ liệu vận hành theo `UnitConfig`; bề mặt cấu hình chính thuộc ADMIN_LOC trong Backoffice.

@@ -41,7 +41,7 @@ Loại hàng tuỳ biến của đơn vị.
 
 ### `GET /api/units/:unit/vendors`, `GET /api/units/:unit/po`, `GET /api/units/order-codes`
 
-Tra cứu nhà cung cấp / PO / mã đơn qua tích hợp của đơn vị, phục vụ form đăng ký. Tham số theo `backend/src/modules/units/unitFormRequest.ts`.
+Hai endpoint theo đơn vị giữ phản hồi tương thích `{ vendors: [], configured: false }` và `{ pos: [], configured: false }`. Endpoint `order-codes` trả mã mẫu. Xác thực PO và Thi Công trên form đăng ký dùng `/api/deliveries/quick-verify` và cấu hình API hệ thống.
 
 ## Đăng Ký Giao Hàng
 

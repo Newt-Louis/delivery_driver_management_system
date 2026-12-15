@@ -22,11 +22,11 @@ Models:
   - `avatarUrl`/`logoUrl` là URL ảnh đang được location sử dụng; file vật lý và metadata upload nằm trong `datafile`/`uploaded_files`.
 - `UnitConfig`
   - `businessLocationId`, `unit`, `isActive`.
-  - Cấu hình loại hàng: `freshFoodEnabled`, `generalGoodsEnabled`, `thiCongEnabled`.
+  - Cấu hình loại hàng: `freshFoodEnabled`, `generalGoodsEnabled`, `thiCongEnabled`, `priorityVendorEnabled`.
   - Rule Chủ nhật: `sundayFreshFoodOnly`.
-  - `truckSlotMinutes`, `motorbikeSlotMinutes`: phút nhận hàng ước tính mỗi xe, chỉ làm fallback cho thời gian chờ trên trang track khi chưa có `ReceivingTimeConfig`. Cột `truckMaxPerSlot`, `motorbikeMaxPerSlot` còn trong DB nhưng không còn được dùng hay hiển thị.
+  - `truckSlotMinutes`, `motorbikeSlotMinutes`: phút nhận hàng ước tính mỗi xe, chỉ làm fallback cho thời gian chờ trên trang track khi chưa có `ReceivingTimeConfig`. Sức chứa được cấu hình tại `Slot.maxCapacity`.
   - Cấu hình auto-cancel xe đã gọi không vào: `autoCancelCalledEnabled`, `autoCancelCalledAfterMinutes`.
-  - Branding và API vendor/PO.
+  - Branding của đơn vị.
   - `logoUrl` là URL ảnh đang được đơn vị sử dụng; file vật lý và metadata upload nằm trong `datafile`/`uploaded_files`.
 - `UploadedFile`
   - Metadata file upload, scope theo `BusinessLocation` hoặc `UnitConfig`.

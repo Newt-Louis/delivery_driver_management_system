@@ -98,16 +98,8 @@ router.patch('/:unit/config', authenticate, enforceScope, requireRole('SUPERADMI
   await respond(res, unitService.updateConfig(unit, body, req.user, req.scope));
 }));
 
-router.get('/:unit/vendors', asyncHandler(async (req, res) => {
-  const unit = UnitFormRequest.parseUnit(req.params.unit);
-  const query = UnitFormRequest.parseIntegrationQuery(req.query);
-  await respond(res, unitService.getVendors(unit, query));
-}));
-
-router.get('/:unit/po', asyncHandler(async (req, res) => {
-  const unit = UnitFormRequest.parseUnit(req.params.unit);
-  const query = UnitFormRequest.parseIntegrationQuery(req.query);
-  await respond(res, unitService.getPurchaseOrders(unit, query));
-}));
+// Compatibility responses for clients using the retired per-unit integration.
+router.get('/:unit/vendors', (_req, res) => res.json({ vendors: [], configured: false }));
+router.get('/:unit/po', (_req, res) => res.json({ pos: [], configured: false }));
 
 export default router;

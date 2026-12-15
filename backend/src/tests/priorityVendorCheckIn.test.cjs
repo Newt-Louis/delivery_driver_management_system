@@ -20,7 +20,7 @@ test('check-in rechecks scoped vendor before issuing ticket and stores classific
       update: async ({ data }) => ({ ...current, ...data }),
     },
     priorityVendor: { findFirst: async ({ where }) => {
-      assert.deepEqual(where, { vendorCode: 'NCC1', unit: 'EMART', unitConfigId: 'unit-id', active: true });
+      assert.deepEqual(where, { vendorCode: 'NCC1', unit: 'EMART', unitConfigId: 'unit-id', active: true, unitConfig: { priorityVendorEnabled: true } });
       return active ? { id: 'vendor' } : null;
     } },
   };

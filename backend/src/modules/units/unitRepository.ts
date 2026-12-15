@@ -14,6 +14,7 @@ export const UNIT_CONFIG_AUDIT_SELECT = {
   freshFoodEnabled: true,
   generalGoodsEnabled: true,
   thiCongEnabled: true,
+  priorityVendorEnabled: true,
   sundayFreshFoodOnly: true,
   truckSlotMinutes: true,
   motorbikeSlotMinutes: true,

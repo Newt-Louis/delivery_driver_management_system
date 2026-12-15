@@ -30,13 +30,6 @@ function json(value: unknown): Prisma.InputJsonValue {
   return value as Prisma.InputJsonValue;
 }
 
-function stripUnitSecrets<T extends { vendorApiKey?: string | null; poApiKey?: string | null }>(unit: T) {
-  const { vendorApiKey, poApiKey, ...safe } = unit;
-  void vendorApiKey;
-  void poApiKey;
-  return safe;
-}
-
 function maskAppConfig<T extends { isSensitive: boolean; value: unknown }>(item: T) {
   return {
     ...item,
@@ -194,7 +187,7 @@ export async function deleteBusinessLocation(id: string, actor: AuthUser | undef
 }
 
 export async function listUnitConfigs(query: LocationQuery) {
-  const units = await prisma.unitConfig.findMany({
+  return prisma.unitConfig.findMany({
     where: {
       ...(query.businessLocationId ? { businessLocationId: query.businessLocationId } : {}),
       ...(query.unitConfigId ? { id: query.unitConfigId } : {}),
@@ -206,7 +199,6 @@ export async function listUnitConfigs(query: LocationQuery) {
     },
     orderBy: [{ businessLocationId: 'asc' }, { unit: 'asc' }],
   });
-  return units.map(stripUnitSecrets);
 }
 
 export async function createUnitConfig(body: UnitConfigCreate, actor: AuthUser | undefined) {
@@ -223,9 +215,9 @@ export async function createUnitConfig(body: UnitConfigCreate, actor: AuthUser |
     targetId: unit.id,
     businessLocationId: unit.businessLocationId,
     unitConfigId: unit.id,
-    after: json(stripUnitSecrets(unit)),
+    after: json(unit),
   });
-  return stripUnitSecrets(unit);
+  return unit;
 }
 
 export async function updateUnitConfig(id: string, body: UnitConfigUpdate, actor: AuthUser | undefined) {
@@ -243,10 +235,10 @@ export async function updateUnitConfig(id: string, body: UnitConfigUpdate, actor
     targetId: id,
     businessLocationId: unit.businessLocationId,
     unitConfigId: id,
-    before: json(stripUnitSecrets(existing)),
-    after: json(stripUnitSecrets(unit)),
+    before: json(existing),
+    after: json(unit),
   });
-  return stripUnitSecrets(unit);
+  return unit;
 }
 
 export async function deleteUnitConfig(id: string, actor: AuthUser | undefined) {
@@ -281,10 +273,10 @@ export async function deleteUnitConfig(id: string, actor: AuthUser | undefined) 
       targetId: id,
       businessLocationId: existing.businessLocationId,
       unitConfigId: id,
-      before: json(stripUnitSecrets(existing)),
-      after: json(stripUnitSecrets(unit)),
+      before: json(existing),
+      after: json(unit),
     });
-    return { deleted: false, deactivated: true, unitConfig: stripUnitSecrets(unit) };
+    return { deleted: false, deactivated: true, unitConfig: unit };
   }
 
   await prisma.unitConfig.delete({ where: { id } });
@@ -296,7 +288,7 @@ export async function deleteUnitConfig(id: string, actor: AuthUser | undefined) 
     targetId: id,
     businessLocationId: existing.businessLocationId,
     unitConfigId: id,
-    before: json(stripUnitSecrets(existing)),
+    before: json(existing),
   });
   return { deleted: true };
 }

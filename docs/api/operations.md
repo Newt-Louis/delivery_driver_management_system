@@ -60,7 +60,7 @@ Object theo mã đơn vị trong phạm vi người dùng:
   "EMART": {
     "unitConfig": { "id": "…", "unit": "EMART", "displayName": "Emart", "shortName": "Emart", "icon": "", "logoUrl": null, "primaryColor": "#…", "businessLocationId": "…" },
     "goodsTypes": [ { "id": "…", "name": "…" } ],
-    "active": [ /* chuyến WAITING/CALLED/RECEIVING/RECEIVING của đơn vị */ ],
+    "active": [ /* chuyến WAITING/CALLED/RECEIVING của đơn vị */ ],
     "lentSlotRows": [ /* xe đơn vị khác đang ở slot của đơn vị này */ ],
     "upcoming": [ /* REGISTERED của ngày hôm nay (giờ Việt Nam) */ ],
     "insights": { "alerts": [], "recommendations": [], "stats": { "waiting": 0, "called": 0, "receiving": 0, "slotsTotal": 0, "slotsAvailable": 0, "…": 0 }, "nextHour": { "count": 0, "firstSlot": null } }

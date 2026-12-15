@@ -50,7 +50,7 @@ Nhiều TV sau cùng một IP: tải board một lần khi mở và khi kết n�
 
 ## Trạng Thái Chuyến (`DeliveryStatus`)
 
-`REGISTERED` (đã đăng ký) → `WAITING` (đã check-in, có số thẻ) → `CALLED` (được gọi vào slot) → `RECEIVING` / `RECEIVING` (đang nhận hàng) → `COMPLETED`. Kết thúc khác: `CANCELLED`, `EXPIRED`, `INCOMPLETED`.
+`REGISTERED` (đã đăng ký) → `WAITING` (đã check-in, có số thẻ) → `CALLED` (được gọi vào slot) → `RECEIVING` (đang nhận hàng) → `COMPLETED`. Kết thúc khác: `CANCELLED`, `EXPIRED`, `INCOMPLETED`.
 
 Loại xe (`VehicleType`): `TRUCK`, `MOTORBIKE`. Loại hàng (`GoodsType`): `FRESH_FOOD`, `PRIORITY_VENDOR`, `GENERAL_GOODS`, `THI_CONG`.
 

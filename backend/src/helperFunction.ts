@@ -64,11 +64,11 @@ export const helperFunctions = {
   },
 
   unitAcceptsGoods(
-    config: { freshFoodEnabled: boolean; generalGoodsEnabled: boolean; thiCongEnabled: boolean },
+    config: { freshFoodEnabled: boolean; generalGoodsEnabled: boolean; thiCongEnabled: boolean; priorityVendorEnabled: boolean },
     goodsType: GoodsType,
   ): boolean {
     if (goodsType === GoodsType.FRESH_FOOD) return config.freshFoodEnabled;
-    if (goodsType === GoodsType.PRIORITY_VENDOR) return true;
+    if (goodsType === GoodsType.PRIORITY_VENDOR) return config.priorityVendorEnabled;
     if (goodsType === GoodsType.GENERAL_GOODS) {
       return config.generalGoodsEnabled;
     }

@@ -24,3 +24,9 @@ test('ordinary legacy goods remain unchanged without an eligible vendor', () => 
   assert.deepEqual(resolveCheckInGoodsType({ goodsType: GoodsType.GENERAL_GOODS, originalGoodsType: null, vendorMatches: false }),
     { goodsType: GoodsType.GENERAL_GOODS, priorityVendor: false });
 });
+
+test('an unconfigured slot only calls ordinary goods until priority vendors are explicitly enabled', async () => {
+  const { candidateGoodsForSlot } = await import('../services/borrowPriority');
+  assert.equal(candidateGoodsForSlot({ acceptedGoods: [], goodsPriority: [] }).includes(GoodsType.PRIORITY_VENDOR), false);
+  assert.deepEqual(candidateGoodsForSlot({ acceptedGoods: [GoodsType.PRIORITY_VENDOR], goodsPriority: [] }), [GoodsType.PRIORITY_VENDOR]);
+});

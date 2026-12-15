@@ -55,26 +55,18 @@ const unitConfigSchema = z.object({
   freshFoodEnabled: z.boolean().optional(),
   generalGoodsEnabled: z.boolean().optional(),
   thiCongEnabled: z.boolean().optional(),
+  priorityVendorEnabled: z.boolean().optional(),
   sundayFreshFoodOnly: z.boolean().optional(),
   truckSlotMinutes: z.number().int().min(15).max(120).optional(),
   motorbikeSlotMinutes: z.number().int().min(5).max(60).optional(),
   autoCancelCalledEnabled: z.boolean().optional(),
   autoCancelCalledAfterMinutes: z.number().int().min(5).max(999).optional(),
-  vendorApiUrl: z.string().url().nullable().optional(),
-  vendorApiKey: z.string().nullable().optional(),
-  poApiUrl: z.string().url().nullable().optional(),
-  poApiKey: z.string().nullable().optional(),
   displayName: z.string().max(100).optional(),
   shortName: z.string().max(40).optional(),
   description: z.string().max(200).optional(),
   icon: z.string().max(40).nullable().optional(),
   logoUrl: z.string().nullable().optional(),
   primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
-});
-
-const integrationQuerySchema = z.object({
-  search: z.string().optional(),
-  vendorId: z.string().optional(),
 });
 
 const orderCodeQuerySchema = z.object({
@@ -99,7 +91,6 @@ export type UpdateUnitGoodsTypePayload = z.infer<typeof updateUnitGoodsTypeSchem
 export type GoodsTypeQuery = z.infer<typeof goodsTypeQuerySchema>;
 export type VehicleAvailabilityQuery = z.infer<typeof vehicleAvailabilityQuerySchema>;
 export type UnitConfigPayload = z.infer<typeof unitConfigSchema>;
-export type IntegrationQuery = z.infer<typeof integrationQuerySchema>;
 export type OrderCodeQuery = z.infer<typeof orderCodeQuerySchema>;
 export type PublicLocationQuery = z.infer<typeof publicLocationQuerySchema>;
 export type PublicUnitScopeQuery = z.infer<typeof publicUnitScopeQuerySchema>;
@@ -120,7 +111,6 @@ export const UnitFormRequest = {
     return vehicleAvailabilityQuerySchema.parse(query);
   },
   parseUnitConfig: (body: unknown): UnitConfigPayload => unitConfigSchema.parse(body),
-  parseIntegrationQuery: (query: unknown): IntegrationQuery => integrationQuerySchema.parse(query),
   parseOrderCodeQuery: (query: unknown): OrderCodeQuery => orderCodeQuerySchema.parse(query),
   parsePublicLocationQuery: (query: unknown): PublicLocationQuery => publicLocationQuerySchema.parse(query),
   parsePublicUnitScopeQuery: (query: unknown): PublicUnitScopeQuery => publicUnitScopeQuerySchema.parse(query),

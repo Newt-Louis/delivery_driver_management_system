@@ -51,6 +51,7 @@ export async function checkInDelivery<TArgs extends DeliveryFindArgs>(args: {
     const vendor = (currentRecord.vendorCodeVerified || currentRecord.priorityVendor) && vendorCode && currentRecord.unitConfigId
       ? await tx.priorityVendor.findFirst({ where: {
         vendorCode, unit: currentRecord.receivingUnit, unitConfigId: currentRecord.unitConfigId, active: true,
+        unitConfig: { priorityVendorEnabled: true },
       }, select: { id: true } })
       : null;
     const classification = resolveCheckInGoodsType({

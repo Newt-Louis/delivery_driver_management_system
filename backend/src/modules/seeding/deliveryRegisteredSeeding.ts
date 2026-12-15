@@ -192,6 +192,7 @@ async function loadSeedUnits(businessLocationId: string, dateKey: string): Promi
       freshFoodEnabled: true,
       generalGoodsEnabled: true,
       thiCongEnabled: true,
+      priorityVendorEnabled: true,
       sundayFreshFoodOnly: true,
       unitGoodsTypes: {
         where: { enabled: true },
@@ -233,7 +234,7 @@ async function loadSeedUnits(businessLocationId: string, dateKey: string): Promi
     const combos = goodsOptions.flatMap((goods) => VEHICLE_TYPES.map((vehicleType) => ({ ...goods, vehicleType })));
     // Same match rule as findPriorityVendor(): active, same unit code, same UnitConfig.
     const priorityVendors = unitConfig.priorityVendors
-      .filter((vendor) => vendor.unit === unitConfig.unit)
+      .filter((vendor) => unitConfig.priorityVendorEnabled && vendor.unit === unitConfig.unit)
       .map(({ vendorCode, vendorName }) => ({ vendorCode, vendorName }));
 
     return [{

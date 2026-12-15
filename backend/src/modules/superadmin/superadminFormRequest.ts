@@ -18,13 +18,10 @@ const unitConfigCreateSchema = z.object({
   freshFoodEnabled: z.boolean().optional().default(true),
   generalGoodsEnabled: z.boolean().optional().default(true),
   thiCongEnabled: z.boolean().optional().default(true),
+  priorityVendorEnabled: z.boolean().optional().default(true),
   sundayFreshFoodOnly: z.boolean().optional().default(false),
   truckSlotMinutes: z.coerce.number().int().min(1).max(1440).optional().default(30),
   motorbikeSlotMinutes: z.coerce.number().int().min(1).max(1440).optional().default(15),
-  vendorApiUrl: nullableText,
-  vendorApiKey: nullableText,
-  poApiUrl: nullableText,
-  poApiKey: nullableText,
 });
 
 export const SuperadminFormRequest = {

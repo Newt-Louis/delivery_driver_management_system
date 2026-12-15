@@ -521,32 +521,21 @@ model UnitConfig {
   uploadedFiles         UploadedFile[]
   isActive              Boolean                @default(true) @map("is_active")
 
-  // FRESH FOOD
-  freshFoodEnabled Boolean @default(true) @map("fresh_food_enabled")
-
-  // GENERAL GOODS
-  generalGoodsEnabled Boolean @default(true) @map("general_goods_enabled")
-
-  // THI CONG
-  thiCongEnabled Boolean @default(true) @map("thi_cong_enabled")
+  // Goods accepted by this unit
+  freshFoodEnabled      Boolean @default(true) @map("fresh_food_enabled")
+  generalGoodsEnabled   Boolean @default(true) @map("general_goods_enabled")
+  thiCongEnabled        Boolean @default(true) @map("thi_cong_enabled")
+  priorityVendorEnabled Boolean @default(true) @map("priority_vendor_enabled")
 
   sundayFreshFoodOnly Boolean @default(false) @map("sunday_fresh_food_only")
 
   //SLOT
   truckSlotMinutes     Int @default(30) @map("truck_slot_minutes")
   motorbikeSlotMinutes Int @default(15) @map("motorbike_slot_minutes")
-  truckMaxPerSlot      Int @default(1) @map("truck_max_per_slot")
-  motorbikeMaxPerSlot  Int @default(3) @map("motorbike_max_per_slot")
 
   // AUTO CANCEL CALLED NO-SHOW
   autoCancelCalledEnabled      Boolean @default(false) @map("auto_cancel_called_enabled")
   autoCancelCalledAfterMinutes Int     @default(15) @map("auto_cancel_called_after_minutes")
-
-  // INTEGRATIONS
-  vendorApiUrl String? @map("vendor_api_url")
-  vendorApiKey String? @map("vendor_api_key")
-  poApiUrl     String? @map("po_api_url")
-  poApiKey     String? @map("po_api_key")
 
   // BRANDING
   displayName  String  @default("") @map("display_name")

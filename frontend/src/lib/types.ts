@@ -217,13 +217,12 @@ export interface UnitConfig {
   freshFoodEnabled: boolean;
   generalGoodsEnabled: boolean;
   thiCongEnabled: boolean;
+  priorityVendorEnabled: boolean;
   sundayFreshFoodOnly: boolean;
   truckSlotMinutes: number;
   motorbikeSlotMinutes: number;
   autoCancelCalledEnabled: boolean;
   autoCancelCalledAfterMinutes: number;
-  vendorApiUrl: string | null;
-  poApiUrl: string | null;
   displayName: string;
   shortName: string;
   description: string;

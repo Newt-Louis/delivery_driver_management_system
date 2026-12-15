@@ -246,6 +246,7 @@ export function findPriorityVendor(vendorCode: string, unit: ReceivingUnitCode, 
       vendorCode,
       unit,
       unitConfigId,
+      unitConfig: { priorityVendorEnabled: true },
       active: true,
     },
   });

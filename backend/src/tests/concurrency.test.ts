@@ -11,6 +11,7 @@ import { checkInDelivery } from '../services/checkInDelivery';
 import { manualCallDelivery, manualCallResultIsSuccess } from '../services/manualCallDelivery';
 import { completeDelivery } from '../services/deliveryLifecycle';
 import { triggerAutoAssign } from '../services/autoAssign';
+import { getRedis } from '../services/redis';
 import { createAuthSession } from '../services/authSession';
 import { getVNDateKey } from '../lib/dateVN';
 import { getIO, initSocket } from '../socket';
@@ -22,12 +23,14 @@ import { checkInLookup } from '../modules/deliveries/deliveryService';
 import { findSupersededRegistration } from '../modules/registrationHistory/registrationHistoryRepository';
 import type { AuthUser } from '../middleware/auth';
 
+let redisForTests: Awaited<ReturnType<typeof getRedis>> | undefined;
 const server = createServer();
 initSocket(server);
 
 after(async () => {
   getIO().close();
   await prisma.$disconnect();
+  if (redisForTests?.isOpen) await redisForTests.quit();
 });
 
 let counter = 0;
@@ -114,6 +117,8 @@ async function cleanupPrefix(prefix: string): Promise<void> {
     ...(slotIds.length ? [prisma.slot.deleteMany({ where: { id: { in: slotIds } } })] : []),
     ...(zoneIds.length ? [prisma.zone.deleteMany({ where: { id: { in: zoneIds } } })] : []),
     ...(unitConfigIds.length ? [prisma.deliveryTimeWindow.deleteMany({ where: { unitConfigId: { in: unitConfigIds } } })] : []),
+    ...(unitConfigIds.length ? [prisma.priorityVendor.deleteMany({ where: { unitConfigId: { in: unitConfigIds } } })] : []),
+    ...(unitConfigIds.length ? [prisma.unitGoodsType.deleteMany({ where: { unitConfigId: { in: unitConfigIds } } })] : []),
     ...(unitConfigIds.length ? [prisma.unitConfig.deleteMany({ where: { id: { in: unitConfigIds } } })] : []),
     ...(userIds.length ? [prisma.user.deleteMany({ where: { id: { in: userIds } } })] : []),
     ...(locationIds.length ? [prisma.businessLocation.deleteMany({ where: { id: { in: locationIds } } })] : []),
@@ -372,6 +377,7 @@ test('concurrent registrations keep one operational row per plate and record eve
     await withScope('REGPLATE', ReceivingUnit.EMART, async (scope) => {
       const user = await createAdminUser(scope);
       await prisma.userUnitPermission.create({ data: { userId: user.id, unitConfigId: scope.unitConfigId } });
+      redisForTests = await getRedis();
       const { token } = await createAuthSession({ user });
       const vehiclePlate = '99Z12345';
       const payload = {
@@ -532,6 +538,17 @@ test('check-in is blocked outside enabled delivery windows unless an operator co
       await assert.rejects(checkInDelivery({ deliveryId: priority.id, resultArgs: {}, now: at('07:00') }), { code: 'OutsideDeliveryWindow' });
       const admitted = await checkInDelivery({ deliveryId: priority.id, resultArgs: {}, now: at('12:00') });
       assert.equal(admitted.delivery?.goodsType, GoodsType.PRIORITY_VENDOR);
+
+      // Disabling the unit restores original goods and that type's window even for a listed vendor.
+      await prisma.unitConfig.update({ where: { id: scope.unitConfigId }, data: { priorityVendorEnabled: false } });
+      const pending = await createDelivery(scope, 5, { goodsType: GoodsType.PRIORITY_VENDOR });
+      await prisma.deliveryRegistration.update({ where: { id: pending.id }, data: {
+        vendorCode: '001', vendorCodeVerified: true, priorityVendor: true, originalGoodsType: GoodsType.GENERAL_GOODS,
+      } });
+      await assert.rejects(checkInDelivery({ deliveryId: pending.id, resultArgs: {}, now: at('12:00') }), { code: 'OutsideDeliveryWindow' });
+      const ordinary = await checkInDelivery({ deliveryId: pending.id, resultArgs: {}, now: at('07:00') });
+      assert.equal(ordinary.delivery?.goodsType, GoodsType.GENERAL_GOODS);
+      assert.equal(ordinary.delivery?.priorityVendor, false);
 
       // Tắt khung giờ = cho check-in cả ngày.
       await prisma.deliveryTimeWindow.update({ where: { id: window.id }, data: { enabled: false } });

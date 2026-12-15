@@ -123,6 +123,7 @@ router.get('/check', asyncHandler(async (req: Request, res: Response) => {
       vendorCode: code.toUpperCase().trim(),
       unit: normalizedUnit,
       unitConfigId: unitConfig.id,
+      unitConfig: { priorityVendorEnabled: true },
       active: true,
     },
     select: { vendorName: true, vendorCode: true },
@@ -157,6 +158,7 @@ router.get('/suggestions', publicReadLimiter, asyncHandler(async (req: Request, 
   const vendors = await prisma.priorityVendor.findMany({
     where: {
       unitConfigId: unitConfig.id,
+      unitConfig: { priorityVendorEnabled: true },
       active: true,
       vendorCode: { contains: q, mode: 'insensitive' },
     },

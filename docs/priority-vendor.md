@@ -12,6 +12,7 @@
 ## Cấu hình
 
 - Trong Backoffice, `SUPERADMIN` và `ADMIN_LOC` quản lý tab **NCC Ưu tiên** theo khu vực và đơn vị. Đổi trạng thái của một mã trong một đơn vị chỉ tác động cấu hình của đơn vị đó.
+- Công tắc **Nhận NCC Ưu tiên** của từng đơn vị mặc định bật. Khi tắt, đăng ký và check-in dùng loại hàng gốc. Danh sách NCC và khung giờ đã cấu hình được giữ lại cho lần bật sau. Các lượt đã vào hàng chờ giữ nguyên loại.
 - Trong **Cấu hình đơn vị → NCC Ưu tiên**, quản trị viên thêm, sửa, bật hoặc tắt khung giờ check-in. Thiếu khung đang bật nghĩa là được check-in cả ngày.
 - Trong cấu hình slot, thêm **NCC Ưu tiên** cho slot chuyên hoặc dùng chung. Danh sách hàng nhận rỗng mặc định gồm ba loại thông thường.
 - API CRUD dùng `/api/priority-vendors`. Các điểm đọc public `/check` và `/suggestions` yêu cầu khu vực và đơn vị. API Superadmin dùng `/api/superadmin/priority-vendors`.

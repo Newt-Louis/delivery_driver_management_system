@@ -24,13 +24,10 @@ type UnitFormState = {
   freshFoodEnabled: boolean;
   generalGoodsEnabled: boolean;
   thiCongEnabled: boolean;
+  priorityVendorEnabled: boolean;
   sundayFreshFoodOnly: boolean;
   truckSlotMinutes: number;
   motorbikeSlotMinutes: number;
-  vendorApiUrl: string;
-  vendorApiKey: string;
-  poApiUrl: string;
-  poApiKey: string;
 };
 
 function formFromUnit(unit: UnitConfig | null, businessLocationId: string): UnitFormState {
@@ -48,13 +45,10 @@ function formFromUnit(unit: UnitConfig | null, businessLocationId: string): Unit
     freshFoodEnabled: unit?.freshFoodEnabled ?? true,
     generalGoodsEnabled: unit?.generalGoodsEnabled ?? true,
     thiCongEnabled: unit?.thiCongEnabled ?? true,
+    priorityVendorEnabled: unit?.priorityVendorEnabled ?? true,
     sundayFreshFoodOnly: unit?.sundayFreshFoodOnly ?? false,
     truckSlotMinutes: unit?.truckSlotMinutes ?? 30,
     motorbikeSlotMinutes: unit?.motorbikeSlotMinutes ?? 15,
-    vendorApiUrl: unit?.vendorApiUrl || '',
-    vendorApiKey: '',
-    poApiUrl: unit?.poApiUrl || '',
-    poApiKey: '',
   };
 }
 
@@ -67,10 +61,6 @@ function unitPayload(form: UnitFormState) {
     unit: form.unit.toUpperCase().trim(),
     icon: form.icon || null,
     logoUrl: form.logoUrl || null,
-    vendorApiUrl: form.vendorApiUrl || null,
-    vendorApiKey: form.vendorApiKey || null,
-    poApiUrl: form.poApiUrl || null,
-    poApiKey: form.poApiKey || null,
     truckSlotMinutes: Number(form.truckSlotMinutes),
     motorbikeSlotMinutes: Number(form.motorbikeSlotMinutes),
   };
@@ -111,7 +101,7 @@ function UnitForm({
         await superadminApi.updateUnit(created.id, { logoUrl });
       }
       onDone();
-      setForm({ ...form, unit: '', displayName: '', shortName: '', description: '', icon: '', logoUrl: '', logoOriginalName: undefined, logoFile: undefined, vendorApiKey: '', poApiKey: '' });
+      setForm({ ...form, unit: '', displayName: '', shortName: '', description: '', icon: '', logoUrl: '', logoOriginalName: undefined, logoFile: undefined });
     } catch (err) {
       setError((err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Không tạo được unit.');
     } finally { setSaving(false); onSavingChange(false); }
@@ -166,6 +156,7 @@ function UnitForm({
         <label className="flex items-center gap-2 text-sm text-thiso-600 cursor-pointer">
           <Checkbox checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })}>Active</Checkbox>
         </label>
+        <Checkbox checked={form.priorityVendorEnabled} onChange={(e) => setForm({ ...form, priorityVendorEnabled: e.target.checked })}>Nhận NCC Ưu tiên</Checkbox>
         {error && <Alert type="error" message={error} />}
         <Button onClick={onCancel} disabled={saving}>Hủy</Button><Button type="primary" htmlType="submit" disabled={!form.businessLocationId} loading={saving}>Tạo unit</Button>
       </div>
@@ -215,6 +206,7 @@ function UnitEditModal({
     ['freshFoodEnabled', 'Nhận hàng bảo quản nhiệt độ'],
     ['generalGoodsEnabled', 'Nhận hàng thường'],
     ['thiCongEnabled', 'Nhận hàng thi công'],
+    ['priorityVendorEnabled', 'Nhận NCC Ưu tiên'],
     ['sundayFreshFoodOnly', 'Chủ nhật chỉ nhận hàng bảo quản nhiệt độ'],
   ];
 
@@ -280,25 +272,6 @@ function UnitEditModal({
             <div>
               <label className="label">Xe máy: phút nhận hàng ước tính / xe</label>
               <Input type="number" className="input" value={form.motorbikeSlotMinutes} onChange={(e) => set('motorbikeSlotMinutes', Number(e.target.value))} min={1} max={1440} />
-            </div>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-3">
-            <div>
-              <label className="label">Vendor API URL</label>
-              <Input className="input" value={form.vendorApiUrl} onChange={(e) => set('vendorApiUrl', e.target.value)} />
-            </div>
-            <div>
-              <label className="label">Vendor API key</label>
-              <Input className="input" type="password" value={form.vendorApiKey} onChange={(e) => set('vendorApiKey', e.target.value)} placeholder="Để trống nếu không đổi" />
-            </div>
-            <div>
-              <label className="label">PO API URL</label>
-              <Input className="input" value={form.poApiUrl} onChange={(e) => set('poApiUrl', e.target.value)} />
-            </div>
-            <div>
-              <label className="label">PO API key</label>
-              <Input className="input" type="password" value={form.poApiKey} onChange={(e) => set('poApiKey', e.target.value)} placeholder="Để trống nếu không đổi" />
             </div>
           </div>
 

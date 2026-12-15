@@ -10,21 +10,18 @@ type UnitConfigFormData = {
   freshFoodEnabled: boolean;
   generalGoodsEnabled: boolean;
   thiCongEnabled: boolean;
+  priorityVendorEnabled: boolean;
   sundayFreshFoodOnly: boolean;
   truckSlotMinutes: number;
   motorbikeSlotMinutes: number;
   autoCancelCalledEnabled: boolean;
   autoCancelCalledAfterMinutes: number;
-  vendorApiUrl: string;
-  vendorApiKey: string;
-  poApiUrl: string;
-  poApiKey: string;
 };
 
 type GoodsConfig = {
   type: GoodsType;
   label: string;
-  field?: 'freshFoodEnabled' | 'generalGoodsEnabled' | 'thiCongEnabled';
+  field: 'freshFoodEnabled' | 'generalGoodsEnabled' | 'thiCongEnabled' | 'priorityVendorEnabled';
   tagColor?: 'success' | 'gold';
 };
 
@@ -32,7 +29,7 @@ const GOODS_CONFIGS: GoodsConfig[] = [
   { type: 'FRESH_FOOD', label: 'Hàng bảo quản nhiệt độ', field: 'freshFoodEnabled' },
   { type: 'GENERAL_GOODS', label: 'Hàng thường', field: 'generalGoodsEnabled' },
   { type: 'THI_CONG', label: 'Thi công', field: 'thiCongEnabled' },
-  { type: 'PRIORITY_VENDOR', label: 'NCC Ưu tiên' },
+  { type: 'PRIORITY_VENDOR', label: 'NCC Ưu tiên', field: 'priorityVendorEnabled' },
 ];
 
 function errorMessage(error: unknown, fallback = 'Lỗi lưu cấu hình.') {
@@ -169,12 +166,12 @@ function UnitConfigCard({ config, onSaved }: { config: UnitConfig; onSaved: () =
     freshFoodEnabled: config.freshFoodEnabled ?? true,
     generalGoodsEnabled: config.generalGoodsEnabled ?? true,
     thiCongEnabled: config.thiCongEnabled ?? true,
+    priorityVendorEnabled: config.priorityVendorEnabled ?? true,
     sundayFreshFoodOnly: config.sundayFreshFoodOnly ?? false,
     truckSlotMinutes: config.truckSlotMinutes ?? 30,
     motorbikeSlotMinutes: config.motorbikeSlotMinutes ?? 15,
     autoCancelCalledEnabled: config.autoCancelCalledEnabled ?? false,
     autoCancelCalledAfterMinutes: config.autoCancelCalledAfterMinutes ?? 15,
-    vendorApiUrl: config.vendorApiUrl ?? '', vendorApiKey: '', poApiUrl: config.poApiUrl ?? '', poApiKey: '',
   });
 
   function setField<Key extends keyof UnitConfigFormData>(field: Key, value: UnitConfigFormData[Key]) {
@@ -187,9 +184,9 @@ function UnitConfigCard({ config, onSaved }: { config: UnitConfig; onSaved: () =
     try {
       await api.patch(`/api/units/${config.unit}/config`, {
         freshFoodEnabled: form.freshFoodEnabled, generalGoodsEnabled: form.generalGoodsEnabled, thiCongEnabled: form.thiCongEnabled,
+        priorityVendorEnabled: form.priorityVendorEnabled,
         sundayFreshFoodOnly: form.sundayFreshFoodOnly, truckSlotMinutes: Number(form.truckSlotMinutes), motorbikeSlotMinutes: Number(form.motorbikeSlotMinutes),
         autoCancelCalledEnabled: form.autoCancelCalledEnabled, autoCancelCalledAfterMinutes: Number(form.autoCancelCalledAfterMinutes),
-        vendorApiUrl: form.vendorApiUrl || null, vendorApiKey: form.vendorApiKey || null, poApiUrl: form.poApiUrl || null, poApiKey: form.poApiKey || null,
       });
       setEditing(false);
       onSaved();
@@ -209,11 +206,11 @@ function UnitConfigCard({ config, onSaved }: { config: UnitConfig; onSaved: () =
     label: <Space size="small"><Typography.Text strong>{label}</Typography.Text></Space>,
     children: (
       <Space orientation="vertical" size="middle" className="w-full">
-        {field && <Flex justify="space-between" align="center" gap="small" wrap="wrap">
+        <Flex justify="space-between" align="center" gap="small" wrap="wrap">
           <Typography.Text type="secondary">Cho phép nhận loại hàng này</Typography.Text>
           <Switch checked={form[field]} disabled={!editing} checkedChildren="Bật" unCheckedChildren="Tắt" onChange={(checked) => setField(field, checked)} />
-        </Flex>}
-        {(!field || form[field]) && <><Typography.Text type="secondary">Khung giờ được check-in</Typography.Text><Typography.Text type="secondary" className="text-xs">Tài xế chỉ được check-in trong các khung đang bật. Không có khung nào bật thì check-in cả ngày; tắt khung để mở check-in tự do.</Typography.Text><TimeWindowEditor unit={config.unit} unitConfigId={config.id} goodsType={type} editing={editing} /></>}
+        </Flex>
+        {form[field] && <><Typography.Text type="secondary">Khung giờ được check-in</Typography.Text><Typography.Text type="secondary" className="text-xs">Tài xế chỉ được check-in trong các khung đang bật. Không có khung nào bật thì check-in cả ngày; tắt khung để mở check-in tự do.</Typography.Text><TimeWindowEditor unit={config.unit} unitConfigId={config.id} goodsType={type} editing={editing} /></>}
         {type === 'FRESH_FOOD' && <Flex justify="space-between" align="center" gap="small" wrap="wrap"><Typography.Text type="secondary">Chủ nhật chỉ nhận hàng bảo quản nhiệt độ</Typography.Text><Switch checked={form.sundayFreshFoodOnly} disabled={!editing} checkedChildren="Bật" unCheckedChildren="Tắt" onChange={(checked) => setField('sundayFreshFoodOnly', checked)} /></Flex>}
       </Space>
     ),

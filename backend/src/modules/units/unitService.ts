@@ -8,7 +8,6 @@ import { recordAuditLog, userActor } from '../../services/auditLog';
 import { domainError } from '../shared/domainError';
 import type {
   GoodsTypeQuery,
-  IntegrationQuery,
   OrderCodeQuery,
   PublicLocationQuery,
   PublicUnitScopeQuery,
@@ -31,6 +30,7 @@ interface UnitConfigAuditSnapshot {
   freshFoodEnabled: boolean;
   generalGoodsEnabled: boolean;
   thiCongEnabled: boolean;
+  priorityVendorEnabled: boolean;
   sundayFreshFoodOnly: boolean;
   truckSlotMinutes: number;
   motorbikeSlotMinutes: number;
@@ -77,18 +77,12 @@ function assertTimeWindowInUnit(window: { unitConfigId: string | null }, unitCon
   if (window.unitConfigId && window.unitConfigId !== unitConfigId) throw domainError.notFound('Not found');
 }
 
-function stripSecrets<T extends { vendorApiKey?: string | null; poApiKey?: string | null }>(config: T) {
-  const { vendorApiKey, poApiKey, ...safe } = config;
-  void vendorApiKey;
-  void poApiKey;
-  return safe;
-}
-
 function auditUnitConfigSnapshot(config: UnitConfigAuditSnapshot): Record<string, Prisma.InputJsonValue | null> {
   return {
     freshFoodEnabled: config.freshFoodEnabled,
     generalGoodsEnabled: config.generalGoodsEnabled,
     thiCongEnabled: config.thiCongEnabled,
+    priorityVendorEnabled: config.priorityVendorEnabled,
     sundayFreshFoodOnly: config.sundayFreshFoodOnly,
     truckSlotMinutes: config.truckSlotMinutes,
     motorbikeSlotMinutes: config.motorbikeSlotMinutes,
@@ -137,7 +131,7 @@ export async function listPublicConfigs(query: PublicLocationQuery) {
   const location = await unitRepository.findActiveBusinessLocation(query.businessLocationId);
   if (!location) throw domainError.notFound('BusinessLocation not found');
   const configs = await unitRepository.listUnitConfigs(query.businessLocationId);
-  return configs.filter((config) => config.isActive).map(stripSecrets);
+  return configs.filter((config) => config.isActive);
 }
 
 export function listOrderCodes(query: OrderCodeQuery) {
@@ -356,8 +350,7 @@ export async function deleteGoodsType(id: string, user: AuthUser | undefined, sc
 }
 
 export async function getPublicConfig(unit: ReceivingUnitCode, scope?: PublicUnitScopeQuery) {
-  const config = await resolvePublicUnitConfig(unit, scope);
-  return stripSecrets(config);
+  return resolvePublicUnitConfig(unit, scope);
 }
 
 export async function getVehicleAvailability(unit: ReceivingUnitCode, query: VehicleAvailabilityQuery, scope?: PublicUnitScopeQuery) {
@@ -403,44 +396,5 @@ export async function updateConfig(
     before: existingConfig ? auditUnitConfigSnapshot(existingConfig) : undefined,
     after: auditUnitConfigSnapshot(config),
   });
-  return stripSecrets(config);
-}
-
-export async function getVendors(unit: ReceivingUnitCode, query: IntegrationQuery) {
-  const config = await unitRepository.findDefaultUnitConfig(unit);
-  if (!config?.vendorApiUrl) {
-    return { vendors: [], configured: false };
-  }
-
-  try {
-    const url = new URL(config.vendorApiUrl);
-    if (query.search) url.searchParams.set('search', query.search);
-    const headers: Record<string, string> = { Accept: 'application/json' };
-    if (config.vendorApiKey) headers.Authorization = `Bearer ${config.vendorApiKey}`;
-
-    const response = await fetch(url.toString(), { headers, signal: AbortSignal.timeout(5000) });
-    return await response.json();
-  } catch {
-    return { vendors: [], error: 'Không thể kết nối API nhà cung cấp' };
-  }
-}
-
-export async function getPurchaseOrders(unit: ReceivingUnitCode, query: IntegrationQuery) {
-  const config = await unitRepository.findDefaultUnitConfig(unit);
-  if (!config?.poApiUrl) {
-    return { pos: [], configured: false };
-  }
-
-  try {
-    const url = new URL(config.poApiUrl);
-    if (query.search) url.searchParams.set('search', query.search);
-    if (query.vendorId) url.searchParams.set('vendorId', query.vendorId);
-    const headers: Record<string, string> = { Accept: 'application/json' };
-    if (config.poApiKey) headers.Authorization = `Bearer ${config.poApiKey}`;
-
-    const response = await fetch(url.toString(), { headers, signal: AbortSignal.timeout(5000) });
-    return await response.json();
-  } catch {
-    return { pos: [], error: 'Không thể kết nối API PO' };
-  }
+  return config;
 }
