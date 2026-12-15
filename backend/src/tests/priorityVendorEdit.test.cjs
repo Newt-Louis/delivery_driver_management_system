@@ -10,7 +10,7 @@ test('vendor edits enforce the target unit scope and unique code', async (t) => 
   let duplicate = false;
   let updateData;
   require.cache[prismaPath].exports = { prisma: {
-    autoWarehouseVendor: {
+    priorityVendor: {
       findUnique: async () => originalVendor,
       findFirst: async ({ where }) => {
         assert.equal(where.id.not, 'vendor-1');
@@ -21,7 +21,7 @@ test('vendor edits enforce the target unit scope and unique code', async (t) => 
     unitConfig: { findMany: async () => units },
   } };
   t.after(() => { require.cache[prismaPath].exports = original; });
-  const router = require('../routes/awVendors.ts').default;
+  const router = require('../routes/priorityVendors.ts').default;
   const layer = router.stack.find((entry) => entry.route?.path === '/:id' && entry.route.methods.patch);
   const handler = layer.route.stack.at(-1).handle;
   async function request(body) {

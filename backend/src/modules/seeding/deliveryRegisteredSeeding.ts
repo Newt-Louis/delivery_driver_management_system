@@ -28,7 +28,7 @@ import {
  * (check-in, dispatch, receiving, schedulers) is left to the running system.
  *
  * Mirrors the rules of `registerDelivery()`: unique plate per location/day under
- * the same advisory lock, atomic registration code, auto-warehouse resolution by
+ * the same advisory lock, atomic registration code, priority-vendor resolution by
  * vendor code, REGISTERED history event and `queue_updated` emit. Registration
  * has no capacity limit; delivery windows only gate check-in.
  */
@@ -41,8 +41,8 @@ const BASE_GOODS: GoodsType[] = [GoodsType.FRESH_FOOD, GoodsType.GENERAL_GOODS, 
 const VEHICLE_TYPES: VehicleType[] = [VehicleType.TRUCK, VehicleType.MOTORBIKE];
 /** Share of new order codes that are split across 2–3 vehicles. */
 const SHARED_ORDER_RATE = 0.25;
-/** Every Nth row of a unit with auto-warehouse vendors uses one of them. */
-const AUTO_WAREHOUSE_VENDOR_EVERY = 5;
+/** Every Nth row of a unit with priority vendors uses one of them. */
+const PRIORITY_VENDOR_EVERY = 5;
 const MAX_PLATE_ATTEMPTS = 50;
 
 type Vendor = { vendorCode: string; vendorName: string };
@@ -58,8 +58,9 @@ type SeedUnit = {
   unit: string;
   displayName: string;
   combos: Combo[];
-  autoWarehouseVendors: Vendor[];
-  autoWarehouseCodes: Set<string>;
+  priorityVendors: Vendor[];
+  priorityVendorCodes: Set<string>;
+  priorityGoodsTypeId: string | null;
 };
 
 type OpenOrderGroup = { orderCode: string; vendor: Vendor; remaining: number; uses: number };
@@ -112,7 +113,7 @@ function randomDigits(length: number): string {
 }
 
 function emptyGoodsCounter(): GoodsCounter {
-  return { FRESH_FOOD: 0, GENERAL_GOODS: 0, THI_CONG: 0, AUTO_WAREHOUSE: 0 };
+  return { FRESH_FOOD: 0, GENERAL_GOODS: 0, THI_CONG: 0, PRIORITY_VENDOR: 0 };
 }
 
 function emptyVehicleCounter(): VehicleCounter {
@@ -197,7 +198,7 @@ async function loadSeedUnits(businessLocationId: string, dateKey: string): Promi
         orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
         select: { id: true, baseType: true },
       },
-      autoWarehouseVendors: {
+      priorityVendors: {
         where: { active: true },
         select: { unit: true, vendorCode: true, vendorName: true },
       },
@@ -230,8 +231,8 @@ async function loadSeedUnits(businessLocationId: string, dateKey: string): Promi
     // Goods-major / vehicle-minor ordering makes consecutive rows alternate
     // truck and motorbike while cycling through every goods type.
     const combos = goodsOptions.flatMap((goods) => VEHICLE_TYPES.map((vehicleType) => ({ ...goods, vehicleType })));
-    // Same match rule as findAutoWarehouseVendor(): active, same unit code, same UnitConfig.
-    const autoWarehouseVendors = unitConfig.autoWarehouseVendors
+    // Same match rule as findPriorityVendor(): active, same unit code, same UnitConfig.
+    const priorityVendors = unitConfig.priorityVendors
       .filter((vendor) => vendor.unit === unitConfig.unit)
       .map(({ vendorCode, vendorName }) => ({ vendorCode, vendorName }));
 
@@ -240,8 +241,9 @@ async function loadSeedUnits(businessLocationId: string, dateKey: string): Promi
       unit: unitConfig.unit,
       displayName: unitConfig.displayName || unitConfig.shortName || unitConfig.unit,
       combos,
-      autoWarehouseVendors,
-      autoWarehouseCodes: new Set(autoWarehouseVendors.map((vendor) => vendor.vendorCode)),
+      priorityVendors,
+      priorityGoodsTypeId: unitConfig.unitGoodsTypes.find(g => g.baseType === GoodsType.PRIORITY_VENDOR)?.id ?? null,
+      priorityVendorCodes: new Set(priorityVendors.map((vendor) => vendor.vendorCode)),
     }];
   });
 }
@@ -351,11 +353,11 @@ async function seedLocation(
             } while (usedOrderCodes.has(orderCode));
             usedOrderCodes.add(orderCode);
 
-            const useAutoWarehouseVendor = combo.baseType !== GoodsType.THI_CONG
-              && unit.autoWarehouseVendors.length > 0
-              && row % AUTO_WAREHOUSE_VENDOR_EVERY === AUTO_WAREHOUSE_VENDOR_EVERY - 1;
-            const vendor = useAutoWarehouseVendor
-              ? pick(unit.autoWarehouseVendors)
+            const usePriorityVendor = combo.baseType !== GoodsType.THI_CONG
+              && unit.priorityVendors.length > 0
+              && row % PRIORITY_VENDOR_EVERY === PRIORITY_VENDOR_EVERY - 1;
+            const vendor = usePriorityVendor
+              ? pick(unit.priorityVendors)
               : DEMO_VENDORS[context.vendorCursor.value++ % DEMO_VENDORS.length];
             const shared = Math.random() < SHARED_ORDER_RATE;
             group = { orderCode, vendor, remaining: shared ? 1 + randomInt(2) : 0, uses: 1 };
@@ -371,9 +373,9 @@ async function seedLocation(
           });
 
           // Same resolution as registerDelivery(): vendor code in the unit's
-          // active auto-warehouse list turns the delivery into AUTO_WAREHOUSE.
+          // active priority-vendor list turns the delivery into PRIORITY_VENDOR.
           const vendorCode = group.vendor.vendorCode.toUpperCase().trim();
-          const goodsType = unit.autoWarehouseCodes.has(vendorCode) ? GoodsType.AUTO_WAREHOUSE : combo.baseType;
+          const goodsType = combo.baseType !== GoodsType.THI_CONG && unit.priorityVendorCodes.has(vendorCode) ? GoodsType.PRIORITY_VENDOR : combo.baseType;
 
           const registrationCode = await reserveRegistrationCode(tx, {
             unitConfigId: unit.id,
@@ -385,6 +387,7 @@ async function seedLocation(
               registrationCode,
               vendorName: group.vendor.vendorName,
               vendorCode,
+              vendorCodeVerified: combo.baseType !== GoodsType.THI_CONG,
               driverName: generateDriverName(),
               driverPhone: generateDriverPhone(),
               vehiclePlate,
@@ -393,10 +396,10 @@ async function seedLocation(
               unitConfigId: unit.id,
               goodsType,
               originalGoodsType: combo.baseType,
-              unitGoodsTypeId: combo.unitGoodsTypeId,
+              unitGoodsTypeId: goodsType === GoodsType.PRIORITY_VENDOR ? unit.priorityGoodsTypeId : combo.unitGoodsTypeId,
               poNumber: group.orderCode,
               requestedTime: context.requestedTime,
-              autoWarehouse: goodsType === GoodsType.AUTO_WAREHOUSE,
+              priorityVendor: goodsType === GoodsType.PRIORITY_VENDOR,
               note: SEEDED_DELIVERY_NOTE,
             },
           });

@@ -7,7 +7,7 @@ import { unitPresentation } from '../../../lib/unitPresentation';
 import { superadminApi } from '../api';
 
 const VEHICLE_TYPES: VehicleType[] = ['TRUCK', 'MOTORBIKE'];
-const GOODS_TYPES: GoodsType[] = ['FRESH_FOOD', 'GENERAL_GOODS', 'AUTO_WAREHOUSE', 'THI_CONG'];
+const GOODS_TYPES: GoodsType[] = ['FRESH_FOOD', 'GENERAL_GOODS', 'PRIORITY_VENDOR', 'THI_CONG'];
 
 const VEHICLE_LABELS: Record<VehicleType, string> = {
   TRUCK: 'Xe tải',
@@ -17,7 +17,7 @@ const VEHICLE_LABELS: Record<VehicleType, string> = {
 const GOODS_LABELS: Record<GoodsType, string> = {
   FRESH_FOOD: 'Hàng bảo quản nhiệt độ',
   GENERAL_GOODS: 'Hàng tổng hợp',
-  AUTO_WAREHOUSE: 'Kho tự động',
+  PRIORITY_VENDOR: 'NCC Ưu tiên',
   THI_CONG: 'Thi công',
 };
 

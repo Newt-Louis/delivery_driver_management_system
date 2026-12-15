@@ -27,7 +27,7 @@
 | --- | --- | --- | --- |
 | `WAITING` | Check-in thành công; tự đóng 10 giây | Một lượt ngắn | Có |
 | `CALLED` (cả gọi lại/đổi slot) | Mời vào vị trí; giữ đến khi đóng hoặc đổi trạng thái | Âm lặp đến khi đóng cảnh báo hoặc cảnh báo bị thay thế | Có |
-| `RECEIVING`, `AUTO_WAREHOUSE_RECEIVING` | Không; đóng cảnh báo gọi cũ | Dừng âm/rung cũ | Có, giữ thông báo bắt đầu nhận hàng đang có |
+| `RECEIVING` | Không; đóng cảnh báo gọi cũ | Dừng âm/rung cũ | Có, giữ thông báo bắt đầu nhận hàng đang có |
 | `COMPLETED` | Hoàn thành; tự đóng 10 giây | Một lượt ngắn | Có; sau đó gỡ binding |
 | `CANCELLED`, `EXPIRED`, `INCOMPLETED` | Không hiển thị thành công; dọn theo dõi | Dừng | Có; sau đó gỡ binding |
 

@@ -1,3 +1,4 @@
+import { resolveUnitGoodsTypeId } from '../../services/priorityVendorPolicy';
 import { BORROW_TURN_MESSAGE, isBorrowTurn } from '../../services/borrowPriority';
 import { ReceivingUnit, type ReceivingUnit as ReceivingUnitCode } from '../../domain/unitCodes';
 import { DeliveryHistoryEventType, DeliveryHistoryFinalStatus, DeliveryStatus, GoodsType, Prisma, RegistrationSource } from '@prisma/client';
@@ -171,8 +172,8 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
   const poNumber = body.poNumber?.trim() ?? '';
   const normalizedOrderCode = deliveryRepository.normalizeOrderCode(poNumber);
   const quickVerification = verifyQuickRegistrationToken(body.quickVerificationToken);
-  if (body.goodsType === GoodsType.AUTO_WAREHOUSE) {
-    throw domainError.badRequest('Vui lòng chọn loại hàng giao thực tế. Kho tự động được xác định theo mã nhà cung cấp.', 'InvalidRegistrationGoodsType');
+  if (body.goodsType === GoodsType.PRIORITY_VENDOR) {
+    throw domainError.badRequest('Vui lòng chọn loại hàng giao thực tế. NCC Ưu tiên được xác định theo mã nhà cung cấp.', 'InvalidRegistrationGoodsType');
   }
   if (body.quickVerificationToken && (!quickVerification || body.manualRegistration)) {
     throw domainError.badRequest('Mã xác thực không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra lại mã.', 'QuickVerificationRequired');
@@ -223,18 +224,12 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
     }
   }
 
-  let resolvedGoodsType: GoodsType = body.goodsType;
-  let resolvedVendorCode: string | undefined;
-  if (body.vendorCode?.trim()) {
-    const normalized = body.vendorCode.toUpperCase().trim();
-    const awv = await deliveryRepository.findAutoWarehouseVendor(normalized, body.receivingUnit, unitConfig.id);
-    if (awv) {
-      resolvedGoodsType = GoodsType.AUTO_WAREHOUSE;
-      resolvedVendorCode = normalized;
-    } else {
-      resolvedVendorCode = normalized;
-    }
-  }
+  const verifiedVendorCode = quickVerification?.vendorCode?.trim().toUpperCase();
+  const resolvedVendorCode = verifiedVendorCode || body.vendorCode?.trim().toUpperCase();
+  const vendor = verifiedVendorCode
+    ? await deliveryRepository.findPriorityVendor(verifiedVendorCode, body.receivingUnit, unitConfig.id)
+    : null;
+  const resolvedGoodsType = vendor ? GoodsType.PRIORITY_VENDOR : body.goodsType;
 
   if (
     unitConfig.sundayFreshFoodOnly
@@ -295,6 +290,7 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
 
     assertRegistrationDateIsToday(deliveryDate, requestedTime);
     if (quickVerification) assertQuickRegistrationDate(body.deliveryDate, requestedTime, quickVerification.deliveryDate);
+    const unitGoodsTypeId = await resolveUnitGoodsTypeId(tx, unitConfig.id, resolvedGoodsType, body.unitGoodsTypeId);
     const created = await tx.deliveryRegistration.create({
       data: {
         registrationCode,
@@ -307,11 +303,12 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
         unitConfigId: unitConfig.id,
         goodsType: resolvedGoodsType,
         originalGoodsType: body.goodsType,
-        unitGoodsTypeId: body.unitGoodsTypeId || null,
+        unitGoodsTypeId,
+        vendorCodeVerified: Boolean(verifiedVendorCode),
         poNumber: poNumber || null,
         vendorCode: resolvedVendorCode ?? null,
         requestedTime,
-        autoWarehouse: resolvedGoodsType === GoodsType.AUTO_WAREHOUSE,
+        priorityVendor: resolvedGoodsType === GoodsType.PRIORITY_VENDOR,
         note: body.note ?? null,
       },
     });
@@ -696,14 +693,12 @@ export async function startReceiving(id: string, user: AuthUser | undefined) {
     throw domainError.badRequest('Delivery must be in CALLED status');
   }
 
-  const newStatus = delivery.autoWarehouse ? DeliveryStatus.AUTO_WAREHOUSE_RECEIVING : DeliveryStatus.RECEIVING;
+  const newStatus = DeliveryStatus.RECEIVING;
   const [updated] = await deliveryRepository.startReceivingDelivery(id, newStatus);
   if (!updated) throw domainError.conflict('Lượt giao không còn ở trạng thái đang gọi.');
   await recordDeliveryEvent(updated, {
     ...userActor(user),
-    eventType: newStatus === DeliveryStatus.AUTO_WAREHOUSE_RECEIVING
-      ? DeliveryHistoryEventType.AUTO_WAREHOUSE_RECEIVING_STARTED
-      : DeliveryHistoryEventType.RECEIVING_STARTED,
+    eventType: DeliveryHistoryEventType.RECEIVING_STARTED,
     fromStatus: delivery.status,
     toStatus: updated.status,
     occurredAt: updated.receivingStartTime ?? new Date(),

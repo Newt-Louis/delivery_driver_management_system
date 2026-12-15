@@ -293,7 +293,7 @@ export async function createGoodsType(
     targetType: 'UnitGoodsType',
     targetId: item.id,
     businessLocationId,
-    after: { unit: item.unit, name: item.name, emoji: item.emoji, baseType: item.baseType },
+    after: { unit: item.unit, name: item.name, baseType: item.baseType },
   });
   return item;
 }
@@ -320,13 +320,11 @@ export async function updateGoodsType(
     businessLocationId,
     before: {
       name: existing.name,
-      emoji: existing.emoji,
       baseType: existing.baseType,
       enabled: existing.enabled,
     },
     after: {
       name: item.name,
-      emoji: item.emoji,
       baseType: item.baseType,
       enabled: item.enabled,
     },
@@ -352,7 +350,6 @@ export async function deleteGoodsType(id: string, user: AuthUser | undefined, sc
     before: {
       unit: existing.unit,
       name: existing.name,
-      emoji: existing.emoji,
       baseType: existing.baseType,
     },
   });

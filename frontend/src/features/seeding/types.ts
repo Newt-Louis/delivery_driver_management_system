@@ -13,7 +13,7 @@ export interface SeedingUnitSummary {
   displayName: string;
   created: number;
   byVehicle: Record<'TRUCK' | 'MOTORBIKE', number>;
-  byGoods: Record<'FRESH_FOOD' | 'GENERAL_GOODS' | 'THI_CONG' | 'AUTO_WAREHOUSE', number>;
+  byGoods: Record<'FRESH_FOOD' | 'GENERAL_GOODS' | 'THI_CONG' | 'PRIORITY_VENDOR', number>;
   sharedOrderCodes: number;
 }
 

@@ -6,7 +6,7 @@ export type BackofficeTab =
   | 'units'
   | 'brand'
   | 'staff'
-  | 'awvendors'
+  | 'priorityvendors'
   | 'devices';
 
 export interface SystemUser {

@@ -5,7 +5,6 @@ const DEFAULT_GOODS_PRIORITY: GoodsType[] = [
   GoodsType.FRESH_FOOD,
   GoodsType.GENERAL_GOODS,
   GoodsType.THI_CONG,
-  GoodsType.AUTO_WAREHOUSE,
 ];
 
 export function candidateGoodsForSlot(slot: Pick<Slot, 'acceptedGoods' | 'goodsPriority'>): GoodsType[] {

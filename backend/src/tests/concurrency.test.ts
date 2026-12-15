@@ -37,7 +37,6 @@ const ACTIVE_REGISTRATION_STATUSES: DeliveryStatus[] = [
   DeliveryStatus.WAITING,
   DeliveryStatus.CALLED,
   DeliveryStatus.RECEIVING,
-  DeliveryStatus.AUTO_WAREHOUSE_RECEIVING,
 ];
 type TestScope = {
   prefix: string;
@@ -524,10 +523,15 @@ test('check-in is blocked outside enabled delivery windows unless an operator co
       const inside = await createDelivery(scope, 2);
       assert.equal((await checkInDelivery({ deliveryId: inside.id, resultArgs: {}, now: at('08:00') })).checkedIn, true);
 
-      // Lượt kho tự động kiểm tra theo loại hàng tài xế đã chọn.
-      const warehouse = await createDelivery(scope, 3, { goodsType: GoodsType.AUTO_WAREHOUSE });
-      await prisma.deliveryRegistration.update({ where: { id: warehouse.id }, data: { originalGoodsType: GoodsType.GENERAL_GOODS } });
-      await assert.rejects(checkInDelivery({ deliveryId: warehouse.id, resultArgs: {}, now: at('12:00') }), { code: 'OutsideDeliveryWindow' });
+      // The parcel's original window is closed at noon. A verified priority
+      // vendor uses its own window after classification in the check-in transaction.
+      const priority = await createDelivery(scope, 3);
+      await prisma.priorityVendor.create({ data: { unitConfigId: scope.unitConfigId, unit: ReceivingUnit.EMART, vendorCode: '001', vendorName: 'Supplier' } });
+      await prisma.deliveryRegistration.update({ where: { id: priority.id }, data: { vendorCode: '001', vendorCodeVerified: true } });
+      await prisma.deliveryTimeWindow.create({ data: { unitConfigId: scope.unitConfigId, unit: ReceivingUnit.EMART, goodsType: GoodsType.PRIORITY_VENDOR, startTime: '11:00', endTime: '13:00' } });
+      await assert.rejects(checkInDelivery({ deliveryId: priority.id, resultArgs: {}, now: at('07:00') }), { code: 'OutsideDeliveryWindow' });
+      const admitted = await checkInDelivery({ deliveryId: priority.id, resultArgs: {}, now: at('12:00') });
+      assert.equal(admitted.delivery?.goodsType, GoodsType.PRIORITY_VENDOR);
 
       // Tắt khung giờ = cho check-in cả ngày.
       await prisma.deliveryTimeWindow.update({ where: { id: window.id }, data: { enabled: false } });
@@ -730,7 +734,7 @@ test('10 concurrent motorbike manual calls do not exceed slot maxCapacity=3', as
           in: [
             DeliveryStatus.CALLED,
             DeliveryStatus.RECEIVING,
-            DeliveryStatus.AUTO_WAREHOUSE_RECEIVING,
+
           ],
         },
       },
@@ -827,13 +831,13 @@ test('3 concurrent complete requests trigger auto-assign for the next delivery o
   });
 });
 
-test('auto-assign accepts AUTO_WAREHOUSE when the slot accepts all goods', async (t) => {
-  await withScope('AWBLOCK', ReceivingUnit.EMART, async (scope) => {
+test('auto-assign accepts PRIORITY_VENDOR when the slot accepts all goods', async (t) => {
+  await withScope('PVALL', ReceivingUnit.EMART, async (scope) => {
     if (await skipAutoAssignIfForeignWaiting(t, scope.prefix, ReceivingUnit.EMART, VehicleType.TRUCK)) return;
-    const slot = await createSlot(scope, { suffix: 'S1', acceptedGoods: [] });
+    const slot = await createSlot(scope, { suffix: 'S1', acceptedGoods: Object.values(GoodsType) });
     const delivery = await createDelivery(scope, 1, {
       status: DeliveryStatus.WAITING,
-      goodsType: GoodsType.AUTO_WAREHOUSE,
+      goodsType: GoodsType.PRIORITY_VENDOR,
       checkinTime: new Date(),
     });
 
@@ -853,11 +857,11 @@ test('auto-assign accepts AUTO_WAREHOUSE when the slot accepts all goods', async
   });
 });
 
-test('auto-assign excludes AUTO_WAREHOUSE when it is not in acceptedGoods', async (t) => {
-  await withScope('AWEXCLUDED', ReceivingUnit.EMART, async (scope) => {
+test('auto-assign excludes PRIORITY_VENDOR when it is not in acceptedGoods', async (t) => {
+  await withScope('PVEXCLUDED', ReceivingUnit.EMART, async (scope) => {
     if (await skipAutoAssignIfForeignWaiting(t, scope.prefix, ReceivingUnit.EMART, VehicleType.TRUCK)) return;
-    const slot = await createSlot(scope, { suffix: 'S1', acceptedGoods: [GoodsType.FRESH_FOOD], goodsPriority: [GoodsType.AUTO_WAREHOUSE] });
-    const delivery = await createDelivery(scope, 1, { status: DeliveryStatus.WAITING, goodsType: GoodsType.AUTO_WAREHOUSE, checkinTime: new Date() });
+    const slot = await createSlot(scope, { suffix: 'S1', acceptedGoods: [GoodsType.FRESH_FOOD], goodsPriority: [GoodsType.PRIORITY_VENDOR] });
+    const delivery = await createDelivery(scope, 1, { status: DeliveryStatus.WAITING, goodsType: GoodsType.PRIORITY_VENDOR, checkinTime: new Date() });
     const called = await triggerAutoAssign(ReceivingUnit.EMART, { businessLocationId: scope.businessLocationId, unitConfigId: scope.unitConfigId });
     assert.equal(called, 0);
     assert.equal((await prisma.deliveryRegistration.findUniqueOrThrow({ where: { id: delivery.id } })).status, DeliveryStatus.WAITING);
@@ -901,8 +905,8 @@ test('auto-assign follows slot goodsPriority before FIFO within the same goods t
     if (await skipAutoAssignIfForeignWaiting(t, scope.prefix, ReceivingUnit.EMART, VehicleType.TRUCK)) return;
     const slot = await createSlot(scope, {
       suffix: 'S1',
-      acceptedGoods: [GoodsType.FRESH_FOOD, GoodsType.AUTO_WAREHOUSE],
-      goodsPriority: [GoodsType.AUTO_WAREHOUSE, GoodsType.FRESH_FOOD],
+      acceptedGoods: [GoodsType.FRESH_FOOD, GoodsType.PRIORITY_VENDOR],
+      goodsPriority: [GoodsType.PRIORITY_VENDOR, GoodsType.FRESH_FOOD],
     });
     const olderFresh = await createDelivery(scope, 1, {
       status: DeliveryStatus.WAITING,
@@ -911,7 +915,7 @@ test('auto-assign follows slot goodsPriority before FIFO within the same goods t
     });
     const newerGeneral = await createDelivery(scope, 2, {
       status: DeliveryStatus.WAITING,
-      goodsType: GoodsType.AUTO_WAREHOUSE,
+      goodsType: GoodsType.PRIORITY_VENDOR,
       checkinTime: new Date(Date.now() - 10_000),
     });
 

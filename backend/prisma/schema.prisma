@@ -33,7 +33,7 @@ enum ReceivingUnit {
 
 enum GoodsType {
   FRESH_FOOD
-  AUTO_WAREHOUSE
+  PRIORITY_VENDOR
   GENERAL_GOODS
   THI_CONG
 }
@@ -62,7 +62,7 @@ enum DeliveryStatus {
   WAITING
   CALLED
   RECEIVING
-  AUTO_WAREHOUSE_RECEIVING
+
   COMPLETED
   CANCELLED
   EXPIRED // auto-archived: past-day no-checkin or no-delivery
@@ -84,7 +84,7 @@ enum DeliveryHistoryEventType {
   RECALLED
   REASSIGNED_SLOT
   RECEIVING_STARTED
-  AUTO_WAREHOUSE_RECEIVING_STARTED
+
   COMPLETED
   CANCELLED
   EXPIRED_NO_SHOW
@@ -278,7 +278,8 @@ model DeliveryRegistration {
   assignedSlotId     String?                @map("assigned_slot_id")
   assignedSlot       Slot?                  @relation("AssignedSlot", fields: [assignedSlotId], references: [id])
   vehicleType        VehicleType            @map("vehicle_type")
-  autoWarehouse      Boolean                @default(false) @map("auto_warehouse")
+  vendorCodeVerified Boolean                @default(false) @map("vendor_code_verified")
+  priorityVendor     Boolean                @default(false) @map("priority_vendor")
   ticketNumber       Int?                   @map("ticket_number")
   note               String?
   cancelReason       String?                @map("cancel_reason")
@@ -371,7 +372,7 @@ model DeliveryHistory {
   goodsType                GoodsType                  @map("goods_type")
   unitGoodsTypeId          String?                    @map("unit_goods_type_id")
   vehicleType              VehicleType                @map("vehicle_type")
-  autoWarehouse            Boolean                    @default(false) @map("auto_warehouse")
+  priorityVendor           Boolean                    @default(false) @map("priority_vendor")
   requestedTime            DateTime?                  @map("requested_time")
   registeredAt             DateTime                   @map("registered_at")
   checkinTime              DateTime?                  @map("checkin_time")
@@ -461,7 +462,7 @@ model RegistrationHistory {
   goodsType                  GoodsType               @map("goods_type")
   originalGoodsType          GoodsType?              @map("original_goods_type")
   unitGoodsTypeId            String?                 @map("unit_goods_type_id")
-  autoWarehouse              Boolean                 @default(false) @map("auto_warehouse")
+  priorityVendor             Boolean                 @default(false) @map("priority_vendor")
   requestedTime              DateTime?               @map("requested_time")
   note                       String?
   registrationSource         RegistrationSource?     @map("registration_source")
@@ -513,7 +514,7 @@ model UnitConfig {
   deliveryRegistrations DeliveryRegistration[]
   ticketSequences       TicketSequence[]
   registrationSequences RegistrationSequence[]
-  autoWarehouseVendors  AutoWarehouseVendor[]
+  priorityVendors       PriorityVendor[]
   receivingTimeConfigs  ReceivingTimeConfig[]
   unitGoodsTypes        UnitGoodsType[]
   deliveryTimeWindows   DeliveryTimeWindow[]
@@ -626,7 +627,7 @@ model UploadedFile {
   @@map("uploaded_files")
 }
 
-model AutoWarehouseVendor {
+model PriorityVendor {
   id           String      @id @default(cuid())
   unit         String
   unitConfigId String?     @map("unit_config_id")
@@ -640,7 +641,7 @@ model AutoWarehouseVendor {
 
   @@unique([unitConfigId, vendorCode])
   @@index([unitConfigId, active])
-  @@map("auto_warehouse_vendors")
+  @@map("priority_vendors")
 }
 
 model PushSubscription {
@@ -675,19 +676,19 @@ model ReceivingTimeConfig {
 }
 
 model UnitGoodsType {
-  id           String                 @id @default(cuid())
+  id           String      @id @default(cuid())
   unit         String
-  unitConfigId String?                @map("unit_config_id")
-  unitConfig   UnitConfig?            @relation(fields: [unitConfigId], references: [id], onDelete: SetNull)
+  unitConfigId String?     @map("unit_config_id")
+  unitConfig   UnitConfig? @relation(fields: [unitConfigId], references: [id], onDelete: SetNull)
   name         String
-  emoji        String                 @default("")
-  baseType     GoodsType              @map("base_type")
-  enabled      Boolean                @default(true)
-  sortOrder    Int                    @default(0) @map("sort_order")
-  createdAt    DateTime               @default(now()) @map("created_at")
-  updatedAt    DateTime               @updatedAt @map("updated_at")
-  deliveries   DeliveryRegistration[]
-  timeWindows  DeliveryTimeWindow[]
+
+  baseType    GoodsType              @map("base_type")
+  enabled     Boolean                @default(true)
+  sortOrder   Int                    @default(0) @map("sort_order")
+  createdAt   DateTime               @default(now()) @map("created_at")
+  updatedAt   DateTime               @updatedAt @map("updated_at")
+  deliveries  DeliveryRegistration[]
+  timeWindows DeliveryTimeWindow[]
 
   @@unique([unitConfigId, baseType, name])
   @@index([unit, baseType])

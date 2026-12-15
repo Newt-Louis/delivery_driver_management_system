@@ -13,7 +13,7 @@ Role `CHECKIN` chỉ làm nhiệm vụ:
 
 `DeliveryTimeWindow` (Backoffice > UnitsTab, theo `UnitConfig` và loại hàng) chỉ dùng để chặn check-in; đăng ký, gọi xe, mượn slot và nhận hàng không phụ thuộc khung giờ. Logic nằm ở `backend/src/services/deliveryWindowPolicy.ts` và được gọi trong transaction của `checkInDelivery()`, nên áp dụng cho mọi đường check-in.
 
-- Lấy các khung **đang bật** của `UnitConfig` và loại hàng tài xế chọn khi đăng ký (`originalGoodsType`, fallback `goodsType`; lượt kho tự động dùng loại hàng gốc). Khung lỗi dữ liệu (giờ bắt đầu >= kết thúc) bị bỏ qua.
+- Lấy các khung **đang bật** của `UnitConfig` và loại hàng vừa được chốt khi check-in (gồm `PRIORITY_VENDOR` nếu mã NCC đã xác thực còn khớp). Khung lỗi dữ liệu (giờ bắt đầu >= kết thúc) bị bỏ qua.
 - Không có khung nào bật: check-in cả ngày. Vận hành tắt các khung trong Backoffice để mở check-in tự do (ví dụ dịp lễ).
 - Giờ Việt Nam hiện tại nằm trong ít nhất một khung (tính cả hai đầu): check-in bình thường. Tới sớm hay quá giờ đều bị chặn.
 - Ngoài khung: trả `422 OutsideDeliveryWindow`, message `Quá khung giờ giao hàng quy định`, kèm `deliveryWindows` (ví dụ `06:00–08:00, 14:00–16:00`) và `canOverride`.
@@ -85,7 +85,7 @@ Service:
   - Lock row delivery.
   - Nếu đã `WAITING`, trả lại kết quả idempotent, không cấp lại ticket.
   - Nếu `REGISTERED`, chuyển sang `WAITING`, set `checkinTime`, cấp `ticketNumber`.
-  - Trước khi cấp số, kiểm tra lại NCC kho tự động theo unit của lượt và cập nhật loại hàng dựa trên loại gốc. Lượt kho tự động cũ không có loại gốc và NCC không còn hợp lệ bị từ chối check-in để tránh tự đoán loại hàng; xem `auto-warehouse.md`.
+  - Trước khi cấp số, kiểm tra lại NCC Ưu tiên theo unit của lượt và cập nhật loại hàng dựa trên loại gốc. Lượt NCC Ưu tiên cũ không có loại gốc và NCC không còn hợp lệ bị từ chối check-in để tránh tự đoán loại hàng; xem `priority-vendor.md`.
   - Ghi event `CHECKED_IN` trong `delivery_history_events`.
 - `reserveTicketNumber()`
   - Cấp ticket atomic theo ngày VN + receiving unit + vehicle type.

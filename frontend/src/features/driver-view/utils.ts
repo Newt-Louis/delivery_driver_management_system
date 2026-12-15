@@ -59,7 +59,7 @@ export function computeStt(delivery: DeliveryRegistration, allDeliveries: Delive
   const called = unitDeliveries.filter((item) => item.status === 'CALLED');
   const waiting = unitDeliveries.filter((item) => item.status === 'WAITING');
 
-  if (['RECEIVING', 'AUTO_WAREHOUSE_RECEIVING'].includes(delivery.status)) return `${prefix}-✓`;
+  if ((delivery.status === 'RECEIVING')) return `${prefix}-✓`;
   if (delivery.status === 'CALLED') {
     const index = called.findIndex((item) => item.id === delivery.id);
     return index < 0 ? prefix : `${prefix}-${index + 1}`;

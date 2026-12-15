@@ -7,15 +7,12 @@ import { filterOperableUnits } from '../../../lib/permissions';
 import { useRegistrationLocation } from './useRegistrationLocation';
 import type { UnitConfig, UnitGoodsType } from '../../../lib/types';
 import {
-  checkAutoWarehouseVendor,
   createManualRegistrationCode,
-  getAutoWarehouseVendorSuggestions,
   getPublicUnitConfigs,
   getUnitConfig,
   // getUnitGoodsTypes, ⛔ Tính năng thêm loại hàng (unit_goods_types) đang tạm khóa
   getVehicleAvailability,
   registerDelivery,
-  type AutoWarehouseVendorSuggestion,
   type VehicleAvailabilityOption,
 } from '../api';
 import { LS_KEY, REGISTER_FORM_NAME } from '../constants';
@@ -89,15 +86,9 @@ export function useRegisterForm() {
   const [vehicleAvailability, setVehicleAvailability] = useState<VehicleAvailabilityOption[]>([]);
   const [vehicleAvailabilityMsg, setVehicleAvailabilityMsg] = useState('');
   const [vehicleAvailabilityLoading, setVehicleAvailabilityLoading] = useState(false);
-  const [awStatus, setAwStatus] = useState<'idle' | 'loading' | 'match' | 'nomatch'>('idle');
-  const [awVendorName, setAwVendorName] = useState('');
-  const [awVendorSuggestions, setAwVendorSuggestions] = useState<AutoWarehouseVendorSuggestion[]>([]);
-  const [awVendorSuggestionsLoading, setAwVendorSuggestionsLoading] = useState(false);
   const [manualReferenceLoading, setManualReferenceLoading] = useState(false);
   const [manualReferenceError, setManualReferenceError] = useState('');
   const [manualReferenceRequest, setManualReferenceRequest] = useState(0);
-  const awDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const awSuggestionsDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const sundayFreshFoodBlocked = Boolean(
     unitConfig?.sundayFreshFoodOnly
@@ -269,75 +260,6 @@ export function useRegisterForm() {
   }, [form.receivingUnit, form.businessLocationId, form.unitConfigId, form.goodsType, form.unitGoodsTypeId]);
 
   useEffect(() => {
-    if (awDebounceRef.current) clearTimeout(awDebounceRef.current);
-    if (!form.vendorCode?.trim() || !form.receivingUnit || !selectedUnitScope) {
-      setAwStatus('idle');
-      setAwVendorName('');
-      return;
-    }
-    if (form.vendorCode.trim().length < 2) {
-      setAwStatus('idle');
-      return;
-    }
-    const vendorCode = form.vendorCode;
-    const receivingUnit = form.receivingUnit;
-    const scope = selectedUnitScope;
-    setAwStatus('loading');
-    let cancelled = false;
-    awDebounceRef.current = setTimeout(async () => {
-      try {
-        const res = await checkAutoWarehouseVendor(vendorCode, receivingUnit, scope);
-        if (cancelled) return;
-        if (res.isAutoWarehouse) {
-          setAwStatus('match');
-          setAwVendorName(res.vendor?.vendorName ?? '');
-        } else {
-          setAwStatus('nomatch');
-          setAwVendorName('');
-        }
-      } catch {
-        if (!cancelled) setAwStatus('idle');
-      }
-    }, 600);
-    return () => {
-      cancelled = true;
-      if (awDebounceRef.current) clearTimeout(awDebounceRef.current);
-    };
-  }, [form.vendorCode, form.receivingUnit, form.businessLocationId, form.unitConfigId]);
-
-  useEffect(() => {
-    if (awSuggestionsDebounceRef.current) clearTimeout(awSuggestionsDebounceRef.current);
-    const query = form.vendorCode.trim();
-    if (query.length < 2 || !form.businessLocationId || !form.unitConfigId) {
-      setAwVendorSuggestions([]);
-      setAwVendorSuggestionsLoading(false);
-      return;
-    }
-
-    const scope = {
-      businessLocationId: form.businessLocationId,
-      unitConfigId: form.unitConfigId,
-    };
-    let cancelled = false;
-    setAwVendorSuggestionsLoading(true);
-    awSuggestionsDebounceRef.current = setTimeout(async () => {
-      try {
-        const vendors = await getAutoWarehouseVendorSuggestions(query, scope);
-        if (!cancelled) setAwVendorSuggestions(vendors);
-      } catch {
-        if (!cancelled) setAwVendorSuggestions([]);
-      } finally {
-        if (!cancelled) setAwVendorSuggestionsLoading(false);
-      }
-    }, 250);
-
-    return () => {
-      cancelled = true;
-      if (awSuggestionsDebounceRef.current) clearTimeout(awSuggestionsDebounceRef.current);
-    };
-  }, [form.vendorCode, form.businessLocationId, form.unitConfigId]);
-
-  useEffect(() => {
     contentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [step]);
 
@@ -439,7 +361,7 @@ export function useRegisterForm() {
         unitIcon: unitConfig?.icon || '',
         unitLogoUrl: unitConfig?.logoUrl ?? null,
         goodsType: res.goodsType,
-        goodsTypeName: res.goodsType !== 'AUTO_WAREHOUSE' && selectedCustomType ? `${selectedCustomType.emoji} ${selectedCustomType.name}` : '',
+        goodsTypeName: res.goodsType !== 'PRIORITY_VENDOR' && selectedCustomType ? `${selectedCustomType.name}` : '',
         vehicleType: form.vehicleType,
         requestedTime: form.deliveryDate.split('-').reverse().join('/'),
         locationName: registrationLocation.locationName,
@@ -459,8 +381,6 @@ export function useRegisterForm() {
     setStep(1);
     setSubmitError('');
     setReturnToReviewAfterEdit(false);
-    setAwStatus('idle');
-    setAwVendorName('');
     setManualReferenceLoading(false);
     setManualReferenceError('');
     setForm(f => ({
@@ -482,10 +402,6 @@ export function useRegisterForm() {
     setManualReferenceRequest((current) => current + 1);
   }, []);
 
-  const selectAutoWarehouseVendor = useCallback((vendor: AutoWarehouseVendorSuggestion) => {
-    set('vendorCode', vendor.vendorCode);
-    set('vendorName', vendor.vendorName);
-  }, [set]);
 
   return {
     registrationLocation,
@@ -508,15 +424,10 @@ export function useRegisterForm() {
     vehicleAvailabilityMsg,
     vehicleAvailabilityLoading,
     sundayFreshFoodBlocked,
-    awStatus,
-    awVendorName,
-    awVendorSuggestions,
-    awVendorSuggestionsLoading,
     contentRef,
     set,
     handleValuesChange,
     retryManualReferenceCode,
-    selectAutoWarehouseVendor,
     next,
     back,
     editStepFromReview,

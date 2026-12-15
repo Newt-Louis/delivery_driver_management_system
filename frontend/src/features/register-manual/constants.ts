@@ -13,7 +13,7 @@ export const VEHICLE_INFO: Record<VehicleType, {
 export const GOODS_LABEL: Record<GoodsType | string, string> = {
   FRESH_FOOD:     'Hàng bảo quản nhiệt độ',
   GENERAL_GOODS:  'Hàng thường',
-  AUTO_WAREHOUSE: 'Kho tự động',
+  PRIORITY_VENDOR: 'NCC Ưu tiên',
   THI_CONG:       'Thi công',
 };
 

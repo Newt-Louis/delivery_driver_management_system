@@ -10,7 +10,7 @@ function currentStep(status: string) {
   if (status === 'REGISTERED') return 0;
   if (status === 'WAITING') return 1;
   if (status === 'CALLED') return 2;
-  if (status === 'RECEIVING' || status === 'AUTO_WAREHOUSE_RECEIVING') return 3;
+  if (status === 'RECEIVING') return 3;
   return 4;
 }
 
@@ -22,7 +22,7 @@ export default function JourneyTimeline({ delivery }: { delivery: TrackDelivery 
     { title: 'Đăng ký giao hàng', time: delivery.createdAt, icon: <SolutionOutlined /> },
     { title: 'Check-in tại cổng', time: delivery.checkinTime, icon: <LoginOutlined /> },
     { title: delivery.assignedSlot ? `Được gọi vào ${delivery.assignedSlot.name}` : 'Được gọi vào dock', time: delivery.calledTime, detail: delivery.assignedSlot?.zone?.name ?? null, icon: <NotificationOutlined /> },
-    { title: delivery.status === 'AUTO_WAREHOUSE_RECEIVING' ? 'Đang nhận tại kho tự động' : 'Bắt đầu nhận hàng', time: delivery.receivingStartTime, icon: <ShoppingOutlined /> },
+    { title: 'Bắt đầu nhận hàng', time: delivery.receivingStartTime, icon: <ShoppingOutlined /> },
     cancelled ? { title: 'Chuyến đã hủy', time: null, detail: 'Lượt giao hàng này không tiếp tục xử lý.', icon: <CloseCircleOutlined /> } : { title: 'Hoàn thành giao hàng', time: delivery.completedTime, icon: <CheckCircleFilled /> },
   ];
   const style = { '--track-step-finish-color': token.colorSuccess, '--track-step-finish-icon-color': token.colorTextLightSolid } as CSSProperties;

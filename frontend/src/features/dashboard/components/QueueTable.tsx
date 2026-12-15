@@ -71,7 +71,7 @@ export default function QueueTable({ title, goodsOptions, receivingOnly = false,
           : <Button color="cyan" variant="solid" disabled={!!d.isLentSlotRow || !d.isBorrowTurn} onClick={() => onCall(d)} size="small">Mượn slot</Button>
       )}
       {d.status === 'CALLED' && <><Button type="primary" disabled={busy} loading={actionLoading === d.id + 'start-receiving'} onClick={() => onAction(d.id, 'start-receiving')} size="small">Bắt đầu nhận</Button><Button color="orange" variant="solid" disabled={busy} loading={actionLoading === d.id + 'recall'} onClick={() => onRecall(d)} size="small">Gọi lại</Button></>}
-      {['RECEIVING', 'AUTO_WAREHOUSE_RECEIVING'].includes(d.status) && <Button color="green" variant="solid" disabled={busy} loading={actionLoading === d.id + 'complete'} onClick={() => onAction(d.id, 'complete')} size="small">Hoàn tất</Button>}
+      {(d.status === 'RECEIVING') && <Button color="green" variant="solid" disabled={busy} loading={actionLoading === d.id + 'complete'} onClick={() => onAction(d.id, 'complete')} size="small">Hoàn tất</Button>}
       {(receivingOnly ? d.status === 'CALLED' : !['COMPLETED', 'CANCELLED'].includes(d.status)) && <Button danger disabled={busy} onClick={() => onAction(d.id, 'cancel')} size="small">Hủy</Button>}
     </Space>;
   }

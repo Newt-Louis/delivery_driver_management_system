@@ -1,5 +1,7 @@
 # Kiểm kê loại hàng giao và phương án chuyển sang master data toàn hệ thống
 
+> Bản kiểm kê lịch sử. Phương án master data động đã dừng. Nghiệp vụ hiện hành được mô tả trong [NCC Ưu tiên](priority-vendor.md).
+
 Ngày rà soát 14/12/2026, trên working tree có HEAD `8d9334e`. Phần danh mục dưới đây là đề xuất để duyệt. Thay đổi đã thực hiện trong lượt này chỉ thuộc dashboard ngày hiện tại.
 
 ## Kết quả kiểm kê

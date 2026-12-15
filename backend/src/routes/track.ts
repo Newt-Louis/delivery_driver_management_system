@@ -114,7 +114,7 @@ router.post('/active-session', asyncHandler(async (req: Request, res: Response) 
   const priority = (d: typeof deliveries[0]) => {
     if (d.status === 'CALLED') return 4;
     if (d.status === 'WAITING') return 3;
-    if (d.status === 'RECEIVING' || d.status === 'AUTO_WAREHOUSE_RECEIVING') return 2;
+    if (d.status === 'RECEIVING') return 2;
     if (d.status === 'REGISTERED') return 1;
     return 0;
   };

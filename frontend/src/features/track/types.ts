@@ -38,7 +38,7 @@ export interface TrackDelivery {
   completedTime: string | null;
   status: string;
   assignedSlot: TrackSlot | null;
-  autoWarehouse: boolean;
+  priorityVendor: boolean;
   ticketNumber: number | null;
   note: string | null;
   createdAt: string;

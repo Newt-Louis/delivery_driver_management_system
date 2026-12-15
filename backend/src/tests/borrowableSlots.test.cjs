@@ -29,6 +29,7 @@ test('a partly occupied slot in another unit is available until its last place i
   );
   const prisma = {
     $transaction: (run) => run(prisma),
+    unitGoodsType: { findMany: async () => [] },
     $queryRaw: async () => [{ id: sharedSlot.id }],
     unitConfig: {
       findUnique: async () => owner,
@@ -105,18 +106,18 @@ test('a partly occupied slot in another unit is available until its last place i
 
 test('borrow heads follow each home slot priority, FIFO and available auto capacity', () => {
   const { borrowTurnIds } = require('../services/borrowPriority.ts');
-  const goods = ['FRESH_FOOD', 'GENERAL_GOODS', 'AUTO_WAREHOUSE', 'THI_CONG'];
+  const goods = ['FRESH_FOOD', 'GENERAL_GOODS', 'PRIORITY_VENDOR', 'THI_CONG'];
   const queue = goods.flatMap(goodsType => [1, 2].map(n => ({ id: goodsType + n, goodsType, vehicleType: 'TRUCK' })));
-  const slot = (id, priority) => ({ id, acceptedGoods: [], goodsPriority: priority, vehicleType: 'TRUCK', autoAssign: true });
+  const slot = (id, priority) => ({ id, acceptedGoods: goods, goodsPriority: priority, vehicleType: 'TRUCK', autoAssign: true });
   const same = [slot('A', goods), slot('B', goods)];
   const heads = (rows, slots, free = []) => [...borrowTurnIds(rows, slots, new Set(free))].sort();
   assert.deepEqual(heads(queue, same), ['FRESH_FOOD1']);
   assert.deepEqual(heads(queue.slice(1), same), ['FRESH_FOOD2']);
   assert.deepEqual(heads(queue.slice(2), same), ['GENERAL_GOODS1']);
-  assert.deepEqual(heads(queue.slice(4), same), ['AUTO_WAREHOUSE1']);
+  assert.deepEqual(heads(queue.slice(4), same), ['PRIORITY_VENDOR1']);
   assert.deepEqual(heads(queue, goods.map(g => slot(g, [g]))), goods.map(g => g + '1').sort());
   assert.deepEqual(heads(queue, same, ['A']), []);
   assert.deepEqual(heads(queue, [{ ...same[0], autoAssign: false }], ['A']), ['FRESH_FOOD1']);
   assert.deepEqual(heads(queue, [{ ...same[0], acceptedGoods: goods.slice(0, 2) }]),
-    ['AUTO_WAREHOUSE1', 'FRESH_FOOD1', 'THI_CONG1']);
+    ['FRESH_FOOD1', 'PRIORITY_VENDOR1', 'THI_CONG1']);
 });

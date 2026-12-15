@@ -1,4 +1,4 @@
-import type { AutoWarehouseVendor, DeliveryTimeWindow, ReceivingTimeConfig, Slot, UnitConfig, UnitGoodsType, User, Zone } from '../../lib/types';
+import type { PriorityVendor, DeliveryTimeWindow, ReceivingTimeConfig, Slot, UnitConfig, UnitGoodsType, User, Zone } from '../../lib/types';
 
 export interface BusinessLocation {
   id: string;
@@ -56,7 +56,7 @@ export interface SuperadminData {
   users: User[];
   goodsTypes: UnitGoodsType[];
   timeWindows: DeliveryTimeWindow[];
-  autoWarehouseVendors: AutoWarehouseVendor[];
+  priorityVendors: PriorityVendor[];
   appConfigs: AppConfigItem[];
   receivingTimeConfigs: ReceivingTimeConfig[];
 }

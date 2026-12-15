@@ -142,7 +142,7 @@ async function queueWhereForScope(scope?: SocketScope): Promise<Prisma.DeliveryR
       DeliveryStatus.WAITING,
       DeliveryStatus.CALLED,
       DeliveryStatus.RECEIVING,
-      DeliveryStatus.AUTO_WAREHOUSE_RECEIVING,
+
     ],
   };
 
@@ -232,7 +232,7 @@ export async function listDeliveries(args: {
     include: {
       assignedSlot: true,
       unitConfig: { select: DELIVERY_UNIT_CONFIG_SELECT },
-      unitGoodsType: { select: { id: true, name: true, emoji: true, baseType: true } },
+      unitGoodsType: { select: { id: true, name: true, baseType: true } },
     },
     orderBy: [{ checkinTime: 'asc' }, { createdAt: 'desc' }],
   });
@@ -240,12 +240,12 @@ export async function listDeliveries(args: {
   return attachCallCounts(deliveries);
 }
 
-export function findAutoWarehouseVendor(vendorCode: string, unit: ReceivingUnitCode, unitConfigId?: string | null) {
-  return prisma.autoWarehouseVendor.findFirst({
+export function findPriorityVendor(vendorCode: string, unit: ReceivingUnitCode, unitConfigId: string) {
+  return prisma.priorityVendor.findFirst({
     where: {
       vendorCode,
       unit,
-      ...(unitConfigId ? { unitConfigId } : {}),
+      unitConfigId,
       active: true,
     },
   });

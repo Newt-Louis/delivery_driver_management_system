@@ -2,7 +2,7 @@ import type { GoodsType } from '../lib/types';
 
 const CONFIG: Record<GoodsType, { label: string; bg: string; text: string }> = {
   FRESH_FOOD:     { label: 'Tươi sống',    bg: 'bg-thiso-100',  text: 'text-thiso-700'   },
-  AUTO_WAREHOUSE: { label: 'Kho tự động',  bg: 'bg-thiso-100',  text: 'text-thiso-700'   },
+  PRIORITY_VENDOR: { label: 'NCC Ưu tiên',  bg: 'bg-thiso-100',  text: 'text-thiso-700'   },
   GENERAL_GOODS:  { label: 'Hàng thường',  bg: 'bg-thiso-100',  text: 'text-thiso-600'  },
   THI_CONG:       { label: 'Thi công',     bg: 'bg-thiso-100',  text: 'text-thiso-600'   },
 };

@@ -11,7 +11,7 @@ function statusPresentation(status: string) {
   if (status === 'CANCELLED') return { result: 'error' as const, icon: <CloseCircleOutlined /> };
   if (status === 'WAITING') return { result: 'warning' as const, icon: <ClockCircleOutlined /> };
   if (status === 'CALLED') return { result: 'info' as const, icon: <NotificationOutlined /> };
-  if (status === 'RECEIVING' || status === 'AUTO_WAREHOUSE_RECEIVING') return { result: 'info' as const, icon: <ShoppingOutlined /> };
+  if (status === 'RECEIVING') return { result: 'info' as const, icon: <ShoppingOutlined /> };
   return { result: 'info' as const, icon: <ClockCircleOutlined /> };
 }
 

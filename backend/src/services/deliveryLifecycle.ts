@@ -7,7 +7,6 @@ import type { HistoryActor } from '../modules/history/types';
 const COMPLETABLE_STATUSES: DeliveryStatus[] = [
   DeliveryStatus.CALLED,
   DeliveryStatus.RECEIVING,
-  DeliveryStatus.AUTO_WAREHOUSE_RECEIVING,
 ];
 
 const NON_CANCELLABLE_STATUSES: DeliveryStatus[] = [

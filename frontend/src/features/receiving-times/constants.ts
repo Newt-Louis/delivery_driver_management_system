@@ -6,7 +6,7 @@ export const VT_LABEL: Record<string, string> = {
 export const GOODS_LABEL: Record<string, string> = {
   FRESH_FOOD: 'Tươi sống',
   GENERAL_GOODS: 'Hàng thường',
-  AUTO_WAREHOUSE: 'Kho tự động',
+  PRIORITY_VENDOR: 'NCC Ưu tiên',
   THI_CONG: 'Thi công',
 };
 

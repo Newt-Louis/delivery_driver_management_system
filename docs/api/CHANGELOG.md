@@ -10,6 +10,12 @@ Quy ước:
 
 ---
 
+## 2026-12-15 — NCC Ưu tiên
+
+- **BREAKING** — Loại hàng `AUTO_WAREHOUSE` đổi thành `PRIORITY_VENDOR`. Trạng thái nhận hàng chung là `RECEIVING`, event là `RECEIVING_STARTED`. Payload dùng `priorityVendor`. REST, Socket.IO và bộ lọc báo cáo dùng cùng giá trị.
+- API quản trị và tra cứu chuyển sang `/api/priority-vendors` và `/api/superadmin/priority-vendors`. Public check yêu cầu cả khu vực và đơn vị, trả `isPriorityVendor`. API loại hàng đơn vị bỏ `emoji`.
+- SAP xác thực mã NCC trong token. Check-in xét lại danh sách của đơn vị và áp dụng khung giờ theo loại đã chốt. Thi Công tiếp tục dùng loại hàng tài xế chọn.
+
 ## 2026-12-14 — Bộ lọc loại hàng trên Dashboard
 
 - `GET /api/dashboard/dispatch` trả danh mục `goodsTypes` theo từng đơn vị và `unitGoodsTypeId` trên dòng điều phối/đã đặt có quyền xem đầy đủ. `upcoming` chỉ gồm các lượt của ngày hiện tại theo múi giờ Việt Nam. `insights.stats.registered` tiếp tục đếm riêng số xe đã đặt cho hôm nay.

@@ -30,7 +30,7 @@ import {
   type TableColumnsType,
 } from 'antd';
 import api from '../../../lib/api';
-import type { AutoWarehouseVendor, UnitConfig } from '../../../lib/types';
+import type { PriorityVendor, UnitConfig } from '../../../lib/types';
 import ResponsiveDataToolbar, { searchButton } from '../components/ResponsiveDataToolbar';
 import { useAuth } from '../../../context/AuthContext';
 
@@ -53,14 +53,14 @@ function errorMessage(error: unknown, fallback = 'Có lỗi xảy ra.') {
   return response.response?.data?.message ?? response.response?.data?.error ?? fallback;
 }
 
-function AWVendorModal({
+function PriorityVendorModal({
   vendor,
   defaultUnitConfigId,
   units,
   onClose,
   onSaved,
 }: {
-  vendor: AutoWarehouseVendor | null;
+  vendor: PriorityVendor | null;
   defaultUnitConfigId: string;
   units: UnitConfig[];
   onClose: () => void;
@@ -91,7 +91,7 @@ function AWVendorModal({
     setError('');
     try {
       if (isEdit) {
-        await api.patch(`/api/aw-vendors/${vendor!.id}`, {
+        await api.patch(`/api/priority-vendors/${vendor!.id}`, {
           unitConfigId: form.unitConfigId,
           vendorCode: form.vendorCode.trim().toUpperCase(),
           vendorName: form.vendorName.trim(),
@@ -99,7 +99,7 @@ function AWVendorModal({
           note: form.note.trim() || null,
         });
       } else {
-        await api.post('/api/aw-vendors', {
+        await api.post('/api/priority-vendors', {
           unitConfigId: form.unitConfigId,
           vendorCode: form.vendorCode.trim().toUpperCase(),
           vendorName: form.vendorName.trim(),
@@ -118,7 +118,7 @@ function AWVendorModal({
       open
       centered
       destroyOnHidden
-      title={isEdit ? 'Sửa nhà cung cấp' : 'Thêm NCC kho tự động'}
+      title={isEdit ? 'Sửa nhà cung cấp' : 'Thêm NCC Ưu tiên'}
       width="min(640px, calc(100vw - 32px))"
       styles={{ body: { maxHeight: 'calc(100dvh - 200px)', overflowY: 'auto' } }}
       onCancel={onClose}
@@ -142,7 +142,7 @@ function AWVendorModal({
             placeholder="Ví dụ: SUP001, NCCABC"
             onChange={(event) => setField('vendorCode', event.target.value.toUpperCase())}
           />
-          {!isEdit && <Typography.Text type="secondary" className="text-xs">Tài xế nhập mã này trong form đăng ký để xác nhận vào kho tự động.</Typography.Text>}
+          {!isEdit && <Typography.Text type="secondary" className="text-xs">Hệ thống đối chiếu mã này với mã NCC đã xác thực khi đăng ký giao hàng.</Typography.Text>}
         </Form.Item>
         <Form.Item label="Tên nhà cung cấp" required>
           <Input value={form.vendorName} placeholder="Công ty TNHH ABC" onChange={(event) => setField('vendorName', event.target.value)} />
@@ -159,7 +159,7 @@ function AWVendorModal({
   );
 }
 
-export default function AWVendorTab() {
+export default function PriorityVendorTab() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const businessLocationId = user?.businessLocationId;
@@ -169,7 +169,7 @@ export default function AWVendorTab() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [nameSearch, setNameSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
-  const [editItem, setEditItem] = useState<AutoWarehouseVendor | null>(null);
+  const [editItem, setEditItem] = useState<PriorityVendor | null>(null);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -187,14 +187,14 @@ export default function AWVendorTab() {
     enabled: Boolean(businessLocationId),
   });
   const unitConfigs = allUnitConfigs.filter((unit) => unit.isActive && unit.businessLocationId === businessLocationId);
-  const { data: vendors = [], isLoading, isError, refetch } = useQuery<AutoWarehouseVendor[]>({
-    queryKey: ['aw-vendors', user?.id, businessLocationId, unitFilter],
-    queryFn: async () => (await api.get('/api/aw-vendors', { params: unitFilter ? { unitConfigId: unitFilter } : undefined })).data,
+  const { data: vendors = [], isLoading, isError, refetch } = useQuery<PriorityVendor[]>({
+    queryKey: ['priority-vendors', user?.id, businessLocationId, unitFilter],
+    queryFn: async () => (await api.get('/api/priority-vendors', { params: unitFilter ? { unitConfigId: unitFilter } : undefined })).data,
     enabled: Boolean(businessLocationId),
   });
 
   function refresh() {
-    queryClient.invalidateQueries({ queryKey: ['aw-vendors'] });
+    queryClient.invalidateQueries({ queryKey: ['priority-vendors'] });
   }
 
   function closeModal() {
@@ -202,18 +202,18 @@ export default function AWVendorTab() {
     setEditItem(null);
   }
 
-  async function toggleActive(vendor: AutoWarehouseVendor) {
+  async function toggleActive(vendor: PriorityVendor) {
     try {
-      await api.patch(`/api/aw-vendors/${vendor.id}`, { active: !vendor.active });
+      await api.patch(`/api/priority-vendors/${vendor.id}`, { active: !vendor.active });
       refresh();
     } catch (toggleError) {
       setNotice({ type: 'error', message: errorMessage(toggleError, 'Không thể cập nhật trạng thái NCC.') });
     }
   }
 
-  async function confirmDelete(vendor: AutoWarehouseVendor) {
+  async function confirmDelete(vendor: PriorityVendor) {
     try {
-      await api.delete(`/api/aw-vendors/${vendor.id}`);
+      await api.delete(`/api/priority-vendors/${vendor.id}`);
       setNotice({ type: 'success', message: 'Đã xóa nhà cung cấp.' });
       refresh();
     } catch (deleteError) {
@@ -237,7 +237,7 @@ export default function AWVendorTab() {
     setPageSize(nextPageSize);
   }
 
-  const columns: TableColumnsType<AutoWarehouseVendor> = [
+  const columns: TableColumnsType<PriorityVendor> = [
     {
       title: 'Mã NCC',
       dataIndex: 'vendorCode',
@@ -307,7 +307,7 @@ export default function AWVendorTab() {
     },
   ];
 
-  function vendorActions(vendor: AutoWarehouseVendor) {
+  function vendorActions(vendor: PriorityVendor) {
     return (
       <Space size="small" onClick={(event) => event.stopPropagation()}>
         <Switch
@@ -337,7 +337,7 @@ export default function AWVendorTab() {
   return (
     <Space orientation="vertical" size="large" className="w-full">
       {modalOpen && (
-        <AWVendorModal
+        <PriorityVendorModal
           vendor={editItem}
           defaultUnitConfigId={unitFilter || unitConfigs[0]?.id || ''}
           units={unitConfigs}
@@ -396,12 +396,12 @@ export default function AWVendorTab() {
       />
 
       {isError ? (
-        <Result status="error" title="Không thể tải danh sách NCC kho tự động" extra={<Button type="primary" icon={<ReloadOutlined />} onClick={() => refetch()}>Thử lại</Button>} />
+        <Result status="error" title="Không thể tải danh sách NCC Ưu tiên" extra={<Button type="primary" icon={<ReloadOutlined />} onClick={() => refetch()}>Thử lại</Button>} />
       ) : isLoading ? (
         <Card size="small" loading />
       ) : screens.lg ? (
         <Card size="small" styles={{ body: { padding: 0 } }}>
-          <Table<AutoWarehouseVendor>
+          <Table<PriorityVendor>
             rowKey="id"
             loading={isLoading}
             columns={columns}

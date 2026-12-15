@@ -3,7 +3,7 @@ import { prisma } from '../lib/prisma';
 import { reserveTicketNumber } from './ticketSequence';
 import { recordDeliveryEvent } from '../modules/history/historyService';
 import type { HistoryActor } from '../modules/history/types';
-import { resolveCheckInGoodsType } from './autoWarehousePolicy';
+import { resolveCheckInGoodsType, resolveUnitGoodsTypeId } from './priorityVendorPolicy';
 import { domainError } from '../modules/shared/domainError';
 import { formatDeliveryWindows, isWithinDeliveryWindows, listEnabledDeliveryWindows } from './deliveryWindowPolicy';
 
@@ -47,13 +47,25 @@ export async function checkInDelivery<TArgs extends DeliveryFindArgs>(args: {
     }
 
     const checkinTime = args.now ?? new Date();
-    // Khung giờ theo loại hàng tài xế đã chọn khi đăng ký; lượt kho tự động
-    // không có khung riêng nên dùng loại hàng gốc.
+    const vendorCode = currentRecord.vendorCode?.trim().toUpperCase();
+    const vendor = (currentRecord.vendorCodeVerified || currentRecord.priorityVendor) && vendorCode && currentRecord.unitConfigId
+      ? await tx.priorityVendor.findFirst({ where: {
+        vendorCode, unit: currentRecord.receivingUnit, unitConfigId: currentRecord.unitConfigId, active: true,
+      }, select: { id: true } })
+      : null;
+    const classification = resolveCheckInGoodsType({
+      goodsType: currentRecord.goodsType,
+      originalGoodsType: currentRecord.originalGoodsType,
+      vendorMatches: Boolean(vendor),
+    });
+    const unitGoodsTypeId = currentRecord.unitConfigId
+      ? await resolveUnitGoodsTypeId(tx, currentRecord.unitConfigId, classification.goodsType, currentRecord.unitGoodsTypeId)
+      : null;
     const windows = currentRecord.unitConfigId
       ? await listEnabledDeliveryWindows(tx, {
         unitConfigId: currentRecord.unitConfigId,
-        goodsType: currentRecord.originalGoodsType ?? currentRecord.goodsType,
-        unitGoodsTypeId: currentRecord.unitGoodsTypeId,
+        goodsType: classification.goodsType,
+        unitGoodsTypeId,
       })
       : [];
     let deliveryWindowOverride: { windows: string } | undefined;
@@ -68,21 +80,10 @@ export async function checkInDelivery<TArgs extends DeliveryFindArgs>(args: {
       deliveryWindowOverride = { windows: formatDeliveryWindows(windows) };
     }
 
-    const vendorCode = currentRecord.vendorCode?.trim().toUpperCase();
-    const vendor = vendorCode && currentRecord.unitConfigId
-      ? await tx.autoWarehouseVendor.findFirst({ where: {
-        vendorCode, unit: currentRecord.receivingUnit, unitConfigId: currentRecord.unitConfigId, active: true,
-      }, select: { id: true } })
-      : null;
-    const classification = resolveCheckInGoodsType({
-      goodsType: currentRecord.goodsType,
-      originalGoodsType: currentRecord.originalGoodsType,
-      vendorMatches: Boolean(vendor),
-    });
     const ticketNumber = await reserveTicketNumber(tx, currentRecord.receivingUnit, currentRecord.vehicleType, checkinTime);
     const updated = await tx.deliveryRegistration.update({
       where: { id: currentRecord.id },
-      data: { status: DeliveryStatus.WAITING, checkinTime, ticketNumber, ...classification },
+      data: { status: DeliveryStatus.WAITING, checkinTime, ticketNumber, unitGoodsTypeId, ...classification },
       ...args.resultArgs,
     } as Prisma.DeliveryRegistrationUpdateArgs) as Prisma.DeliveryRegistrationGetPayload<TArgs>;
 
@@ -94,7 +95,7 @@ export async function checkInDelivery<TArgs extends DeliveryFindArgs>(args: {
       occurredAt: checkinTime,
       message: 'Check-in tại cổng',
       metadata: {
-        ticketNumber, goodsType: classification.goodsType, autoWarehouse: classification.autoWarehouse,
+        ticketNumber, goodsType: classification.goodsType, priorityVendor: classification.priorityVendor,
         ...(deliveryWindowOverride ? { deliveryWindowOverride: true, deliveryWindows: deliveryWindowOverride.windows } : {}),
       },
     }, tx);

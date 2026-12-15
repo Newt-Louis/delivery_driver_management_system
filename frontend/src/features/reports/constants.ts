@@ -1,7 +1,7 @@
 import type { ReportTab } from './types';
 
 export const GOODS_LABEL: Record<string, string> = {
-  FRESH_FOOD: 'Hàng bảo quản nhiệt độ', AUTO_WAREHOUSE: 'Kho tự động',
+  FRESH_FOOD: 'Hàng bảo quản nhiệt độ', PRIORITY_VENDOR: 'NCC Ưu tiên',
   GENERAL_GOODS: 'Hàng thông thường', THI_CONG: 'Thi công',
 };
 
@@ -11,7 +11,7 @@ export const VEHICLE_LABEL: Record<string, string> = {
 
 export const STATUS_LABEL: Record<string, string> = {
   REGISTERED: 'Đã đăng ký', WAITING: 'Đang chờ', CALLED: 'Đã gọi',
-  RECEIVING: 'Đang nhận', AUTO_WAREHOUSE_RECEIVING: 'Kho tự động',
+  RECEIVING: 'Đang nhận',
   COMPLETED: 'Hoàn tất', CANCELLED: 'Đã hủy', EXPIRED: 'Hết hạn', INCOMPLETED: 'Chưa hoàn tất',
 };
 

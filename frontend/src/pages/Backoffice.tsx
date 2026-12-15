@@ -11,7 +11,7 @@ import ZonesTab from '../features/backoffice/tabs/ZonesTab';
 import UnitsTab from '../features/backoffice/tabs/UnitsTab';
 import BrandTab from '../features/backoffice/tabs/BrandTab';
 import StaffUsersTab from '../features/backoffice/tabs/StaffUsersTab';
-import AWVendorTab from '../features/backoffice/tabs/AWVendorTab';
+import PriorityVendorTab from '../features/backoffice/tabs/PriorityVendorTab';
 import DevicesTab from '../features/backoffice/tabs/DevicesTab';
 import SeedingMenuButton from '../features/seeding/components/SeedingMenuButton';
 
@@ -21,7 +21,7 @@ const SECTION_ICONS: Record<BackofficeTab, React.ReactNode> = {
   units: <SettingOutlined />,
   brand: <PictureOutlined />,
   staff: <TeamOutlined />,
-  awvendors: <InboxOutlined />,
+  priorityvendors: <InboxOutlined />,
   devices: <MobileOutlined />,
 };
 
@@ -48,7 +48,7 @@ export default function Backoffice() {
       case 'units': return <UnitsTab />;
       case 'brand': return <BrandTab />;
       case 'staff': return <StaffUsersTab />;
-      case 'awvendors': return <AWVendorTab />;
+      case 'priorityvendors': return <PriorityVendorTab />;
       case 'devices': return <DevicesTab />;
       default: return null;
     }

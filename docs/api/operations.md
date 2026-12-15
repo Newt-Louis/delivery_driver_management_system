@@ -60,7 +60,7 @@ Object theo mã đơn vị trong phạm vi người dùng:
   "EMART": {
     "unitConfig": { "id": "…", "unit": "EMART", "displayName": "Emart", "shortName": "Emart", "icon": "", "logoUrl": null, "primaryColor": "#…", "businessLocationId": "…" },
     "goodsTypes": [ { "id": "…", "name": "…" } ],
-    "active": [ /* chuyến WAITING/CALLED/RECEIVING/AUTO_WAREHOUSE_RECEIVING của đơn vị */ ],
+    "active": [ /* chuyến WAITING/CALLED/RECEIVING/RECEIVING của đơn vị */ ],
     "lentSlotRows": [ /* xe đơn vị khác đang ở slot của đơn vị này */ ],
     "upcoming": [ /* REGISTERED của ngày hôm nay (giờ Việt Nam) */ ],
     "insights": { "alerts": [], "recommendations": [], "stats": { "waiting": 0, "called": 0, "receiving": 0, "slotsTotal": 0, "slotsAvailable": 0, "…": 0 }, "nextHour": { "count": 0, "firstSlot": null } }
@@ -85,7 +85,7 @@ Chạy thủ công việc đóng cuối ngày cho phạm vi người dùng.
 
 ## Vòng Đời Chuyến (`SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING`)
 
-Vai trò `RECEIVING` chỉ truy cập Dashboard trong nội bộ. Lượt `WAITING` chỉ xem. Với `CALLED`, nhân viên có thể gọi lại đúng slot hiện tại, hủy có lý do hoặc bắt đầu nhận. Chỉ `RECEIVING` và `AUTO_WAREHOUSE_RECEIVING` mới được hoàn tất. API mượn slot, tự điều phối, quản lý slot, báo cáo và phân tích thời gian nhận hàng dành cho các vai trò quản trị tương ứng.
+Vai trò `RECEIVING` chỉ truy cập Dashboard trong nội bộ. Lượt `WAITING` chỉ xem. Với `CALLED`, nhân viên có thể gọi lại đúng slot hiện tại, hủy có lý do hoặc bắt đầu nhận. Chỉ `RECEIVING` mới được hoàn tất. API mượn slot, tự điều phối, quản lý slot, báo cáo và phân tích thời gian nhận hàng dành cho các vai trò quản trị tương ứng.
 
 Người dùng phải có quyền trên **đơn vị của chuyến**. Chuyến khác khu vực hoặc ngoài đơn vị được cấp trả `403`.
 
@@ -94,7 +94,7 @@ Người dùng phải có quyền trên **đơn vị của chuyến**. Chuyến 
 QR do web tạo chứa URL `/track/<registrationCode>`. API công khai `GET /api/track/:code` trả về `id` và `status` của lượt giao. Ứng dụng nhân viên dùng `id` này và Bearer token của người đang đăng nhập khi gửi thao tác.
 
 - Khi nhân viên chọn bắt đầu nhận và xe đang `CALLED`, gửi `PATCH /api/deliveries/:id/start-receiving`.
-- Khi nhân viên xác nhận hoàn tất và xe đang `RECEIVING` hoặc `AUTO_WAREHOUSE_RECEIVING`, gửi `PATCH /api/deliveries/:id/complete`.
+- Khi nhân viên xác nhận hoàn tất và xe đang `RECEIVING`, gửi `PATCH /api/deliveries/:id/complete`.
 
 Hai PATCH không yêu cầu request body. Backend tự xác định khu vực và đơn vị từ lượt giao và kiểm tra quyền của tài khoản. Tra cứu mã là thao tác đọc; chính yêu cầu PATCH quyết định việc chuyển trạng thái. Một lần gửi lại cùng yêu cầu bắt đầu nhận không chuyển thành yêu cầu hoàn tất.
 
@@ -115,7 +115,7 @@ Chỉ cho chuyến `WAITING` (khác: `409 InvalidStatus`). Khi còn slot có th�
 }
 ```
 
-Cả `sameUnit` và `otherUnits` đều yêu cầu còn chỗ (`activeCount < maxCapacity`). `activeCount` tính các xe `CALLED`, `RECEIVING` và `AUTO_WAREHOUSE_RECEIVING`.
+Cả `sameUnit` và `otherUnits` đều yêu cầu còn chỗ (`activeCount < maxCapacity`). `activeCount` tính các xe `CALLED`, `RECEIVING`.
 
 ### `PATCH /api/deliveries/:id/call`
 
@@ -127,11 +127,11 @@ Body `{ "slotId": "…", "waitingOnly": true }` khi xác nhận mượn từ das
 
 ### `PATCH /api/deliveries/:id/start-receiving`
 
-`CALLED` → `RECEIVING` (hoặc `AUTO_WAREHOUSE_RECEIVING` với hàng kho tự động).
+`CALLED` → `RECEIVING`.
 
 ### `PATCH /api/deliveries/:id/complete`
 
-`RECEIVING`/`AUTO_WAREHOUSE_RECEIVING` → `COMPLETED`, giải phóng slot, tự gọi xe chờ tiếp theo vào slot vừa trống (theo đơn vị sở hữu slot).
+`RECEIVING` → `COMPLETED`, giải phóng slot, tự gọi xe chờ tiếp theo vào slot vừa trống (theo đơn vị sở hữu slot).
 
 ### `PATCH /api/deliveries/:id/cancel`
 

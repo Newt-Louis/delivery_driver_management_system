@@ -39,7 +39,7 @@ export const SLOT_LIST_SELECT = {
     },
   },
   deliveries: {
-    where: { status: { in: ['WAITING', 'CALLED', 'RECEIVING', 'AUTO_WAREHOUSE_RECEIVING'] } },
+    where: { status: { in: ['WAITING', 'CALLED', 'RECEIVING'] } },
     orderBy: { updatedAt: 'desc' },
     select: {
       id: true,

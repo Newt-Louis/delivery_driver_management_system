@@ -9,11 +9,11 @@ import BusinessLocationSelectorModal from '../components/BusinessLocationSelecto
 import { useRegistrationLocation } from '../features/register-manual/hooks/useRegistrationLocation';
 import {
   getUnitConfig,
-  checkAutoWarehouseVendor,
-  getAutoWarehouseVendorSuggestions,
+  checkPriorityVendor,
+  getPriorityVendorSuggestions,
   quickVerifyOrderCode,
   registerDelivery,
-  type AutoWarehouseVendorSuggestion,
+  type PriorityVendorSuggestion,
   type QuickVerifyResponse,
 } from '../features/register-manual/api';
 import SuccessScreen from '../features/register-manual/components/SuccessScreen';
@@ -47,7 +47,7 @@ type GoodsOption = {
 
 const GOODS_LABEL: Record<GoodsType, string> = {
   FRESH_FOOD: 'Hàng bảo quản nhiệt độ',
-  AUTO_WAREHOUSE: 'Kho tự động',
+  PRIORITY_VENDOR: 'NCC Ưu tiên',
   GENERAL_GOODS: 'Hàng hóa thông thường',
   THI_CONG: 'Thi công',
 };
@@ -161,7 +161,7 @@ export default function Register() {
   const [locationRequired, setLocationRequired] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [manualFallback, setManualFallback] = useState(false);
-  const [vendorSuggestions, setVendorSuggestions] = useState<AutoWarehouseVendorSuggestion[]>([]);
+  const [vendorSuggestions, setVendorSuggestions] = useState<PriorityVendorSuggestion[]>([]);
   const [vendorSuggestionsLoading, setVendorSuggestionsLoading] = useState(false);
   const [vendorCheck, setVendorCheck] = useState<{ key: string; status: 'checking' | 'match' | 'nomatch' | 'error' } | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -177,32 +177,32 @@ export default function Register() {
   // Vendor data returned by the verified code is authoritative; only empty fields stay editable.
   const vendorCodeLocked = Boolean(verified?.vendorCode);
   const vendorNameLocked = Boolean(verified?.vendorName);
-  const vendorCheckKey = JSON.stringify([form.vendorCode.trim().toUpperCase(), verified?.receivingUnit, verified?.businessLocationId, verified?.unitConfigId]);
+  const vendorCheckKey = JSON.stringify([verified?.vendorCode, verified?.receivingUnit, verified?.businessLocationId, verified?.unitConfigId]);
   useEffect(() => {
-    const code = form.vendorCode.trim();
+    const code = verified?.vendorCode?.trim();
     const unit = verified?.receivingUnit;
     const businessLocationId = verified?.businessLocationId;
     const unitConfigId = verified?.unitConfigId;
-    if (step !== 3 || !code || !unit || !businessLocationId || !unitConfigId) return;
+    if (step < 2 || !code || !unit || !businessLocationId || !unitConfigId) return;
 
     let cancelled = false;
     setVendorCheck({ key: vendorCheckKey, status: 'checking' });
-    checkAutoWarehouseVendor(code, unit, { businessLocationId, unitConfigId })
+    checkPriorityVendor(code, unit, { businessLocationId, unitConfigId })
       .then((result) => {
-        if (!cancelled) setVendorCheck({ key: vendorCheckKey, status: result.isAutoWarehouse ? 'match' : 'nomatch' });
+        if (!cancelled) setVendorCheck({ key: vendorCheckKey, status: result.isPriorityVendor ? 'match' : 'nomatch' });
       })
       .catch(() => {
         if (!cancelled) setVendorCheck({ key: vendorCheckKey, status: 'error' });
       });
     return () => { cancelled = true; };
-  }, [form.vendorCode, step, vendorCheckKey, verified?.receivingUnit, verified?.businessLocationId, verified?.unitConfigId]);
+  }, [verified?.vendorCode, step, vendorCheckKey, verified?.receivingUnit, verified?.businessLocationId, verified?.unitConfigId]);
 
-  const currentVendorStatus = form.vendorCode.trim()
+  const currentVendorStatus = verified?.vendorCode
     ? (vendorCheck?.key === vendorCheckKey ? vendorCheck.status : 'checking')
     : 'nomatch';
   const reviewGoodsLabel = currentVendorStatus === 'checking' ? 'Đang kiểm tra nhà cung cấp...'
     : currentVendorStatus === 'error' ? 'Chưa xác định, sẽ kiểm tra khi đăng ký'
-      : currentVendorStatus === 'match' ? GOODS_LABEL.AUTO_WAREHOUSE
+      : currentVendorStatus === 'match' ? GOODS_LABEL.PRIORITY_VENDOR
         : effectiveGoodsType ? GOODS_LABEL[effectiveGoodsType] : 'Chưa chọn';
   useEffect(() => {
     const query = form.vendorCode.trim();
@@ -218,7 +218,7 @@ export default function Register() {
     setVendorSuggestionsLoading(true);
     const timer = window.setTimeout(async () => {
       try {
-        const vendors = await getAutoWarehouseVendorSuggestions(query, { businessLocationId, unitConfigId });
+        const vendors = await getPriorityVendorSuggestions(query, { businessLocationId, unitConfigId });
         if (!cancelled) setVendorSuggestions(vendors);
       } catch {
         if (!cancelled) setVendorSuggestions([]);
@@ -660,7 +660,7 @@ export default function Register() {
                   type="success"
                   showIcon
                   title={verified.kind === 'PO' ? 'Mã PO xác thực thành công' : 'Mã Thi Công xác thực thành công'}
-                  description={<><Typography.Text>{verified.orderCode}</Typography.Text> - {verified.unitDisplayName} · {verified.businessLocationName}{effectiveGoodsType ? ` · ${GOODS_LABEL[effectiveGoodsType]}` : ''}</>}
+                  description={<><Typography.Text>{verified.orderCode}</Typography.Text> - {verified.unitDisplayName} · {verified.businessLocationName}{effectiveGoodsType ? ` · ${reviewGoodsLabel}` : ''}</>}
                 />
 
                 <Descriptions bordered size="small" column={1} items={[{ key: 'delivery-date', label: 'Ngày giao hàng', children: formatDate(form.deliveryDate) }]} />
@@ -731,7 +731,7 @@ export default function Register() {
                       notFoundContent={vendorSuggestionsLoading ? <Space><LoadingOutlined />Đang tìm NCC...</Space> : null}
                       onChange={(value) => setField('vendorCode', value.toUpperCase().replace(/\s/g, ''))}
                       onSelect={(_value, option) => {
-                        const vendor = (option as { vendor?: AutoWarehouseVendorSuggestion }).vendor;
+                        const vendor = (option as { vendor?: PriorityVendorSuggestion }).vendor;
                         if (vendor) setForm((current) => ({ ...current, vendorCode: vendor.vendorCode, vendorName: vendorNameLocked ? current.vendorName : vendor.vendorName }));
                       }}
                     ><Input placeholder="08723875" autoComplete="off" className="font-mono" /></AutoComplete></Form.Item></Col>

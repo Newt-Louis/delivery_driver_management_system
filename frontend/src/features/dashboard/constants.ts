@@ -13,14 +13,14 @@ export const VEHICLE_FULL: Record<VehicleType, string> = {
 
 export const GOODS_LABEL: Record<GoodsType, string> = {
   FRESH_FOOD: 'Hàng bảo quản nhiệt độ',
-  AUTO_WAREHOUSE: 'Kho tự động',
+  PRIORITY_VENDOR: 'NCC Ưu tiên',
   GENERAL_GOODS: 'Hàng thông thường',
   THI_CONG: 'Thi công',
 };
 
 export const GOODS_CSV_LABEL: Record<GoodsType, string> = {
   FRESH_FOOD: 'Hàng bảo quản nhiệt độ',
-  AUTO_WAREHOUSE: 'Kho tự động',
+  PRIORITY_VENDOR: 'NCC Ưu tiên',
   GENERAL_GOODS: 'Hàng thường',
   THI_CONG: 'Thi công',
 };
@@ -29,7 +29,7 @@ export const STATUS_CSV_LABEL: Record<string, string> = {
   WAITING: 'Đang chờ',
   CALLED: 'Đã gọi',
   RECEIVING: 'Đang nhận',
-  AUTO_WAREHOUSE_RECEIVING: 'Kho tự động',
+
   COMPLETED: 'Hoàn tất',
   CANCELLED: 'Đã hủy',
 };
@@ -38,7 +38,7 @@ export const STATUS_ORDER: Record<string, number> = {
   WAITING: 0,
   CALLED: 1,
   RECEIVING: 2,
-  AUTO_WAREHOUSE_RECEIVING: 3,
+
 };
 
 export const STATUS_FILTER_OPTIONS: { k: StatusFilter; label: string; color: string }[] = [

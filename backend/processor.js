@@ -1,7 +1,7 @@
 const { PrismaClient } = require('@prisma/client');
 
 const prisma = new PrismaClient();
-const ACTIVE_STATUSES = ['CALLED', 'RECEIVING', 'AUTO_WAREHOUSE_RECEIVING'];
+const ACTIVE_STATUSES = ['CALLED', 'RECEIVING'];
 const MANUAL_SLOT_STATUSES = ['MAINTENANCE', 'RESERVED'];
 
 module.exports = {

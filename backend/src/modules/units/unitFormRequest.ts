@@ -31,8 +31,8 @@ const timeWindowQuerySchema = z.object({
 
 const unitGoodsTypeSchema = z.object({
   name: z.string().min(1).max(60),
-  emoji: z.string().max(4).default('\u{1F4E6}'),
-  baseType: z.enum([GoodsType.FRESH_FOOD, GoodsType.GENERAL_GOODS, GoodsType.THI_CONG]),
+
+  baseType: z.nativeEnum(GoodsType),
   enabled: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
 });

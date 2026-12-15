@@ -48,6 +48,7 @@ type QuickVerificationPayload = {
   receivingUnit: string;
   goodsType: GoodsType;
   deliveryDate?: string;
+  vendorCode?: string;
 };
 
 const PO_CONFIG_KEY = 'api.settings.po_verify';
@@ -370,6 +371,7 @@ function withToken(data: Omit<NormalizedQuickRegistration, 'verificationToken'>)
       receivingUnit: data.receivingUnit,
       goodsType: data.goodsType,
       deliveryDate: data.deliveryDate,
+      vendorCode: data.vendorCode,
     }),
   };
 }
@@ -455,6 +457,8 @@ async function normalizeConstruction(code: string, body: unknown): Promise<Norma
     unitMatcher: constructionUnitMatcher(unitLabel),
     missingMessage: `Không tìm thấy đơn vị tương ứng "${unitLabel}" tại khu vực ${location.code}.`,
   });
+  // TODO: API Thi Công chưa cung cấp mã NCC riêng. Khi đối tác bổ sung mã,
+  // đưa mã đã xác thực vào token để áp dụng loại hàng NCC Ưu tiên.
   const customer = asRecord(data.customer);
 
   return withToken({

@@ -146,7 +146,7 @@ export function filterDispatchDeliveries(
     .filter((delivery) => {
       if (goodsId && delivery.unitGoodsTypeId !== goodsId) return false;
       if (statusFilter === 'RECEIVING') {
-        if (!['RECEIVING', 'AUTO_WAREHOUSE_RECEIVING'].includes(delivery.status)) return false;
+        if (!(delivery.status === 'RECEIVING')) return false;
       } else if (statusFilter !== 'ALL' && delivery.status !== statusFilter) {
         return false;
       }

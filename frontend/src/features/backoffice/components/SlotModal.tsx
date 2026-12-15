@@ -17,8 +17,8 @@ const slotSchema = z.object({
   zoneId: z.string().min(1, 'Bắt buộc chọn khu'),
   autoAssign: z.boolean().default(true),
   maxCapacity: z.number().int().min(1).max(10).default(1),
-  acceptedGoods: z.array(z.enum(['FRESH_FOOD', 'AUTO_WAREHOUSE', 'GENERAL_GOODS', 'THI_CONG'])).default([]),
-  goodsPriority: z.array(z.enum(['FRESH_FOOD', 'AUTO_WAREHOUSE', 'GENERAL_GOODS', 'THI_CONG'])).default([]),
+  acceptedGoods: z.array(z.enum(['FRESH_FOOD', 'PRIORITY_VENDOR', 'GENERAL_GOODS', 'THI_CONG'])).default([]),
+  goodsPriority: z.array(z.enum(['FRESH_FOOD', 'PRIORITY_VENDOR', 'GENERAL_GOODS', 'THI_CONG'])).default([]),
 });
 type SlotForm = z.infer<typeof slotSchema>;
 
@@ -37,7 +37,7 @@ export default function SlotModal({ slot, zones, onClose, onSaved }: { slot?: Sl
     resolver: zodResolver(slotSchema),
     defaultValues: slot
       ? { name: slot.name, assignedUnit: slot.assignedUnit, vehicleType: slot.vehicleType, status: slot.status, zoneId: slot.zoneId ?? '', autoAssign: slot.autoAssign, maxCapacity: slot.maxCapacity ?? 1, acceptedGoods: slot.acceptedGoods as GoodsType[], goodsPriority: slotGoodsPriority(slot) }
-      : { vehicleType: 'TRUCK', assignedUnit: defaultUnit, status: 'AVAILABLE', zoneId: '', autoAssign: true, maxCapacity: 1, acceptedGoods: [], goodsPriority: SLOT_GOODS.filter((goodsType) => goodsType !== 'AUTO_WAREHOUSE') },
+      : { vehicleType: 'TRUCK', assignedUnit: defaultUnit, status: 'AVAILABLE', zoneId: '', autoAssign: true, maxCapacity: 1, acceptedGoods: [], goodsPriority: SLOT_GOODS.filter((goodsType) => goodsType !== 'PRIORITY_VENDOR') },
   });
 
   const goodsPriority = watch('goodsPriority') ?? [];
@@ -74,7 +74,7 @@ export default function SlotModal({ slot, zones, onClose, onSaved }: { slot?: Sl
         setServerError('Vui lòng giữ ít nhất một loại hàng nhận cho slot.');
         return;
       }
-      const acceptedGoods = orderedGoods.length === SLOT_GOODS.length ? [] : orderedGoods;
+      const acceptedGoods = orderedGoods;
       const payload = { ...data, zoneId: data.zoneId, acceptedGoods, goodsPriority: orderedGoods };
       if (isEdit) {
         await api.patch(`/api/slots/${slot!.id}`, { name: payload.name, assignedUnit: payload.assignedUnit, vehicleType: payload.vehicleType, status: payload.status, zoneId: payload.zoneId, autoAssign: payload.autoAssign, maxCapacity: payload.maxCapacity, acceptedGoods: payload.acceptedGoods, goodsPriority: payload.goodsPriority });

@@ -60,7 +60,7 @@ export const STATUS_LABEL: Record<string, string> = {
 
 export const GOODS_LABEL: Record<string, string> = {
   FRESH_FOOD: 'Hàng bảo quản nhiệt độ',
-  AUTO_WAREHOUSE: 'Kho tự động',
+  PRIORITY_VENDOR: 'NCC Ưu tiên',
   GENERAL_GOODS: 'Hàng thông thường',
   THI_CONG: 'Thi công',
 };
@@ -95,7 +95,7 @@ export const EVENT_LABEL: Record<string, { label: string; icon: string; accent?:
   RECALLED: { label: 'Gọi lại', icon: '' },
   REASSIGNED_SLOT: { label: 'Đổi vị trí nhận hàng', icon: '' },
   RECEIVING_STARTED: { label: 'Bắt đầu nhận hàng', icon: '' },
-  AUTO_WAREHOUSE_RECEIVING_STARTED: { label: 'Bắt đầu nhận kho tự động', icon: '' },
+
   COMPLETED: { label: 'Hoàn tất nhận hàng', icon: '' },
   CANCELLED: { label: 'Đã hủy', icon: '' },
   EXPIRED_NO_SHOW: { label: 'Hết hạn: không tới check-in', icon: '' },

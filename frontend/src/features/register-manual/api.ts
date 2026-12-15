@@ -60,7 +60,7 @@ export type PublicUnitScope = {
   unitConfigId?: string;
 };
 
-export type AutoWarehouseVendorSuggestion = {
+export type PriorityVendorSuggestion = {
   vendorCode: string;
   vendorName: string;
 };
@@ -95,21 +95,21 @@ export async function getVehicleAvailability(
   return res.data;
 }
 
-export async function checkAutoWarehouseVendor(code: string, unit: ReceivingUnit, scope?: PublicUnitScope) {
-  const res = await api.get('/api/aw-vendors/check', {
+export async function checkPriorityVendor(code: string, unit: ReceivingUnit, scope: Required<PublicUnitScope>) {
+  const res = await api.get('/api/priority-vendors/check', {
     params: { code, unit, ...scope },
   });
   return res.data as {
-    isAutoWarehouse: boolean;
+    isPriorityVendor: boolean;
     vendor?: { vendorName?: string | null } | null;
   };
 }
 
-export async function getAutoWarehouseVendorSuggestions(query: string, scope: Required<PublicUnitScope>): Promise<AutoWarehouseVendorSuggestion[]> {
-  const res = await api.get('/api/aw-vendors/suggestions', {
+export async function getPriorityVendorSuggestions(query: string, scope: Required<PublicUnitScope>): Promise<PriorityVendorSuggestion[]> {
+  const res = await api.get('/api/priority-vendors/suggestions', {
     params: { q: query, ...scope },
   });
-  return res.data.vendors as AutoWarehouseVendorSuggestion[];
+  return res.data.vendors as PriorityVendorSuggestion[];
 }
 
 export async function registerDelivery(payload: RegisterDeliveryPayload): Promise<RegisterDeliveryResponse> {

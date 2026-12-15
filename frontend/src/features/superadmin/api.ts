@@ -4,7 +4,7 @@ import type {
   BusinessLocation,
   SuperadminOverview,
 } from './types';
-import type { AutoWarehouseVendor, ReceivingTimeConfig, UnitConfig, User } from '../../lib/types';
+import type { PriorityVendor, ReceivingTimeConfig, UnitConfig, User } from '../../lib/types';
 
 function scopeParams(scope?: { businessLocationId?: string; unitConfigId?: string; unit?: string }) {
   const params = new URLSearchParams();
@@ -39,8 +39,8 @@ export const superadminApi = {
   timeWindows: async (scope?: { businessLocationId?: string; unitConfigId?: string }) => (
     await api.get(`/api/superadmin/time-windows${scopeParams(scope)}`)
   ).data,
-  autoWarehouseVendors: async (scope?: { businessLocationId?: string; unitConfigId?: string }) => (
-    await api.get<AutoWarehouseVendor[]>(`/api/superadmin/auto-warehouse-vendors${scopeParams(scope)}`)
+  priorityVendors: async (scope?: { businessLocationId?: string; unitConfigId?: string }) => (
+    await api.get<PriorityVendor[]>(`/api/superadmin/priority-vendors${scopeParams(scope)}`)
   ).data,
   appConfigs: async () => (await api.get<AppConfigItem[]>('/api/superadmin/app-configs')).data,
   receivingTimeConfigs: async (scope?: { businessLocationId?: string; unitConfigId?: string }) => (
@@ -55,9 +55,9 @@ export const superadminApi = {
   updateUnit: (id: string, payload: Partial<UnitConfig>) => api.patch(`/api/superadmin/unit-configs/${id}`, payload),
   deleteUnit: (id: string) => api.delete(`/api/superadmin/unit-configs/${id}`),
 
-  createVendor: (payload: Record<string, unknown>) => api.post('/api/superadmin/auto-warehouse-vendors', payload),
-  updateVendor: (id: string, payload: Record<string, unknown>) => api.patch(`/api/superadmin/auto-warehouse-vendors/${id}`, payload),
-  deleteVendor: (id: string) => api.delete(`/api/superadmin/auto-warehouse-vendors/${id}`),
+  createVendor: (payload: Record<string, unknown>) => api.post('/api/superadmin/priority-vendors', payload),
+  updateVendor: (id: string, payload: Record<string, unknown>) => api.patch(`/api/superadmin/priority-vendors/${id}`, payload),
+  deleteVendor: (id: string) => api.delete(`/api/superadmin/priority-vendors/${id}`),
 
   updateAppConfig: (key: string, payload: Record<string, unknown>) => api.patch(`/api/superadmin/app-configs/${key}`, payload),
 

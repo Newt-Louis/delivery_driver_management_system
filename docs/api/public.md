@@ -89,7 +89,7 @@ Tìm mã đăng ký theo biển số. Trả `{ "registrationCode": "…" }`. 404
 
 Chi tiết chuyến cho tài xế. Ai có `registrationCode` thì xem được, nên coi mã này như mật khẩu của chuyến. Trường trả về (từ 2026-11-18):
 
-`id`, `registrationCode`, `status`, `vehiclePlate`, `vehicleType`, `goodsType`, `autoWarehouse`, `receivingUnit`, `unitConfigId`, `ticketNumber`, `vendorName`, `driverName`, `driverPhone`, `poNumber`, `note`, `requestedTime`, `checkinTime`, `calledTime`, `receivingStartTime`, `completedTime`, `createdAt`, `updatedAt`, `assignedSlotId`,
+`id`, `registrationCode`, `status`, `vehiclePlate`, `vehicleType`, `goodsType`, `priorityVendor`, `receivingUnit`, `unitConfigId`, `ticketNumber`, `vendorName`, `driverName`, `driverPhone`, `poNumber`, `note`, `requestedTime`, `checkinTime`, `calledTime`, `receivingStartTime`, `completedTime`, `createdAt`, `updatedAt`, `assignedSlotId`,
 `unitConfig { id, unit, businessLocationId, displayName, shortName, icon, logoUrl, primaryColor, businessLocation { locationName } }`,
 `assignedSlot { id, name, vehicleType, zone { id, code, name, unitConfig } } | null`,
 `notificationCalledAt` (lần gọi/gọi lại gần nhất), `locationName`,
@@ -144,7 +144,7 @@ Quy tắc R1 (mỗi xe một dòng): mỗi chỗ của slot (theo sức chứa) 
 |---|---|---|
 | `EMPTY` | chỗ trống | xanh lá (success) |
 | `CALLED` | xe của đơn vị đang được gọi vào | primary |
-| `RECEIVING` | xe của đơn vị đang nhận hàng (gồm kho tự động) | đỏ (error) |
+| `RECEIVING` | xe của đơn vị đang nhận hàng (gồm NCC Ưu tiên) | đỏ (error) |
 | `FOREIGN` | xe đơn vị khác đang mượn chỗ (mọi trạng thái) | vàng gold |
 | `UNAVAILABLE` | chỗ trống của slot đang bảo trì/đặt trước | xám, hiển thị "Tạm ngưng" |
 

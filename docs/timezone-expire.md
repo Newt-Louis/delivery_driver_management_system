@@ -26,7 +26,7 @@ Trong scheduler/history module:
 - `closeDailyDeliveries()`
   - Chạy theo ngày vận hành Việt Nam.
   - Đánh dấu `REGISTERED` không tới check-in thành `EXPIRED`.
-  - Đánh dấu `RECEIVING`/`AUTO_WAREHOUSE_RECEIVING` chưa hoàn tất cuối ngày thành `INCOMPLETED`.
+  - Đánh dấu `RECEIVING` chưa hoàn tất cuối ngày thành `INCOMPLETED`.
   - Ghi `delivery_history`, `delivery_history_events`, `scheduler_job_histories`, rồi xóa khỏi bảng vận hành khi job archive.
 - `archiveDeliveries()`
   - Chạy mỗi 120 phút để dọn lượt `COMPLETED` sau khi xác nhận hoặc tạo lịch sử; archive/xóa các lượt `CANCELLED` đã có reason và quá cutoff.
@@ -53,7 +53,7 @@ Thủ công:
 - Job 00:00 quét ngày vận hành trước đó theo `requestedTime`, fallback `createdAt`/`checkinTime` khi `requestedTime` null. API chạy thủ công tiếp tục mặc định chốt ngày hiện tại.
 - Mỗi lượt được khóa dòng và kiểm tra lại trạng thái, ngày và scope trong transaction trước khi chuyển trạng thái, ghi lịch sử và xóa. Nếu không còn thỏa điều kiện thì bỏ qua; lỗi archive rollback toàn bộ thay đổi của lượt đó.
 - `REGISTERED`: `EXPIRED`, lý do không tới check-in.
-- `RECEIVING`/`AUTO_WAREHOUSE_RECEIVING`: `INCOMPLETED`, lý do chưa hoàn tất cuối ngày.
+- `RECEIVING`: `INCOMPLETED`, lý do chưa hoàn tất cuối ngày.
 - `CANCELLED`: cron 120 phút archive/xóa sau khi đã có `cancelReason`.
 - `COMPLETED`: cron 120 phút xóa dòng vận hành ở lần chạy tiếp theo sau khi kiểm tra lịch sử. Snapshot hoàn tất sẵn có không bị ghi đè.
 - `CALLED`: nếu unit bật `autoCancelCalledEnabled` và quá `autoCancelCalledAfterMinutes` từ lần gọi gần nhất, hệ thống chuyển sang `CANCELLED`; row này ở lại bảng vận hành 120 phút trước khi archive như cancel thường.

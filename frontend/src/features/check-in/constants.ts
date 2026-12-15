@@ -14,7 +14,7 @@ export const VEHICLE_LABEL: Record<VehicleType, string> = {
 export const GOODS_LABEL: Record<GoodsType, string> = {
   FRESH_FOOD: 'Tươi sống',
   GENERAL_GOODS: 'Hàng thường',
-  AUTO_WAREHOUSE: 'Kho tự động',
+  PRIORITY_VENDOR: 'NCC Ưu tiên',
   THI_CONG: 'Thi công',
 };
 

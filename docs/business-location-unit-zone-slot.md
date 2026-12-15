@@ -42,7 +42,7 @@ Models:
 
 Các bảng nghiệp vụ vẫn giữ cột text snapshot như `receivingUnit`, `assignedUnit`, `unit` để đọc lịch sử/report dễ hơn, nhưng source of truth quan hệ mới là `unitConfigId` khi model có field này.
 
-Ví dụ `AutoWarehouseVendor` vẫn có cột `unit` để public register và dữ liệu cũ đọc được mã unit, nhưng route quản trị và unique nghiệp vụ dùng `unitConfigId + vendorCode`. Không dùng unique hoặc filter theo `unit + vendorCode` cho dữ liệu runtime mới, vì hai `BusinessLocation` khác nhau có thể có cùng mã unit.
+Ví dụ `PriorityVendor` vẫn có cột `unit` để public register và dữ liệu cũ đọc được mã unit, nhưng route quản trị và unique nghiệp vụ dùng `unitConfigId + vendorCode`. Không dùng unique hoặc filter theo `unit + vendorCode` cho dữ liệu runtime mới, vì hai `BusinessLocation` khác nhau có thể có cùng mã unit.
 
 ## Backend APIs
 
@@ -103,7 +103,7 @@ Superadmin master data:
 - `GET /api/superadmin/slots`
 - `GET /api/superadmin/goods-types`
 - `GET /api/superadmin/time-windows`
-- `GET/POST/PATCH/DELETE /api/superadmin/auto-warehouse-vendors`
+- `GET/POST/PATCH/DELETE /api/superadmin/priority-vendors`
 - `GET/POST/PATCH/DELETE /api/superadmin/devices`
 - `GET/POST/PATCH/DELETE /api/superadmin/receiving-time-configs`
 
@@ -223,7 +223,7 @@ Khi một màn hình hiển thị tình trạng sức chứa của slot:
 - Mỗi **chỗ** của slot (theo `maxCapacity`) là **một dòng**. Slot xe tải 2 chỗ là 2 dòng, slot xe máy 5 chỗ là 5 dòng, dù đang có bao nhiêu xe.
 - Mỗi dòng chứa **tối đa một xe** và có **trạng thái riêng** của xe đó. Dòng không có xe là "Trống".
 - Nhìn số dòng cùng tên slot là biết slot chứa được mấy xe. Tổng số dòng của một đơn vị là tổng sức chứa thật của đơn vị, không phải số slot.
-- "Xe đang chiếm chỗ" = delivery `CALLED`, `RECEIVING` hoặc `AUTO_WAREHOUSE_RECEIVING` có `assignedSlotId` là slot đó (`ACTIVE_SLOT_DELIVERY_STATUSES`).
+- "Xe đang chiếm chỗ" = delivery `CALLED`, `RECEIVING` có `assignedSlotId` là slot đó (`ACTIVE_SLOT_DELIVERY_STATUSES`).
 - Xe đơn vị khác mượn slot chiếm đúng một dòng ở slot đó (bên cho mượn), và có thêm một dòng riêng ở bên đi mượn. Khi gọi thủ công, các chỗ còn lại của slot có thể nhận thêm xe cùng đơn vị hoặc xe mượn slot từ đơn vị khác.
 - Thứ tự dòng trong một slot chỉ để hiển thị, **không phải chỗ đỗ thật**: dòng có xe trước (xe được gọi trước đứng trước), dòng trống sau.
 - Nếu số xe lớn hơn `maxCapacity` (admin hạ sức chứa khi đang có xe), vẫn hiện đủ mỗi xe một dòng, kèm cảnh báo vượt sức chứa (`overCapacity`).

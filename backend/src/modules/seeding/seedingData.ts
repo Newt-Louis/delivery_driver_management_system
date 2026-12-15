@@ -1,7 +1,7 @@
 /**
  * Static sample data for simulation seeding. Vendor codes are fixed so testers
- * can copy any of them into the Auto Warehouse vendor list of a unit; matching
- * registrations then resolve to AUTO_WAREHOUSE exactly like the real flow.
+ * can copy any of them into the priority vendor list of a unit; matching
+ * registrations then resolve to PRIORITY_VENDOR exactly like the real flow.
  */
 export const DEMO_VENDORS: ReadonlyArray<{ vendorCode: string; vendorName: string }> = [
   { vendorCode: 'NCC10001', vendorName: 'Công ty TNHH Thực Phẩm Sài Gòn Xanh' },

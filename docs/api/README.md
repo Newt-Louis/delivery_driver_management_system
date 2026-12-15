@@ -9,7 +9,7 @@ Tài liệu hợp đồng REST và Socket.IO mà app bên ngoài dùng. Phản �
 | [realtime.md](realtime.md) | Socket.IO: cách join phòng, danh sách event và payload |
 | [CHANGELOG.md](CHANGELOG.md) | Nhật ký thay đổi hợp đồng theo ngày, đánh dấu BREAKING |
 
-Không mô tả chi tiết ở đây: các API cấu hình của Backoffice/Superadmin (CRUD unit, zone, slot, user, thiết bị, kho tự động, khung giờ, báo cáo, lịch sử, seeding). Các API đó chỉ dùng cho web quản trị; xem `docs/backoffice-configuration.md` và mã nguồn `backend/src/routes/*`.
+Không mô tả chi tiết ở đây: các API cấu hình của Backoffice/Superadmin (CRUD unit, zone, slot, user, thiết bị, NCC Ưu tiên, khung giờ, báo cáo, lịch sử, seeding). Các API đó chỉ dùng cho web quản trị; xem `docs/backoffice-configuration.md` và mã nguồn `backend/src/routes/*`.
 
 ## Quy Ước Chung
 
@@ -50,9 +50,9 @@ Nhiều TV sau cùng một IP: tải board một lần khi mở và khi kết n�
 
 ## Trạng Thái Chuyến (`DeliveryStatus`)
 
-`REGISTERED` (đã đăng ký) → `WAITING` (đã check-in, có số thẻ) → `CALLED` (được gọi vào slot) → `RECEIVING` / `AUTO_WAREHOUSE_RECEIVING` (đang nhận hàng) → `COMPLETED`. Kết thúc khác: `CANCELLED`, `EXPIRED`, `INCOMPLETED`.
+`REGISTERED` (đã đăng ký) → `WAITING` (đã check-in, có số thẻ) → `CALLED` (được gọi vào slot) → `RECEIVING` / `RECEIVING` (đang nhận hàng) → `COMPLETED`. Kết thúc khác: `CANCELLED`, `EXPIRED`, `INCOMPLETED`.
 
-Loại xe (`VehicleType`): `TRUCK`, `MOTORBIKE`. Loại hàng (`GoodsType`): `FRESH_FOOD`, `AUTO_WAREHOUSE`, `GENERAL_GOODS`, `THI_CONG`.
+Loại xe (`VehicleType`): `TRUCK`, `MOTORBIKE`. Loại hàng (`GoodsType`): `FRESH_FOOD`, `PRIORITY_VENDOR`, `GENERAL_GOODS`, `THI_CONG`.
 
 ## Số Thứ Tự (Số Thẻ)
 

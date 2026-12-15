@@ -92,6 +92,6 @@ export function acceptsNotice(trip: FollowedTrip, notice: DriverNotice): boolean
   if (notice.occurredAt && trip.lastEventAt && notice.occurredAt < trip.lastEventAt) return false;
   if (notice.status === 'REGISTERED' && trip.status !== 'REGISTERED') return false;
   if (notice.status === 'WAITING' && !['REGISTERED', 'WAITING'].includes(trip.status)) return false;
-  if (notice.status === 'CALLED' && ['RECEIVING', 'AUTO_WAREHOUSE_RECEIVING'].includes(trip.status)) return false;
+  if (notice.status === 'CALLED' && (trip.status === 'RECEIVING')) return false;
   return true;
 }

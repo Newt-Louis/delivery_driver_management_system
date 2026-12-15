@@ -16,8 +16,8 @@ type BusinessLocationCreate = ReturnType<typeof SuperadminFormRequest.parseBusin
 type BusinessLocationUpdate = ReturnType<typeof SuperadminFormRequest.parseBusinessLocationUpdate>;
 type UnitConfigCreate = ReturnType<typeof SuperadminFormRequest.parseUnitConfigCreate>;
 type UnitConfigUpdate = ReturnType<typeof SuperadminFormRequest.parseUnitConfigUpdate>;
-type AutoWarehouseVendorCreate = ReturnType<typeof SuperadminFormRequest.parseAutoWarehouseVendorCreate>;
-type AutoWarehouseVendorUpdate = ReturnType<typeof SuperadminFormRequest.parseAutoWarehouseVendorUpdate>;
+type PriorityVendorCreate = ReturnType<typeof SuperadminFormRequest.parsePriorityVendorCreate>;
+type PriorityVendorUpdate = ReturnType<typeof SuperadminFormRequest.parsePriorityVendorUpdate>;
 type AppConfigUpdate = ReturnType<typeof SuperadminFormRequest.parseAppConfigUpdate>;
 type ApiConfigCreate = ReturnType<typeof SuperadminFormRequest.parseApiConfigCreate>;
 type ApiConfigUpdate = ReturnType<typeof SuperadminFormRequest.parseApiConfigUpdate>;
@@ -260,7 +260,7 @@ export async function deleteUnitConfig(id: string, actor: AuthUser | undefined) 
           deliveryRegistrations: true,
           ticketSequences: true,
           registrationSequences: true,
-          autoWarehouseVendors: true,
+          priorityVendors: true,
           receivingTimeConfigs: true,
           unitGoodsTypes: true,
           deliveryTimeWindows: true,
@@ -367,8 +367,8 @@ export function listTimeWindows(query: LocationQuery) {
   });
 }
 
-export function listAutoWarehouseVendors(query: LocationQuery) {
-  return prisma.autoWarehouseVendor.findMany({
+export function listPriorityVendors(query: LocationQuery) {
+  return prisma.priorityVendor.findMany({
     where: {
       ...(query.unit ? { unit: query.unit } : {}),
       ...(query.unitConfigId ? { unitConfigId: query.unitConfigId } : {}),
@@ -379,16 +379,16 @@ export function listAutoWarehouseVendors(query: LocationQuery) {
   });
 }
 
-export async function createAutoWarehouseVendor(body: AutoWarehouseVendorCreate, actor: AuthUser | undefined) {
+export async function createPriorityVendor(body: PriorityVendorCreate, actor: AuthUser | undefined) {
   const unitConfig = await prisma.unitConfig.findUnique({ where: { id: body.unitConfigId } });
   if (!unitConfig) throw domainError.badRequest('UnitConfig không tồn tại.');
-  const vendor = await prisma.autoWarehouseVendor.create({
+  const vendor = await prisma.priorityVendor.create({
     data: { ...body, unit: unitConfig.unit },
   });
   await recordAuditLog({
     ...userActor(actor),
-    action: 'auto_warehouse_vendor.create',
-    targetType: 'AutoWarehouseVendor',
+    action: 'priority_vendor.create',
+    targetType: 'PriorityVendor',
     targetId: vendor.id,
     businessLocationId: unitConfig.businessLocationId,
     unitConfigId: unitConfig.id,
@@ -397,17 +397,17 @@ export async function createAutoWarehouseVendor(body: AutoWarehouseVendorCreate,
   return vendor;
 }
 
-export async function updateAutoWarehouseVendor(id: string, body: AutoWarehouseVendorUpdate, actor: AuthUser | undefined) {
-  const existing = await prisma.autoWarehouseVendor.findUnique({
+export async function updatePriorityVendor(id: string, body: PriorityVendorUpdate, actor: AuthUser | undefined) {
+  const existing = await prisma.priorityVendor.findUnique({
     where: { id },
     include: { unitConfig: { select: { businessLocationId: true } } },
   });
-  if (!existing) throw domainError.notFound('AutoWarehouseVendor not found');
-  const vendor = await prisma.autoWarehouseVendor.update({ where: { id }, data: body });
+  if (!existing) throw domainError.notFound('PriorityVendor not found');
+  const vendor = await prisma.priorityVendor.update({ where: { id }, data: body });
   await recordAuditLog({
     ...userActor(actor),
-    action: 'auto_warehouse_vendor.update',
-    targetType: 'AutoWarehouseVendor',
+    action: 'priority_vendor.update',
+    targetType: 'PriorityVendor',
     targetId: id,
     businessLocationId: existing.unitConfig?.businessLocationId,
     unitConfigId: existing.unitConfigId,
@@ -417,14 +417,14 @@ export async function updateAutoWarehouseVendor(id: string, body: AutoWarehouseV
   return vendor;
 }
 
-export async function deleteAutoWarehouseVendor(id: string, actor: AuthUser | undefined) {
-  const existing = await prisma.autoWarehouseVendor.findUnique({ where: { id }, include: { unitConfig: { select: { businessLocationId: true } } } });
-  if (!existing) throw domainError.notFound('AutoWarehouseVendor not found');
-  const vendor = await prisma.autoWarehouseVendor.update({ where: { id }, data: { active: false } });
+export async function deletePriorityVendor(id: string, actor: AuthUser | undefined) {
+  const existing = await prisma.priorityVendor.findUnique({ where: { id }, include: { unitConfig: { select: { businessLocationId: true } } } });
+  if (!existing) throw domainError.notFound('PriorityVendor not found');
+  const vendor = await prisma.priorityVendor.update({ where: { id }, data: { active: false } });
   await recordAuditLog({
     ...userActor(actor),
-    action: 'auto_warehouse_vendor.deactivate',
-    targetType: 'AutoWarehouseVendor',
+    action: 'priority_vendor.deactivate',
+    targetType: 'PriorityVendor',
     targetId: id,
     businessLocationId: existing.unitConfig?.businessLocationId,
     unitConfigId: existing.unitConfigId,

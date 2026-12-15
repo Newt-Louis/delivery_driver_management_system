@@ -13,14 +13,14 @@ Mỗi file tập trung vào một miền nghiệp vụ riêng:
 - [driver-registration.md](driver-registration.md): trang chủ `/`, đăng ký bằng mã tại `/register` và đăng ký thủ công tại `/register-manual`.
 - [check-in-flow.md](check-in-flow.md): luồng check-in chuẩn qua user role `CHECKIN` và route `/check-in`.
 - [receiving-dashboard-lifecycle.md](receiving-dashboard-lifecycle.md): dashboard điều phối, bắt đầu nhận hàng, hoàn tất, hủy.
-- [goods-master-data-audit.md](goods-master-data-audit.md): kiểm kê phụ thuộc loại hàng, số liệu local và kế hoạch danh mục chung do SUPERADMIN quản lý.
+- [goods-master-data-audit.md](goods-master-data-audit.md): kiểm kê lịch sử trước khi chuyển sang NCC Ưu tiên. Phương án danh mục động trong tài liệu đã dừng.
 - [auto-assign.md](auto-assign.md): logic tự động gọi xe vào slot.
 - [realtime-socket.md](realtime-socket.md): Socket.IO rooms và realtime events.
 - [track-pwa-push.md](track-pwa-push.md): trang tracking tài xế, web push, âm thanh và rung.
 - [backoffice-configuration.md](backoffice-configuration.md): cấu trúc Backoffice và các tab cấu hình.
 - [device-management.md](device-management.md): CRUD thiết bị và phạm vi quyền của `SUPERADMIN`/`ADMIN_LOC`.
 - [operational-screens.md](operational-screens.md): waiting screen, dock management và màn hình vận hành.
-- [auto-warehouse.md](auto-warehouse.md): vendor kho tự động và rule auto warehouse.
+- [priority-vendor.md](priority-vendor.md): phạm vi đơn vị, xác thực mã NCC, khung giờ và điều phối NCC Ưu tiên.
 - [reports-analytics.md](reports-analytics.md): báo cáo và phân tích thời gian nhận hàng.
 - [audit-log.md](audit-log.md): audit log thao tác quan trọng.
 - [rate-limit-security.md](rate-limit-security.md): rate limit và bảo vệ public API.

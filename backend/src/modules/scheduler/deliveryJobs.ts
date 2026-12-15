@@ -60,7 +60,7 @@ export async function closeDailyDeliveries(args: {
               ],
             },
             {
-              status: { in: [DeliveryStatus.RECEIVING, DeliveryStatus.AUTO_WAREHOUSE_RECEIVING] },
+              status: { in: [DeliveryStatus.RECEIVING] },
               OR: [
                 { requestedTime: { gte: start, lt: end } },
                 { requestedTime: null, checkinTime: { gte: start, lt: end } },

@@ -68,7 +68,7 @@ export const SuperadminFormRequest = {
     return unitConfigCreateSchema.omit({ businessLocationId: true }).partial().parse(body);
   },
 
-  parseAutoWarehouseVendorCreate(body: unknown) {
+  parsePriorityVendorCreate(body: unknown) {
     return z.object({
       unitConfigId: id,
       vendorCode: code,
@@ -78,7 +78,7 @@ export const SuperadminFormRequest = {
     }).parse(body);
   },
 
-  parseAutoWarehouseVendorUpdate(body: unknown) {
+  parsePriorityVendorUpdate(body: unknown) {
     return z.object({
       vendorCode: code.optional(),
       vendorName: z.string().trim().min(1).max(200).optional(),

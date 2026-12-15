@@ -31,7 +31,7 @@ test('PO and construction verification resolve location aliases and reject ambig
   let constructionDates = { approvedStartDate: getVNDateKey(), approvedEndDate: getVNDateKey(), approvedStartTime: '23:59:59', approvedEndTime: '00:00:00' };
   global.fetch = async (url) => ({ ok: true, status: 200, text: async () => JSON.stringify(
     url.endsWith('/po')
-      ? { ITEMS: [{ WERKS: 1002, EINDT: getVNDateKey().replace(/-/g, ''), FRESH: true }] }
+      ? { ITEMS: [{ WERKS: 1002, EINDT: getVNDateKey().replace(/-/g, ''), FRESH: true, LIFNR: "0000123" }] }
       : { success: true, data: { scope: { location: ' sala ', unit: 'THISKYHALL' }, goodsMovement: constructionDates } },
   ) });
   t.after(() => {
@@ -48,8 +48,10 @@ test('PO and construction verification resolve location aliases and reject ambig
   assert.equal(po.businessLocationCode, 'SAL');
   assert.equal(po.unitConfigId, 'emart');
   assert.equal(verifyQuickRegistrationToken(po.verificationToken).businessLocationId, 'location-sal');
+  assert.equal(verifyQuickRegistrationToken(po.verificationToken).vendorCode, '0000123');
   const construction = await verifyQuickRegistrationCode('ABCDE', 'location-sal');
   assert.equal(construction.businessLocationId, 'location-sal');
+  assert.equal(verifyQuickRegistrationToken(construction.verificationToken).vendorCode, undefined);
   assert.equal(construction.unitConfigId, 'hall');
   // A code that belongs to another location than the driver's selection reads as "not existing".
   await assert.rejects(() => verifyQuickRegistrationCode('4500000001', 'location-other'), { code: 'OrderCodeNotFoundInLocation', message: 'Mã PO không tồn tại.' });

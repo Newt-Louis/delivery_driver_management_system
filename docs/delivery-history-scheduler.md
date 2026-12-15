@@ -26,7 +26,7 @@ Giai đoạn 3 tách hai trách nhiệm mới:
 - `RECALLED`
 - `REASSIGNED_SLOT`
 - `RECEIVING_STARTED`
-- `AUTO_WAREHOUSE_RECEIVING_STARTED`
+- `RECEIVING_STARTED`
 - `COMPLETED`
 - `CANCELLED`
 - `EXPIRED_NO_SHOW`
@@ -67,7 +67,7 @@ Job hiện có:
 
 - `close-daily-deliveries`: chạy 00:00 theo `Asia/Ho_Chi_Minh` để xử lý ngày Việt Nam vừa kết thúc; chạy thủ công vẫn mặc định ngày hiện tại.
   - `REGISTERED` trong ngày vận hành nhưng không check-in: đánh dấu `EXPIRED`, ghi history/events, xóa khỏi bảng vận hành.
-  - `RECEIVING` hoặc `AUTO_WAREHOUSE_RECEIVING` cuối ngày: đánh dấu `INCOMPLETED`, ghi history/events, reconcile/release slot, xóa khỏi bảng vận hành.
+  - `RECEIVING` cuối ngày: đánh dấu `INCOMPLETED`, ghi history/events, reconcile/release slot, xóa khỏi bảng vận hành.
   - Khóa từng dòng, kiểm tra lại điều kiện và thực hiện đổi trạng thái, archive và xóa trong một transaction; lượt không còn đủ điều kiện được bỏ qua.
 - `archive-deliveries`: chạy mỗi 120 phút.
   - Với `COMPLETED`, kiểm tra snapshot lịch sử theo từng lô; giữ nguyên snapshot đã có và xóa dòng vận hành nếu lịch sử vẫn tồn tại với trạng thái `COMPLETED`. Nếu thiếu snapshot, ghi lịch sử trước khi xóa; nếu snapshot có trạng thái khác, báo lỗi và giữ dòng vận hành.

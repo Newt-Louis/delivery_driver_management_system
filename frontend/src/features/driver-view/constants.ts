@@ -3,20 +3,20 @@ export const STATUS_LABEL: Record<string, { label: string; color: string; bg: st
   WAITING: { label: 'Đang chờ', color: 'text-amber-700', bg: 'bg-amber-100' },
   CALLED: { label: 'Vào khu vực giao hàng!', color: 'text-sky-700', bg: 'bg-sky-100' },
   RECEIVING: { label: 'Đang nhận hàng', color: 'text-emart-700', bg: 'bg-emart-100' },
-  AUTO_WAREHOUSE_RECEIVING: { label: 'Kho tự động', color: 'text-emart-700', bg: 'bg-emart-100' },
+
   COMPLETED: { label: 'Hoàn tất', color: 'text-sky-700', bg: 'bg-sky-100' },
   CANCELLED: { label: 'Đã hủy', color: 'text-red-600', bg: 'bg-red-100' },
 };
 
 export const GOODS_LABEL: Record<string, string> = {
   FRESH_FOOD: 'Tươi sống',
-  AUTO_WAREHOUSE: 'Kho tự động',
+  PRIORITY_VENDOR: 'NCC Ưu tiên',
   GENERAL_GOODS: 'Hàng thường',
 };
 
 export const GOODS_SHORT: Record<string, string> = {
   FRESH_FOOD: 'Tươi sống',
-  AUTO_WAREHOUSE: 'Kho TĐ',
+  PRIORITY_VENDOR: 'NCC Ưu tiên',
   GENERAL_GOODS: 'Thường',
 };
 

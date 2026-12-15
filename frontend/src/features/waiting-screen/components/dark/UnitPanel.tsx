@@ -15,13 +15,13 @@ export default function DarkUnitPanel({ unitKey, deliveries, highlightId, brand,
 
   const truckCalled    = [...trucks.filter((d) => d.status === 'CALLED')].sort((a, b) => (a.ticketNumber ?? 0) - (b.ticketNumber ?? 0));
   const truckWaiting   = [...trucks.filter((d) => d.status === 'WAITING')].sort((a, b) => (a.ticketNumber ?? 9999) - (b.ticketNumber ?? 9999));
-  const truckReceiving = [...trucks.filter((d) => ['RECEIVING', 'AUTO_WAREHOUSE_RECEIVING'].includes(d.status))].sort((a, b) => (b.ticketNumber ?? 0) - (a.ticketNumber ?? 0));
+  const truckReceiving = [...trucks.filter((d) => (d.status === 'RECEIVING'))].sort((a, b) => (b.ticketNumber ?? 0) - (a.ticketNumber ?? 0));
   const mbCalled       = [...motorbikes.filter((d) => d.status === 'CALLED')].sort((a, b) => (a.ticketNumber ?? 0) - (b.ticketNumber ?? 0));
   const mbWaiting      = [...motorbikes.filter((d) => d.status === 'WAITING')].sort((a, b) => (a.ticketNumber ?? 9999) - (b.ticketNumber ?? 9999));
-  const mbReceiving    = [...motorbikes.filter((d) => ['RECEIVING', 'AUTO_WAREHOUSE_RECEIVING'].includes(d.status))].sort((a, b) => (b.ticketNumber ?? 0) - (a.ticketNumber ?? 0));
+  const mbReceiving    = [...motorbikes.filter((d) => (d.status === 'RECEIVING'))].sort((a, b) => (b.ticketNumber ?? 0) - (a.ticketNumber ?? 0));
 
   const calledCount  = deliveries.filter((d) => d.status === 'CALLED').length;
-  const activeCount  = deliveries.filter((d) => ['CALLED', 'WAITING', 'RECEIVING', 'AUTO_WAREHOUSE_RECEIVING'].includes(d.status)).length;
+  const activeCount  = deliveries.filter((d) => ['CALLED', 'WAITING', 'RECEIVING'].includes(d.status)).length;
   const truckCount = truckCalled.length + truckWaiting.length + truckReceiving.length;
   const motorbikeCount = mbCalled.length + mbWaiting.length + mbReceiving.length;
 

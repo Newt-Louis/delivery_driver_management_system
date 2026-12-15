@@ -71,7 +71,7 @@ test('receiving actions respect the current locked delivery state and assigned s
   const recall = slotId => manualCallDelivery({ deliveryId: 'd', slotId, calledByUserId: 'staff', recallOnly: true });
   const cancel = () => cancelDelivery('d', 'Lý do', {}, { calledOnly: true });
   const complete = () => completeDelivery('d', {}, { requireReceiving: true });
-  for (const status of ['REGISTERED', 'WAITING', 'CALLED', 'RECEIVING', 'AUTO_WAREHOUSE_RECEIVING']) {
+  for (const status of ['REGISTERED', 'WAITING', 'CALLED', 'RECEIVING']) {
     delivery = { id: 'd', status, assignedSlotId: 's', receivingUnit: 'A', unitConfigId: 'a' };
     assert.equal((await recall('different')).outcome, 'invalid_status');
     assert.equal((await recall('s')).outcome, status === 'CALLED' ? 'recalled' : 'invalid_status');
@@ -85,5 +85,5 @@ test('receiving actions respect the current locked delivery state and assigned s
       assert.equal((await complete()).outcome, status.includes('RECEIVING') ? 'completed' : 'invalid_status');
     }
   }
-  assert.deepEqual(events, ['RECALLED', 'CANCELLED', 'COMPLETED', 'COMPLETED']);
+  assert.deepEqual(events, ['RECALLED', 'CANCELLED', 'COMPLETED']);
 });

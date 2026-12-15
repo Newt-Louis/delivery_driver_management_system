@@ -16,7 +16,7 @@ import { ACTIVE_SLOT_DELIVERY_STATUSES, isManualSlotStatus } from '../../service
  * Row state, seen from the unit whose panel shows it:
  *  - EMPTY        free place
  *  - CALLED       own vehicle called into the place
- *  - RECEIVING    own vehicle receiving (RECEIVING / AUTO_WAREHOUSE_RECEIVING)
+ *  - RECEIVING    own vehicle receiving (RECEIVING)
  *  - FOREIGN      vehicle of another unit borrowing the place ("Mượn slot"), any status
  *  - UNAVAILABLE  free place of a slot in MAINTENANCE / RESERVED
  * Borrowing units additionally get `borrowedRows` (state FOREIGN) for their vehicles in other units' slots.
@@ -82,7 +82,7 @@ export type WaitingBoard = {
 /** Rule 5h: the waiting list shows only the next vehicles in line, per vehicle type. */
 export const WAITING_LIST_LIMIT_PER_VEHICLE_TYPE = 10;
 
-const RECEIVING_STATUSES: DeliveryStatus[] = [DeliveryStatus.RECEIVING, DeliveryStatus.AUTO_WAREHOUSE_RECEIVING];
+const RECEIVING_STATUSES: DeliveryStatus[] = [DeliveryStatus.RECEIVING];
 
 function time(value: Date | null | undefined): number {
   return value ? value.getTime() : Number.POSITIVE_INFINITY;

@@ -43,7 +43,7 @@ Phạm vi:
 Dữ liệu đích được đọc từ database lúc chạy, không hardcode location/unit:
 
 - Unit: `UnitConfig` active của khu vực, có ít nhất một slot active không `MAINTENANCE`/`RESERVED` thuộc unit (cùng rule với vehicle availability).
-- Loại hàng: `FRESH_FOOD`, `GENERAL_GOODS`, `THI_CONG` theo cờ bật của unit; nếu có `UnitGoodsType` enabled cùng base type thì dùng từng loại tùy biến (`unitGoodsTypeId`). Chủ nhật với `sundayFreshFoodOnly` chỉ `FRESH_FOOD`. Không bao giờ chọn `AUTO_WAREHOUSE` làm loại hàng đầu vào.
+- Loại hàng: `FRESH_FOOD`, `GENERAL_GOODS`, `THI_CONG` theo cờ bật của unit; nếu có `UnitGoodsType` enabled cùng base type thì dùng từng loại tùy biến (`unitGoodsTypeId`). Chủ nhật với `sundayFreshFoodOnly` chỉ `FRESH_FOOD`. Không bao giờ chọn `PRIORITY_VENDOR` làm loại hàng đầu vào.
 - Loại xe: `TRUCK`, `MOTORBIKE`.
 
 Phân bổ:
@@ -54,7 +54,7 @@ Phân bổ:
 Nội dung mỗi lượt:
 
 - `status = REGISTERED`, `requestedTime` = 00:00 giờ VN hôm nay (giống luồng thủ công), `createdAt` = thời điểm seed.
-- Luôn có `vendorCode` + `vendorName`. Mã lấy xoay vòng từ 30 NCC mẫu cố định `NCC10001`–`NCC10030` trong `seedingData.ts`; nếu unit đã có vendor kho tự động active, khoảng 1/5 lượt hàng không phải thi công dùng vendor đó. Mã NCC nào nằm trong danh sách kho tự động active của unit thì lượt thành `AUTO_WAREHOUSE`, `autoWarehouse = true`, `originalGoodsType` giữ loại gốc — giống `registerDelivery()`. Muốn có thêm lượt kho tự động, thêm mã NCC mẫu vào tab Kho tự động trước khi seed.
+- Luôn có `vendorCode` + `vendorName`. Mã lấy xoay vòng từ 30 NCC mẫu cố định `NCC10001`–`NCC10030` trong `seedingData.ts`; nếu unit đã có vendor NCC Ưu tiên active, khoảng 1/5 lượt hàng không phải thi công dùng vendor đó. Mã NCC nào nằm trong danh sách NCC Ưu tiên active của unit thì lượt thành `PRIORITY_VENDOR`, `priorityVendor = true`, `originalGoodsType` giữ loại gốc — giống `registerDelivery()`. Muốn có thêm lượt NCC Ưu tiên, thêm mã NCC mẫu vào tab NCC Ưu tiên trước khi seed.
 - `poNumber`: PO `450xxxxxxx` cho hàng bảo quản nhiệt độ/hàng thường, mã Thi Công 5 ký tự (có chữ) cho hàng thi công. Khoảng 25% mã mới được 2–3 xe khác biển số dùng chung (một đơn tách nhiều xe).
 - Biển số định dạng VN viết liền đúng quy tắc của `/register` (`51C12345`, `59X112345`), không trùng biển số đã có trong khu vực hôm nay (kể cả history). Kiểm tra dưới cùng advisory lock `registration-duplicate:*` của luồng đăng ký thật.
 - Tên tài xế, số điện thoại 10 số ngẫu nhiên.

@@ -73,7 +73,7 @@ router.get('/delivery', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
         unitConfigId: true,
         goodsType: true,
         vehicleType: true,
-        autoWarehouse: true,
+        priorityVendor: true,
         finalStatus: true,
         closeReason: true,
         ticketNumber: true,

@@ -25,7 +25,7 @@ const TRACK_SELECT = {
   vehiclePlate: true,
   vehicleType: true,
   goodsType: true,
-  autoWarehouse: true,
+  priorityVendor: true,
   receivingUnit: true,
   unitConfigId: true,
   ticketNumber: true,
@@ -141,7 +141,7 @@ export async function emitTrackUpdatesForScope(scope: SocketScope): Promise<void
   const deliveries = await prisma.deliveryRegistration.findMany({
     where: {
       registrationCode: { in: codes },
-      status: { in: [DeliveryStatus.WAITING, DeliveryStatus.CALLED, DeliveryStatus.RECEIVING, DeliveryStatus.AUTO_WAREHOUSE_RECEIVING] },
+      status: { in: [DeliveryStatus.WAITING, DeliveryStatus.CALLED, DeliveryStatus.RECEIVING] },
       ...scopeWhere,
     },
     select: { registrationCode: true },

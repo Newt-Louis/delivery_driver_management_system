@@ -68,7 +68,8 @@ export const helperFunctions = {
     goodsType: GoodsType,
   ): boolean {
     if (goodsType === GoodsType.FRESH_FOOD) return config.freshFoodEnabled;
-    if (goodsType === GoodsType.GENERAL_GOODS || goodsType === GoodsType.AUTO_WAREHOUSE) {
+    if (goodsType === GoodsType.PRIORITY_VENDOR) return true;
+    if (goodsType === GoodsType.GENERAL_GOODS) {
       return config.generalGoodsEnabled;
     }
     if (goodsType === GoodsType.THI_CONG) return config.thiCongEnabled;

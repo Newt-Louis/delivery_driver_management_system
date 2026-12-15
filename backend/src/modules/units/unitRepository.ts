@@ -186,7 +186,7 @@ export function createGoodsType(unit: ReceivingUnitCode, body: UnitGoodsTypePayl
       unit,
       unitConfigId,
       name: body.name,
-      emoji: body.emoji,
+
       baseType: body.baseType,
       enabled: body.enabled ?? true,
       sortOrder: body.sortOrder ?? 0,
@@ -201,7 +201,7 @@ export function findGoodsType(id: string) {
       unit: true,
       unitConfigId: true,
       name: true,
-      emoji: true,
+
       baseType: true,
       enabled: true,
     },

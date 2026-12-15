@@ -9,7 +9,7 @@ Lifecycle chuẩn:
 1. `REGISTERED`
 2. `WAITING`
 3. `CALLED`
-4. `RECEIVING` hoặc `AUTO_WAREHOUSE_RECEIVING`
+4. `RECEIVING`
 5. `COMPLETED`
 6. `CANCELLED`
 7. `EXPIRED`
@@ -44,7 +44,7 @@ Ghi chú kiến trúc frontend:
 - Nếu không slot đang vận hành nào của đơn vị nhận loại hàng cho loại xe đó, lượt đầu FIFO của nhóm đơn vị + loại xe + loại hàng được xét mượn. Backend kiểm tra lại hàng chờ khi mở popup và trong giao dịch gọi xe.
 - Nút "Gọi lại" (xe `CALLED`) không mở popup chọn slot: gọi thẳng `PATCH /api/deliveries/:id/call` với `slotId` = slot hiện tại của xe (`doRecall` trong `useDashboard`). Backend nhận diện là gọi lại (`outcome: 'recalled'`): ghi event `RECALLED`, emit `delivery_called`/`queue_updated`/`slot_updated`, gửi web push; không đổi trạng thái, slot hay `calledTime`. Nút chỉ bị khoá trong lúc request đang chạy; chưa có chống spam (TODO trong `useDashboard.doRecall` và `deliveryService.callDelivery`).
 - Mỗi lần gọi lại là một event `RECALLED`, nên mốc đếm của job `auto-cancel-called-no-show` được tính lại từ lần gọi lại gần nhất. Tag "Chưa vào" trên dashboard và chỉ số `noShowRisk` vẫn tính từ `calledTime` (lần gọi đầu).
-- Badge trên tab đếm các lượt trong danh sách đang điều phối của đơn vị (`WAITING`, `CALLED`, `RECEIVING`, `AUTO_WAREHOUSE_RECEIVING`); tab `Tất cả` cộng các đơn vị trong scope. Số này không phụ thuộc bộ lọc hoặc giới hạn số dòng đang hiển thị, và không bao gồm lượt đã hủy, hoàn tất hay chưa check-in.
+- Badge trên tab đếm các lượt trong danh sách đang điều phối của đơn vị (`WAITING`, `CALLED`, `RECEIVING`); tab `Tất cả` cộng các đơn vị trong scope. Số này không phụ thuộc bộ lọc hoặc giới hạn số dòng đang hiển thị, và không bao gồm lượt đã hủy, hoàn tất hay chưa check-in.
 
 API:
 
@@ -91,7 +91,7 @@ Backend không build dashboard bằng mảng enum unit cố định. Nếu user 
 
 Hai số `totalRegisteredToday` và `totalCheckedInToday` của summary đếm theo ngày hiện tại của backend, theo thời điểm đăng ký hoặc check-in tương ứng. Nguồn gồm delivery vận hành và delivery history trong scope đơn vị, loại trùng theo `originalDeliveryId` khi bản vận hành còn tồn tại. Đăng ký mới phát `queue_updated` sau khi giao dịch thành công để dashboard làm mới; các socket và polling dự phòng hiện có tiếp tục hoạt động.
 
-Vai trò `RECEIVING` chỉ truy cập Dashboard trong nội bộ. Lượt `WAITING` chỉ xem. Với `CALLED`, nhân viên có thể gọi lại đúng slot hiện tại, hủy có lý do hoặc bắt đầu nhận. Chỉ `RECEIVING` và `AUTO_WAREHOUSE_RECEIVING` mới được hoàn tất. API mượn slot, tự điều phối, quản lý slot, báo cáo và phân tích thời gian nhận hàng dành cho các vai trò quản trị tương ứng.
+Vai trò `RECEIVING` chỉ truy cập Dashboard trong nội bộ. Lượt `WAITING` chỉ xem. Với `CALLED`, nhân viên có thể gọi lại đúng slot hiện tại, hủy có lý do hoặc bắt đầu nhận. Chỉ `RECEIVING` mới được hoàn tất. API mượn slot, tự điều phối, quản lý slot, báo cáo và phân tích thời gian nhận hàng dành cho các vai trò quản trị tương ứng.
 
 API lifecycle:
 
@@ -107,7 +107,7 @@ API lifecycle:
   - Emit `delivery_called`, `queue_updated`, `slot_updated`.
 - `PATCH /api/deliveries/:id/start-receiving`
   - Role: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING`.
-  - `CALLED -> RECEIVING` hoặc `AUTO_WAREHOUSE_RECEIVING`.
+  - `CALLED -> RECEIVING`.
 - `PATCH /api/deliveries/:id/complete`
   - Role: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING`.
   - Gọi `completeDelivery()`.
@@ -128,7 +128,7 @@ Service:
   - Lock delivery.
   - Lock slot.
   - Validate slot active, cùng khu vực và còn capacity. API vẫn cho chỉ định xe vào slot khác loại xe (sức chứa kiểm tra dưới lock), nhưng giao diện dashboard chỉ đưa ra slot cùng loại xe.
-  - Cùng đơn vị và khác đơn vị đều nhận xe đến giới hạn `maxCapacity`. Xe ở trạng thái `CALLED`, `RECEIVING` và `AUTO_WAREHOUSE_RECEIVING` đều tính là đang chiếm chỗ. Khung giờ giao hàng không ảnh hưởng việc gọi xe hay mượn slot.
+  - Cùng đơn vị và khác đơn vị đều nhận xe đến giới hạn `maxCapacity`. Xe ở trạng thái `CALLED`, `RECEIVING` đều tính là đang chiếm chỗ. Khung giờ giao hàng không ảnh hưởng việc gọi xe hay mượn slot.
   - Không cho gọi vào slot `MAINTENANCE`/`RESERVED`.
   - Chuyển loại xe tại slot chỉ do thao tác gọi thủ công; auto-assign vẫn dùng bộ lọc loại xe của slot và các quy tắc hàng hóa hiện có.
   - Idempotent nếu delivery đã được call vào đúng slot.

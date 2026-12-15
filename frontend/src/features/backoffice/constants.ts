@@ -22,7 +22,7 @@ export const STATUS_COLOR: Record<string, string> = {
 
 export const GOODS_LABELS: Record<GoodsType, string> = {
   FRESH_FOOD: 'Tươi sống',
-  AUTO_WAREHOUSE: 'Kho tự động',
+  PRIORITY_VENDOR: 'NCC Ưu tiên',
   GENERAL_GOODS: 'Hàng thường',
   THI_CONG: 'Thi công',
 };
@@ -32,7 +32,7 @@ export const BACKOFFICE_TABS: readonly [BackofficeTab, string, string][] = [
   ['slots', 'Quản lý Slot', 'Quản lý slot và cấu hình đơn vị nhận hàng theo quyền tài khoản.'],
   ['units', 'Cấu hình Đơn vị', 'Cấu hình khung giờ nhận hàng, slot booking và tự động hủy cho từng đơn vị.'],
   ['brand', 'Thương hiệu', 'Cấu hình logo và tên hiển thị cho từng đơn vị vận hành. Logo xuất hiện trên màn hình chờ và phiếu in.'],
-  ['awvendors', 'Kho tự động', 'Danh sách NCC được phép vào khu kho tự động. Tài xế nhập mã NCC khi đăng ký để được xếp vào slot kho tự động.'],
+  ['priorityvendors', 'NCC Ưu tiên', 'Danh sách NCC Ưu tiên của từng đơn vị trong khu vực.'],
   ['staff', 'Nhân viên', 'Quản lý thông tin nhân viên.'],
   ['devices', 'Thiết bị', 'Đăng ký và quản lý thiết bị (TV, PDA, tablet, máy quét) thuộc khu vực kinh doanh hiện tại.'],
 ];

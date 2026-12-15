@@ -1,5 +1,5 @@
 import { CarOutlined, EditOutlined, EnvironmentOutlined, InboxOutlined, PhoneOutlined, ShopOutlined, UserOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Descriptions, Form, Input, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Descriptions, Form, Input, Space, Typography } from 'antd';
 import { UNIT_FALLBACKS, type UnitBranding } from '../../../context/BrandingContext';
 import type { UnitConfig } from '../../../lib/types';
 import { GOODS_LABEL, VEHICLE_INFO } from '../constants';
@@ -11,13 +11,11 @@ type ReviewSubmitStepProps = {
   unitConfig: UnitConfig | null;
   brandUnits: Record<Unit, UnitBranding>;
   locationName: string;
-  awStatus: 'idle' | 'loading' | 'match' | 'nomatch';
-  awVendorName: string;
   submitError: string;
   onEditStep: (step: 1 | 2 | 3) => void;
 };
 
-export default function ReviewSubmitStep({ form, unitConfig, brandUnits, locationName, awStatus, awVendorName, submitError, onEditStep }: ReviewSubmitStepProps) {
+export default function ReviewSubmitStep({ form, unitConfig, brandUnits, locationName, submitError, onEditStep }: ReviewSubmitStepProps) {
   const receivingUnit = form.receivingUnit as Unit;
   const unitBrand = brandUnits[receivingUnit] ?? UNIT_FALLBACKS[receivingUnit];
   const unitDisplayName = unitConfig?.displayName || unitBrand?.displayName || form.receivingUnit;
@@ -37,7 +35,6 @@ export default function ReviewSubmitStep({ form, unitConfig, brandUnits, locatio
           { key: 'reference', label: 'Mã PO / Thi Công', children: <Typography.Text code>{form.poNumber}</Typography.Text> },
           { key: 'date', label: 'Ngày giao', children: form.deliveryDate.split('-').reverse().join('/') },
         ]} />
-        {awStatus === 'match' && <Tag color="success" className="mt-4">Kho tự động{awVendorName ? ` · ${awVendorName}` : ''}</Tag>}
       </Card>
 
       <Space wrap>

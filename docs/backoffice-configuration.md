@@ -24,7 +24,7 @@ Files:
 - `frontend/src/features/backoffice/tabs/SlotsTab.tsx`
 - `frontend/src/features/backoffice/tabs/BrandTab.tsx`
 - `frontend/src/features/backoffice/tabs/StaffUsersTab.tsx`
-- `frontend/src/features/backoffice/tabs/AWVendorTab.tsx`
+- `frontend/src/features/backoffice/tabs/PriorityVendorTab.tsx`
 - `frontend/src/features/backoffice/tabs/DevicesTab.tsx`
 - `frontend/src/features/backoffice/components/SlotModal.tsx`
 - `frontend/src/pages/Superadmin.tsx`
@@ -36,7 +36,7 @@ Tab và quyền:
 
 - `Người dùng`: chỉ `SUPERADMIN` trong `/superadmin`; quản trị staff cấp dưới của `ADMIN_LOC` nằm ở tab nhân viên.
 - `Cấu hình Đơn vị`: `SUPERADMIN`, `ADMIN_LOC`; thao tác config theo unit scope.
-- `Kho tự động`: `SUPERADMIN`, `ADMIN_LOC`; vendor phải gắn với `unitConfigId`/location-aware.
+- `NCC Ưu tiên`: `SUPERADMIN`, `ADMIN_LOC`; vendor phải gắn với `unitConfigId`/location-aware.
 - `Thiết bị`: `SUPERADMIN` (sau khi chọn BusinessLocation vận hành), `ADMIN_LOC`; đăng ký/sửa/vô hiệu hóa thiết bị qua `/api/devices`, luôn gắn với `businessLocationId` của tài khoản, không có ô chọn location.
 - `Nhân viên`: `ADMIN_LOC` quản trị `RECEIVING` và `CHECKIN`, đồng thời được thấy/sửa unit scope của `ADMIN_OPE` trong location. Modal thêm/sửa chia 2 cột; `Bộ phận / Ca làm việc` nằm trước, `Đơn vị được phép` là Select multiple nằm cuối. `SUPERADMIN` cũng dùng được tab này sau khi chọn BusinessLocation vận hành, với đầy đủ quyền tạo/sửa/reset mật khẩu/vô hiệu hóa các tài khoản `ADMIN_OPE`, `RECEIVING` và `CHECKIN` của location đó.
 - Zone/slot/goods types/time windows/receiving time config/unit brand: `SUPERADMIN`, `ADMIN_LOC` theo backend guard và unit operation scope.
@@ -50,7 +50,7 @@ Các tab cấu hình theo đơn vị không tự dựng danh sách unit ở fron
 - `UnitsTab`: render cấu hình hàng hóa, khung giờ được check-in (bật/tắt từng khung; không có khung nào bật = check-in cả ngày), phút nhận hàng ước tính mỗi xe, auto-cancel no-show và API tích hợp theo từng `UnitConfig`.
 - `ZonesTab`: tạo/sửa zone bằng `unitConfigId`; nhãn đơn vị lấy từ `UnitConfig.displayName/shortName/unit`.
 - `SlotsTab`: filter hiển thị slot bằng `slot.zone.unitConfig.id`, không bằng text `assignedUnit`; `SlotModal` cho ADMIN_LOC sắp xếp thứ tự ưu tiên loại hàng bằng kéo thả.
-- `AWVendorTab`: filter/tạo vendor bằng `unitConfigId`; backend tự lưu snapshot `unit` để tương thích public register.
+- `PriorityVendorTab`: filter/tạo vendor bằng `unitConfigId`; backend tự lưu snapshot `unit` để tương thích public register.
 
 Các constant unit legacy như `EMART`, `THISKYHALL`, `TENANT` không còn là source of truth cho UI cấu hình mới. Khi cần presentation chung, frontend dùng `frontend/src/lib/unitPresentation.ts` để lấy label/icon/màu/prefix từ `UnitConfig` metadata và chỉ fallback generic khi payload thiếu metadata.
 
@@ -81,9 +81,9 @@ Brand:
 - `/api/brand`
 - `/api/brand/mall`
 
-Auto warehouse vendors:
+NCC Ưu tiên:
 
-- `/api/aw-vendors`
+- `/api/priority-vendors`
 
 Devices:
 
@@ -98,7 +98,7 @@ Superadmin:
 - `/api/superadmin/slots`
 - `/api/superadmin/goods-types`
 - `/api/superadmin/time-windows`
-- `/api/superadmin/auto-warehouse-vendors`
+- `/api/superadmin/priority-vendors`
 - `/api/superadmin/devices`
 - `/api/superadmin/app-configs`
 - `/api/superadmin/receiving-time-configs`
@@ -112,9 +112,9 @@ Backend refactor hiện tại:
 - `/api/devices` dùng `backend/src/modules/devices/*`.
 - Các route tương ứng giữ vai trò controller mỏng: guard, parse request và trả response.
 
-`/api/aw-vendors` hiện đi qua `authenticate + enforceScope` và chỉ cho `SUPERADMIN`/`ADMIN_LOC` quản trị. List/create/update/delete đều resolve `UnitConfig` trong scope hiện tại rồi kiểm tra unit operation permission. Public check `/api/aw-vendors/check` vẫn mở cho register, nhưng khi client truyền `businessLocationId` hoặc `unitConfigId` thì vendor được match bằng `unitConfigId` để tránh lẫn dữ liệu giữa nhiều location có cùng mã unit.
+`/api/priority-vendors` hiện đi qua `authenticate + enforceScope` và chỉ cho `SUPERADMIN`/`ADMIN_LOC` quản trị. List/create/update/delete đều resolve `UnitConfig` trong scope hiện tại rồi kiểm tra unit operation permission. Public check `/api/priority-vendors/check` vẫn mở cho register, yêu cầu cả `businessLocationId` và `unitConfigId`; sau khi xác minh đơn vị thuộc khu vực thì vendor được match bằng `unitConfigId` để tránh lẫn dữ liệu giữa nhiều location có cùng mã unit.
 
-Schema `AutoWarehouseVendor` giữ cột `unit` như snapshot tương thích, nhưng unique nghiệp vụ mới là `unitConfigId + vendorCode`. Vì vậy cùng một mã NCC có thể tồn tại ở hai `BusinessLocation` khác nhau nếu chúng thuộc hai `UnitConfig` khác nhau.
+Schema `PriorityVendor` giữ cột `unit` như snapshot tương thích, nhưng unique nghiệp vụ mới là `unitConfigId + vendorCode`. Vì vậy cùng một mã NCC có thể tồn tại ở hai `BusinessLocation` khác nhau nếu chúng thuộc hai `UnitConfig` khác nhau.
 
 `UnitConfig` có thêm cấu hình tự động hủy xe đã gọi nhưng không vào:
 
@@ -184,7 +184,7 @@ Hai tab chỉ đọc, dùng toolbar responsive chung với tìm kiếm theo tên
 
 Tab `Thiết bị` được chuyển từ Superadmin sang Backoffice. Query `['devices', userId, businessLocationId]` gọi `GET /api/devices` (backend lọc theo `businessLocationId` của tài khoản) và chỉ bật khi tài khoản có khu vực vận hành hiện tại. Toolbar responsive có tìm kiếm theo tên, không có lọc location. Từ `lg` danh sách là bảng, dưới `lg` là Collapse theo từng dòng; có phân trang. Tạo và sửa mở modal; ô khu vực kinh doanh chỉ hiển thị, `businessLocationId` khi tạo luôn lấy từ tài khoản. Nút vô hiệu hóa gọi `DELETE /api/devices/:id` (soft deactivate) và bị khóa với thiết bị đã inactive. Thiết bị chỉ gửi secret mới nếu có nhập.
 
-NCC kho tự động và thiết bị đều được quản lý theo khu vực trong Backoffice, không có tab riêng trong Superadmin.
+NCC Ưu tiên và thiết bị đều được quản lý theo khu vực trong Backoffice, không có tab riêng trong Superadmin.
 
 ### API tích hợp và Receiving time configs trong Superadmin
 
@@ -192,4 +192,4 @@ Hai tab dùng toolbar responsive với tìm kiếm theo tên; Receiving time con
 
 ## Loại hàng của slot
 
-Slot có thể nhận và sắp ưu tiên bốn loại: hàng bảo quản nhiệt độ, hàng thường, thi công và kho tự động. Danh sách ưu tiên đồng thời xác định loại hàng slot được nhận; danh sách đầy đủ được lưu bằng `acceptedGoods` rỗng. Slot cũ được migration giữ phạm vi loại hàng trước đó, cần thêm kho tự động vào danh sách nếu muốn nhận thêm.
+Slot có thể nhận và sắp ưu tiên bốn loại: hàng bảo quản nhiệt độ, hàng thường, thi công và NCC Ưu tiên. Danh sách ưu tiên đồng thời xác định loại hàng slot được nhận; các loại đã chọn được lưu tường minh trong `acceptedGoods`. Slot cũ được migration giữ phạm vi loại hàng trước đó, cần thêm NCC Ưu tiên vào danh sách nếu muốn nhận thêm.

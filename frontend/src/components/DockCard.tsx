@@ -8,7 +8,7 @@ const statuses = {
   RESERVED: { label: 'Đặt trước', color: 'warning' },
   MAINTENANCE: { label: 'Bảo trì', color: 'default' },
 };
-const goods: Record<string, string> = { FRESH_FOOD: 'Tươi sống', AUTO_WAREHOUSE: 'Kho tự động', GENERAL_GOODS: 'Hàng thường', THI_CONG: 'Thi công' };
+const goods: Record<string, string> = { FRESH_FOOD: 'Tươi sống', PRIORITY_VENDOR: 'NCC Ưu tiên', GENERAL_GOODS: 'Hàng thường', THI_CONG: 'Thi công' };
 
 interface Props {
   slot: Slot;
@@ -19,7 +19,7 @@ interface Props {
 export default function DockCard({ slot, onStatusChange, canEdit }: Props) {
   const status = statuses[slot.status] ?? statuses.AVAILABLE;
   const unit = unitPresentation(slot.assignedUnit, slot.zone?.unitConfig);
-  const deliveries = slot.deliveries?.filter((d) => ['CALLED', 'RECEIVING', 'AUTO_WAREHOUSE_RECEIVING'].includes(d.status)) ?? [];
+  const deliveries = slot.deliveries?.filter((d) => ['CALLED', 'RECEIVING'].includes(d.status)) ?? [];
   return (
     <Card size="small" title={slot.name} extra={<Tag color={status.color}>{status.label}</Tag>}>
       <Space direction="vertical" size="small" style={{ width: '100%' }}>

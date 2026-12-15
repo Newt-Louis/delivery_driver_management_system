@@ -84,23 +84,23 @@ router.get('/time-windows', asyncHandler(async (req, res) => {
   await respond(res, Promise.resolve(superadminService.listTimeWindows(query)));
 }));
 
-router.get('/auto-warehouse-vendors', asyncHandler(async (req, res) => {
+router.get('/priority-vendors', asyncHandler(async (req, res) => {
   const query = SuperadminFormRequest.parseLocationQuery(req.query);
-  await respond(res, Promise.resolve(superadminService.listAutoWarehouseVendors(query)));
+  await respond(res, Promise.resolve(superadminService.listPriorityVendors(query)));
 }));
 
-router.post('/auto-warehouse-vendors', asyncHandler(async (req, res) => {
-  const body = SuperadminFormRequest.parseAutoWarehouseVendorCreate(req.body);
-  await respond(res, superadminService.createAutoWarehouseVendor(body, req.user), 201);
+router.post('/priority-vendors', asyncHandler(async (req, res) => {
+  const body = SuperadminFormRequest.parsePriorityVendorCreate(req.body);
+  await respond(res, superadminService.createPriorityVendor(body, req.user), 201);
 }));
 
-router.patch('/auto-warehouse-vendors/:id', asyncHandler(async (req, res) => {
-  const body = SuperadminFormRequest.parseAutoWarehouseVendorUpdate(req.body);
-  await respond(res, superadminService.updateAutoWarehouseVendor(req.params.id, body, req.user));
+router.patch('/priority-vendors/:id', asyncHandler(async (req, res) => {
+  const body = SuperadminFormRequest.parsePriorityVendorUpdate(req.body);
+  await respond(res, superadminService.updatePriorityVendor(req.params.id, body, req.user));
 }));
 
-router.delete('/auto-warehouse-vendors/:id', asyncHandler(async (req, res) => {
-  await respond(res, superadminService.deleteAutoWarehouseVendor(req.params.id, req.user));
+router.delete('/priority-vendors/:id', asyncHandler(async (req, res) => {
+  await respond(res, superadminService.deletePriorityVendor(req.params.id, req.user));
 }));
 
 router.get('/devices', asyncHandler(async (req, res) => {

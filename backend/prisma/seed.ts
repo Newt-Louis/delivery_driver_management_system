@@ -92,7 +92,7 @@ async function assertBootstrapEligible() {
     unitGoodsTypes,
     deliveryTimeWindows,
     receivingTimeConfigs,
-    autoWarehouseVendors,
+    priorityVendors,
     deliveries,
     deliveryHistories,
     deliveryHistoryEvents,
@@ -115,7 +115,7 @@ async function assertBootstrapEligible() {
     prisma.unitGoodsType.count(),
     prisma.deliveryTimeWindow.count(),
     prisma.receivingTimeConfig.count(),
-    prisma.autoWarehouseVendor.count(),
+    prisma.priorityVendor.count(),
     prisma.deliveryRegistration.count(),
     prisma.deliveryHistory.count(),
     prisma.deliveryHistoryEvent.count(),
@@ -144,7 +144,7 @@ async function assertBootstrapEligible() {
     ['UnitGoodsType', unitGoodsTypes],
     ['DeliveryTimeWindow', deliveryTimeWindows],
     ['ReceivingTimeConfig', receivingTimeConfigs],
-    ['AutoWarehouseVendor', autoWarehouseVendors],
+    ['PriorityVendor', priorityVendors],
     ['DeliveryRegistration', deliveries],
     ['DeliveryHistory', deliveryHistories],
     ['DeliveryHistoryEvent', deliveryHistoryEvents],
@@ -234,14 +234,6 @@ async function seedLocation(
         zoneId: zone.id,
       };
     }),
-  });
-
-  await db.unitGoodsType.createMany({
-    data: unitConfigs.flatMap((unit) => [
-      { unit: unit.unit, unitConfigId: unit.id, name: 'Hàng bảo quản nhiệt độ', emoji: '', baseType: GoodsType.FRESH_FOOD, sortOrder: 1 },
-      { unit: unit.unit, unitConfigId: unit.id, name: 'Hàng thường', emoji: '', baseType: GoodsType.GENERAL_GOODS, sortOrder: 2 },
-      { unit: unit.unit, unitConfigId: unit.id, name: 'Hàng thi công', emoji: '', baseType: GoodsType.THI_CONG, sortOrder: 3 },
-    ]),
   });
 
   const users = await Promise.all([

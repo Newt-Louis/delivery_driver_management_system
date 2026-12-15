@@ -137,7 +137,7 @@ router.get('/summary', authenticate, enforceScope, requireRole('SUPERADMIN', 'AD
     prisma.deliveryRegistration.count({ where: scopedDeliveryWhere(units, { status: DeliveryStatus.WAITING }) }),
     prisma.deliveryRegistration.count({ where: scopedDeliveryWhere(units, { status: DeliveryStatus.WAITING, goodsType: GoodsType.FRESH_FOOD }) }),
     prisma.deliveryRegistration.count({
-      where: scopedDeliveryWhere(units, { status: { in: [DeliveryStatus.RECEIVING, DeliveryStatus.AUTO_WAREHOUSE_RECEIVING, DeliveryStatus.CALLED] } }),
+      where: scopedDeliveryWhere(units, { status: { in: [DeliveryStatus.RECEIVING, DeliveryStatus.CALLED] } }),
     }),
     prisma.slot.count({ where: scopedSlotWhere(units, { status: SlotStatus.OCCUPIED }) }),
     prisma.slot.count({ where: scopedSlotWhere(units, { status: SlotStatus.AVAILABLE }) }),
@@ -231,7 +231,7 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
   const [allActive, allUpcoming, allSlots, goodsTypes] = await Promise.all([
     prisma.deliveryRegistration.findMany({
       where: scopedDeliveryWhere(units, {
-        status: { in: [DeliveryStatus.WAITING, DeliveryStatus.CALLED, DeliveryStatus.RECEIVING, DeliveryStatus.AUTO_WAREHOUSE_RECEIVING] },
+        status: { in: [DeliveryStatus.WAITING, DeliveryStatus.CALLED, DeliveryStatus.RECEIVING] },
       }),
       select: DISPATCH_ACTIVE_SELECT,
       orderBy: [{ checkinTime: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
@@ -323,7 +323,7 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
       slots.filter(slot => slot.zone.unitConfigId === unitConfig.id && !isManualSlotStatus(slot.status)), freeSlotIds);
     const called   = active.filter((d) => d.status === DeliveryStatus.CALLED);
     const receiving = active.filter((d) =>
-      d.status === DeliveryStatus.RECEIVING || d.status === DeliveryStatus.AUTO_WAREHOUSE_RECEIVING,
+      d.status === DeliveryStatus.RECEIVING,
     );
 
     const waitMins = waiting.filter((d) => d.checkinTime).map(

@@ -65,7 +65,7 @@ async function resolveScopedUnitConfig(req: Request, unitConfigId?: string, unit
 }
 
 async function getScopedVendor(req: Request, id: string) {
-  const vendor = await prisma.autoWarehouseVendor.findUnique({
+  const vendor = await prisma.priorityVendor.findUnique({
     where: { id },
     include: { unitConfig: { select: unitConfigSelect } },
   });
@@ -80,7 +80,7 @@ async function getScopedVendor(req: Request, id: string) {
   return vendor;
 }
 
-// GET /api/aw-vendors — admin location only, returns active + inactive vendors in scoped units
+// GET /api/priority-vendors — admin location only, returns active + inactive vendors in scoped units
 router.get('/', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC'), asyncHandler(async (req: Request, res: Response) => {
   await respond(res, (async () => {
     const unit = typeof req.query.unit === 'string' ? normalizeUnitCode(req.query.unit) : undefined;
@@ -88,7 +88,7 @@ router.get('/', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC
     const unitConfigIds = configs.map((config) => config.id);
     if (unitConfigIds.length === 0) return [];
 
-    const vendors = await prisma.autoWarehouseVendor.findMany({
+    const vendors = await prisma.priorityVendor.findMany({
       where: { unitConfigId: { in: unitConfigIds } },
       include: { unitConfig: { select: unitConfigSelect } },
       orderBy: [{ unit: 'asc' }, { vendorCode: 'asc' }],
@@ -97,7 +97,7 @@ router.get('/', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC
   })());
 }));
 
-// GET /api/aw-vendors/check?code=xxx&unit=<unit-code>&unitConfigId=... — public, check active vendor code
+// GET /api/priority-vendors/check?code=xxx&unit=<unit-code>&unitConfigId=... — public, check active vendor code
 router.get('/check', asyncHandler(async (req: Request, res: Response) => {
   const { code, unit, unitConfigId, businessLocationId } = req.query as {
     code?: string;
@@ -105,38 +105,29 @@ router.get('/check', asyncHandler(async (req: Request, res: Response) => {
     unitConfigId?: string;
     businessLocationId?: string;
   };
-  if (!code || !unit) {
-    res.status(400).json({ error: 'code and unit are required' });
+  if (!code || !unit || !unitConfigId || !businessLocationId) {
+    res.status(400).json({ error: 'code, unit, unitConfigId and businessLocationId are required' });
     return;
   }
   const normalizedUnit = normalizeUnitCode(unit);
-  const unitConfig = unitConfigId || businessLocationId
-    ? await prisma.unitConfig.findFirst({
-        where: {
-          unit: normalizedUnit,
-          isActive: true,
-          businessLocation: { isActive: true },
-          ...(unitConfigId ? { id: unitConfigId } : {}),
-          ...(businessLocationId ? { businessLocationId } : {}),
-        },
-        select: { id: true },
-      })
-    : null;
-  if ((unitConfigId || businessLocationId) && !unitConfig) {
+  const unitConfig = await prisma.unitConfig.findFirst({
+    where: { id: unitConfigId, businessLocationId, unit: normalizedUnit, isActive: true, businessLocation: { isActive: true } },
+    select: { id: true },
+  });
+  if (!unitConfig) {
     res.status(404).json({ error: 'Unit config not found' });
     return;
   }
-  const vendors = await prisma.autoWarehouseVendor.findMany({
+  const vendor = await prisma.priorityVendor.findFirst({
     where: {
       vendorCode: code.toUpperCase().trim(),
       unit: normalizedUnit,
-      ...(unitConfig ? { unitConfigId: unitConfig.id } : {}),
+      unitConfigId: unitConfig.id,
       active: true,
     },
-    take: 1,
+    select: { vendorName: true, vendorCode: true },
   });
-  const vendor = vendors[0] ?? null;
-  res.json({ isAutoWarehouse: !!vendor, vendor });
+  res.json({ isPriorityVendor: !!vendor, vendor });
 }));
 
 const publicSuggestionSchema = z.object({
@@ -145,7 +136,7 @@ const publicSuggestionSchema = z.object({
   q: z.string().trim().min(2).max(50),
 });
 
-// GET /api/aw-vendors/suggestions?... — public, scoped code suggestions for the manual register form
+// GET /api/priority-vendors/suggestions?... — public, scoped code suggestions for the manual register form
 router.get('/suggestions', publicReadLimiter, asyncHandler(async (req: Request, res: Response) => {
   const { businessLocationId, unitConfigId, q } = publicSuggestionSchema.parse(req.query);
   const unitConfig = await prisma.unitConfig.findFirst({
@@ -163,7 +154,7 @@ router.get('/suggestions', publicReadLimiter, asyncHandler(async (req: Request, 
     return;
   }
 
-  const vendors = await prisma.autoWarehouseVendor.findMany({
+  const vendors = await prisma.priorityVendor.findMany({
     where: {
       unitConfigId: unitConfig.id,
       active: true,
@@ -187,21 +178,21 @@ const createSchema = z.object({
   message: 'unitConfigId hoặc unit là bắt buộc.',
 });
 
-// POST /api/aw-vendors — admin only
+// POST /api/priority-vendors — admin only
 router.post('/', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC'), asyncHandler(async (req: Request, res: Response) => {
   await respond(res, (async () => {
     const body = createSchema.parse(req.body);
     const unitConfig = await resolveScopedUnitConfig(req, body.unitConfigId, body.unit);
     const vendorCode = body.vendorCode.toUpperCase().trim();
 
-    const exists = await prisma.autoWarehouseVendor.findFirst({
+    const exists = await prisma.priorityVendor.findFirst({
       where: { unitConfigId: unitConfig.id, vendorCode },
     });
     if (exists) {
       throw domainError.conflict(`Mã NCC "${vendorCode}" đã tồn tại cho đơn vị này.`);
     }
 
-    return prisma.autoWarehouseVendor.create({
+    return prisma.priorityVendor.create({
       data: {
         unit: unitConfig.unit as ReceivingUnitCode,
         unitConfigId: unitConfig.id,
@@ -223,7 +214,7 @@ const updateSchema = z.object({
   note: z.string().optional().nullable(),
 });
 
-// PATCH /api/aw-vendors/:id — admin only
+// PATCH /api/priority-vendors/:id — admin only
 router.patch('/:id', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC'), asyncHandler(async (req: Request, res: Response) => {
   await respond(res, (async () => {
     const vendor = await getScopedVendor(req, req.params.id);
@@ -232,14 +223,14 @@ router.patch('/:id', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMI
       ? await resolveScopedUnitConfig(req, body.unitConfigId)
       : vendor.unitConfig!;
     const vendorCode = body.vendorCode?.toUpperCase() ?? vendor.vendorCode;
-    const duplicate = await prisma.autoWarehouseVendor.findFirst({
+    const duplicate = await prisma.priorityVendor.findFirst({
       where: { unitConfigId: targetUnit.id, vendorCode, id: { not: vendor.id } },
       select: { id: true },
     });
     if (duplicate) throw domainError.conflict(`Mã NCC "${vendorCode}" đã tồn tại cho đơn vị này.`);
 
     try {
-      return await prisma.autoWarehouseVendor.update({
+      return await prisma.priorityVendor.update({
         where: { id: req.params.id },
         data: { ...body, unitConfigId: targetUnit.id, unit: targetUnit.unit, vendorCode },
         include: { unitConfig: { select: unitConfigSelect } },
@@ -253,11 +244,11 @@ router.patch('/:id', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMI
   })());
 }));
 
-// DELETE /api/aw-vendors/:id — admin only
+// DELETE /api/priority-vendors/:id — admin only
 router.delete('/:id', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC'), asyncHandler(async (req: Request, res: Response) => {
   await respond(res, (async () => {
     await getScopedVendor(req, req.params.id);
-    await prisma.autoWarehouseVendor.delete({ where: { id: req.params.id } });
+    await prisma.priorityVendor.delete({ where: { id: req.params.id } });
     return { deleted: true };
   })());
 }));

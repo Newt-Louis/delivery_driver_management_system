@@ -4,7 +4,6 @@ import { prisma } from '../lib/prisma';
 export const ACTIVE_SLOT_DELIVERY_STATUSES: DeliveryStatus[] = [
   DeliveryStatus.CALLED,
   DeliveryStatus.RECEIVING,
-  DeliveryStatus.AUTO_WAREHOUSE_RECEIVING,
 ];
 
 export const MANUAL_SLOT_STATUSES: SlotStatus[] = [

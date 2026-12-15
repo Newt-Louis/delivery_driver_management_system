@@ -59,7 +59,7 @@ Trang đăng ký `/register` hiện có:
 - Step 2 Thi Công nhập thông tin tài xế/xe/NCC, tự chọn loại xe và loại hàng; ngày giao là ngày hiện tại do backend xác định theo giờ Việt Nam, không chọn ngày trên lịch.
 - Ở step 2 của cả PO và Thi Công, mã NCC có gợi ý theo khu vực/đơn vị đã xác thực. Chọn gợi ý điền cả mã và tên; NCC không có trong danh sách vẫn có thể nhập tự do. Thông tin NCC do API bên thứ ba trả về tiếp tục được điền sẵn.
 - Đăng ký (cả `/register` và `/register-manual`) không chọn khung giờ và không bị giới hạn công suất. Khung giờ giao hàng chỉ chặn lúc check-in, xem `check-in-flow.md`.
-- Step 3 review đầy đủ dữ liệu đã chuẩn hóa rồi submit đăng ký. Nếu mã NCC khớp danh sách active của đơn vị đã xác thực, loại hàng hiển thị là “Kho tự động”; trong khi kiểm tra hoặc nếu không kiểm tra được, giao diện thông báo trạng thái tương ứng. Payload vẫn gửi loại hàng ban đầu và backend quyết định lại khi tạo lượt.
+- Step 3 review đầy đủ dữ liệu đã chuẩn hóa rồi submit đăng ký. Chỉ mã NCC trong kết quả xác thực SAP mới được xét ưu tiên. Mã ghi thêm và tên do API Thi Công trả về chỉ là thông tin. Nếu mã đã xác thực khớp danh sách active của đơn vị đã xác thực, loại hàng hiển thị là “NCC Ưu tiên”; trong khi kiểm tra hoặc nếu không kiểm tra được, giao diện thông báo trạng thái tương ứng. Payload vẫn gửi loại hàng ban đầu và backend quyết định lại khi tạo lượt.
 
 Wizard thủ công `/register-manual`:
 
@@ -98,14 +98,14 @@ API chính:
 - `GET /api/units/:unit/goods-types`
 - `GET /api/units/:unit/vehicle-availability`
 - `GET /api/units/order-codes`
-- `GET /api/aw-vendors/check`
-- `GET /api/aw-vendors/suggestions`
+- `GET /api/priority-vendors/check`
+- `GET /api/priority-vendors/suggestions`
 
 Module backend:
 
 - `backend/src/routes/deliveries.ts`: controller mỏng cho endpoint đăng ký và lifecycle delivery.
 - `backend/src/modules/deliveries/deliveryFormRequest.ts`: validate payload đăng ký, check-in lookup, call/cancel và query list.
-- `backend/src/modules/deliveries/deliveryRepository.ts`: query delivery, queue, resolve `UnitConfig`, duplicate theo ngày giao và auto-warehouse vendor.
+- `backend/src/modules/deliveries/deliveryRepository.ts`: query delivery, queue, resolve `UnitConfig`, duplicate theo ngày giao và NCC Ưu tiên.
 - `backend/src/modules/deliveries/deliveryService.ts`: tạo lượt đăng ký mới, thay thế lượt `REGISTERED` cũ cùng biển số/khu vực/ngày giao/mã PO hoặc Thi Công; Sunday fresh-food-only, history event, lịch sử đăng ký và response.
 - `backend/src/domain/vehiclePlate.ts`: chuẩn hóa và kiểm tra định dạng biển số theo loại xe; bản sao phía frontend tại `frontend/src/lib/vehiclePlate.ts`.
 - `backend/src/domain/driverPhone.ts`: chuẩn hóa (`+84` → `0`) và kiểm tra số điện thoại 10 số; bản sao phía frontend tại `frontend/src/lib/driverPhone.ts`.
@@ -153,7 +153,7 @@ Service:
 - Trường hợp dữ liệu cũ có nhiều lượt chưa kết thúc cùng biển số/khu vực/ngày, API trả lỗi yêu cầu nhân viên xử lý thay vì tự chọn hoặc xóa dữ liệu. Giao dịch đăng ký khóa theo khu vực, ngày và biển số, rồi khóa dòng trước khi cập nhật để đồng bộ với check-in.
 - Tra cứu check-in theo biển số lọc theo khu vực của nhân viên; trang track gửi khu vực public đang chọn khi tra cứu biển số. Nếu chưa chọn khu vực và có lượt tại nhiều khu vực, tra cứu yêu cầu chọn khu vực thay vì tự chọn một chuyến. Một đăng ký thay thế phát `queue_updated` cho đơn vị cũ và mới. Mã cũ không còn dòng vận hành: `/api/track/:code` trả 404 kèm `code: RegistrationSuperseded` (không tiết lộ mã mới), `/check-in-lookup` bằng mã cũ trả `409 RegistrationSuperseded` kèm mã hiện hành và số lần đăng ký trong ngày cho nhân viên.
 - Nếu unit bật `sundayFreshFoodOnly`, ngày Chủ nhật chỉ cho `FRESH_FOOD`.
-- `UnitGoodsType`, `DeliveryTimeWindow` và `AutoWarehouseVendor` có `unitConfigId` là scope chính; cột `unit` là code snapshot/compat cho API theo `:unit`.
+- `UnitGoodsType`, `DeliveryTimeWindow` và `PriorityVendor` có `unitConfigId` là scope chính; cột `unit` là code snapshot/compat cho API theo `:unit`.
 - Nếu unit có custom goods type enabled, frontend hiển thị danh mục custom đó; khi check-in, nếu không có khung giờ riêng cho custom type thì backend fallback về khung giờ của base goods type cùng unit.
 
 ## Luồng Online Trên `/register`

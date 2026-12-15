@@ -17,7 +17,7 @@ export default function DriverDeliveryCard({
   const stt = computeStt(delivery, allDeliveries);
   const minsUntil = minutesUntil(delivery.requestedTime);
   const isCalled = delivery.status === 'CALLED';
-  const isReceiving = ['RECEIVING', 'AUTO_WAREHOUSE_RECEIVING'].includes(delivery.status);
+  const isReceiving = (delivery.status === 'RECEIVING');
 
   return (
     <div

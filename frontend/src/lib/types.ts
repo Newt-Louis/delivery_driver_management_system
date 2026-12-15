@@ -1,14 +1,14 @@
 export type Role = 'SUPERADMIN' | 'ADMIN_LOC' | 'ADMIN_OPE' | 'RECEIVING' | 'CHECKIN';
 export type SlotStatus = 'AVAILABLE' | 'OCCUPIED' | 'RESERVED' | 'MAINTENANCE';
 export type ReceivingUnit = string;
-export type GoodsType = 'FRESH_FOOD' | 'AUTO_WAREHOUSE' | 'GENERAL_GOODS' | 'THI_CONG';
+export type GoodsType = 'FRESH_FOOD' | 'PRIORITY_VENDOR' | 'GENERAL_GOODS' | 'THI_CONG';
 export type VehicleType = 'TRUCK' | 'MOTORBIKE';
 export type DeliveryStatus =
   | 'REGISTERED'
   | 'WAITING'
   | 'CALLED'
   | 'RECEIVING'
-  | 'AUTO_WAREHOUSE_RECEIVING'
+
   | 'COMPLETED'
   | 'CANCELLED'
   | 'EXPIRED'
@@ -135,12 +135,12 @@ export interface DeliveryRegistration {
   assignedSlotId: string | null;
   assignedSlot: Slot | null;
   vehicleType: VehicleType;
-  autoWarehouse: boolean;
+  priorityVendor: boolean;
   ticketNumber: number | null;
   note: string | null;
   cancelReason?: string | null;
   unitGoodsTypeId: string | null;
-  unitGoodsType?: { id: string; name: string; emoji: string; baseType: GoodsType } | null;
+  unitGoodsType?: { id: string; name: string; baseType: GoodsType } | null;
   createdAt: string;
   updatedAt: string;
   callCount?: number;
@@ -236,7 +236,7 @@ export interface UnitGoodsType {
   id: string;
   unit: ReceivingUnit;
   name: string;
-  emoji: string;
+
   baseType: GoodsType;
   enabled: boolean;
   sortOrder: number;
@@ -316,7 +316,7 @@ export interface UnitDispatch {
 
 export type DispatchData = Record<string, UnitDispatch>;
 
-export interface AutoWarehouseVendor {
+export interface PriorityVendor {
   id: string;
   unit: ReceivingUnit;
   unitConfigId?: string | null;

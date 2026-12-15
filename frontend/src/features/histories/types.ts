@@ -14,7 +14,7 @@ export interface DeliveryHistoryItem {
   unitConfig?: Pick<UnitConfig, 'id' | 'unit' | 'displayName' | 'shortName' | 'icon' | 'logoUrl' | 'primaryColor' | 'businessLocationId'> | null;
   goodsType: GoodsType;
   vehicleType: VehicleType;
-  autoWarehouse: boolean;
+  priorityVendor: boolean;
   finalStatus: string;
   closeReason: string | null;
   ticketNumber: number | null;
@@ -80,7 +80,7 @@ export interface RegistrationHistoryItem {
   vehiclePlate: string;
   vehicleType: VehicleType;
   goodsType: GoodsType;
-  autoWarehouse: boolean;
+  priorityVendor: boolean;
   requestedTime: string | null;
   note: string | null;
   registrationSource: 'QUICK' | 'MANUAL' | null;
