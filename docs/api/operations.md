@@ -59,7 +59,6 @@ Object theo mã đơn vị trong phạm vi người dùng:
 {
   "EMART": {
     "unitConfig": { "id": "…", "unit": "EMART", "displayName": "Emart", "shortName": "Emart", "icon": "", "logoUrl": null, "primaryColor": "#…", "businessLocationId": "…" },
-    "goodsTypes": [ { "id": "…", "name": "…" } ],
     "active": [ /* chuyến WAITING/CALLED/RECEIVING của đơn vị */ ],
     "lentSlotRows": [ /* xe đơn vị khác đang ở slot của đơn vị này */ ],
     "upcoming": [ /* REGISTERED của ngày hôm nay (giờ Việt Nam) */ ],

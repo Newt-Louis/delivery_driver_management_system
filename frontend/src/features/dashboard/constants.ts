@@ -11,6 +11,13 @@ export const VEHICLE_FULL: Record<VehicleType, string> = {
   MOTORBIKE: 'Xe Máy',
 };
 
+export const GOODS_FILTER_OPTIONS: { value: GoodsType; label: string }[] = [
+  { value: 'FRESH_FOOD', label: 'Bảo quản nhiệt độ' },
+  { value: 'GENERAL_GOODS', label: 'Tổng hợp' },
+  { value: 'THI_CONG', label: 'Thi công' },
+  { value: 'PRIORITY_VENDOR', label: 'Nhà cung cấp ưu tiên' },
+];
+
 export const GOODS_LABEL: Record<GoodsType, string> = {
   FRESH_FOOD: 'Hàng bảo quản nhiệt độ',
   PRIORITY_VENDOR: 'NCC Ưu tiên',

@@ -31,7 +31,6 @@ export default function UnitTabView({
     return <Empty description="Không có dữ liệu" />;
   }
 
-  const goodsOptions = (unitDispatch.goodsTypes ?? []).map(type => ({ value: type.id, label: type.name }));
   return (
     <div>
       {!receivingOnly && (
@@ -43,7 +42,6 @@ export default function UnitTabView({
         </>
       )}
       <QueueTable
-        goodsOptions={goodsOptions}
         title={`Đang điều phối (${unitDispatch.active.length})`}
         receivingOnly={receivingOnly}
         // Own deliveries + other units' vehicles currently in this unit's slots (read-only rows).
@@ -55,7 +53,7 @@ export default function UnitTabView({
         onRecall={onRecall}
         actionLoading={actionLoading}
       />
-      <UpcomingSection goodsOptions={goodsOptions} deliveries={unitDispatch.upcoming} unit={unit} unitConfig={unitDispatch.unitConfig} />
+      <UpcomingSection deliveries={unitDispatch.upcoming} unit={unit} unitConfig={unitDispatch.unitConfig} />
     </div>
   );
 }

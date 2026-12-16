@@ -228,7 +228,7 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
   const { start: todayStart, end: tomorrowStart } = getVNDateRangeUtc(getVNDateKey(now));
   const oneHourLater = new Date(now.getTime() + 60 * 60 * 1000);
 
-  const [allActive, allUpcoming, allSlots, goodsTypes] = await Promise.all([
+  const [allActive, allUpcoming, allSlots] = await Promise.all([
     prisma.deliveryRegistration.findMany({
       where: scopedDeliveryWhere(units, {
         status: { in: [DeliveryStatus.WAITING, DeliveryStatus.CALLED, DeliveryStatus.RECEIVING] },
@@ -252,11 +252,6 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
       where: scopedSlotWhere(units, { isActive: true }),
       select: { id: true, name: true, assignedUnit: true, vehicleType: true, status: true, acceptedGoods: true, goodsPriority: true, autoAssign: true, zone: { select: { unitConfigId: true } } },
     }).then((slots) => slots.sort(compareSlotsForDisplay)),
-    prisma.unitGoodsType.findMany({
-      where: { unitConfigId: { in: units.map(unit => unit.id) } },
-      select: { id: true, name: true, unitConfigId: true },
-      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }, { id: 'asc' }],
-    }),
   ]);
 
   const businessLocationId = req.scope!.businessLocationId;
@@ -426,7 +421,6 @@ router.get('/dispatch', authenticate, enforceScope, requireRole('SUPERADMIN', 'A
 
     result[unit] = {
       unitConfig,
-      goodsTypes: goodsTypes.filter(type => type.unitConfigId === unitConfig.id).map(({ id, name }) => ({ id, name })),
       active: active.map((delivery) => {
         const row = compactOwnRow(delivery);
         if (delivery.status !== DeliveryStatus.WAITING || req.user?.role === 'RECEIVING') return row;

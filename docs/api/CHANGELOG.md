@@ -10,6 +10,10 @@ Quy ước:
 
 ---
 
+## 2026-12-16 — Bộ lọc loại hàng trên Dashboard
+
+- **BREAKING** — `GET /api/dashboard/dispatch` bỏ danh mục `goodsTypes` theo đơn vị. Client lọc theo `goodsType` trên từng chuyến.
+
 ## 2026-12-15 — NCC Ưu tiên
 
 - **BREAKING** — Loại hàng `AUTO_WAREHOUSE` đổi thành `PRIORITY_VENDOR`. Trạng thái nhận hàng chung là `RECEIVING`, event là `RECEIVING_STARTED`. Payload dùng `priorityVendor`. REST, Socket.IO và bộ lọc báo cáo dùng cùng giá trị.

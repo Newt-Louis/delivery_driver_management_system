@@ -1,13 +1,11 @@
 import { Button, Input, Select, Space, Typography } from 'antd';
-import { STATUS_FILTER_OPTIONS, VEHICLE_FILTER_OPTIONS } from '../constants';
+import type { GoodsType } from '../../../lib/types';
+import { GOODS_FILTER_OPTIONS, STATUS_FILTER_OPTIONS, VEHICLE_FILTER_OPTIONS } from '../constants';
 import type { StatusFilter, VehicleTypeFilter } from '../types';
 
-export type GoodsFilterOptions = { value: string; label: string }[];
-
 interface Props {
-  goodsOptions: GoodsFilterOptions;
-  goodsId?: string;
-  onGoods: (id?: string) => void;
+  goodsType?: GoodsType;
+  onGoods: (value?: GoodsType) => void;
   search: string;
   onSearch: (value: string) => void;
   statusFilter?: StatusFilter;
@@ -18,7 +16,7 @@ interface Props {
   onExport?: () => void;
 }
 
-export default function FilterBar({ goodsOptions, goodsId, onGoods, search, onSearch, statusFilter = 'ALL', onStatus, vehicleFilter, onVehicle, total, onExport }: Props) {
+export default function FilterBar({ goodsType, onGoods, search, onSearch, statusFilter = 'ALL', onStatus, vehicleFilter, onVehicle, total, onExport }: Props) {
   return (
     <Space wrap className="mb-3 w-full">
       <Input
@@ -46,14 +44,14 @@ export default function FilterBar({ goodsOptions, goodsId, onGoods, search, onSe
       <Select
         aria-label="Loại hàng"
         placeholder="Tất cả loại hàng"
-        value={goodsId}
+        value={goodsType}
         allowClear
         onChange={onGoods}
-        options={goodsOptions}
+        options={GOODS_FILTER_OPTIONS}
         popupMatchSelectWidth={false}
         style={{ width: 200 }}
       />
-      {(search || goodsId || statusFilter !== 'ALL' || vehicleFilter !== 'ALL') && <Typography.Text type="secondary">{total} kết quả</Typography.Text>}
+      {(search || goodsType || statusFilter !== 'ALL' || vehicleFilter !== 'ALL') && <Typography.Text type="secondary">{total} kết quả</Typography.Text>}
       {onExport && <Button color="green" variant="solid" onClick={onExport}>Xuất Excel</Button>}
     </Space>
   );

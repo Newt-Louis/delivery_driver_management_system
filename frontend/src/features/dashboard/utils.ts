@@ -1,4 +1,4 @@
-import type { DeliveryRegistration, DispatchData, UnitDispatch } from '../../lib/types';
+import type { DeliveryRegistration, DispatchData, GoodsType, UnitDispatch } from '../../lib/types';
 import { minutesSince } from '../../lib/utils';
 import {
   formatTicketCode as formatDynamicTicketCode,
@@ -118,7 +118,8 @@ export function formatDateTime(iso: string | null | undefined): string {
   });
 }
 
-export function matchesDeliveryFilter(delivery: DeliveryRegistration, query: string, vehicleFilter: VehicleTypeFilter) {
+export function matchesDeliveryFilter(delivery: DeliveryRegistration, query: string, vehicleFilter: VehicleTypeFilter, goodsType?: GoodsType) {
+  if (goodsType && delivery.goodsType !== goodsType) return false;
   if (vehicleFilter !== 'ALL' && delivery.vehicleType !== vehicleFilter) return false;
   if (!query) return true;
 
@@ -139,19 +140,18 @@ export function filterDispatchDeliveries(
   search: string,
   statusFilter: StatusFilter,
   vehicleFilter: VehicleTypeFilter,
-  goodsId?: string,
+  goodsType?: GoodsType,
 ) {
   const query = search.trim().toLowerCase();
   return deliveries
     .filter((delivery) => {
-      if (goodsId && delivery.unitGoodsTypeId !== goodsId) return false;
       if (statusFilter === 'RECEIVING') {
         if (!(delivery.status === 'RECEIVING')) return false;
       } else if (statusFilter !== 'ALL' && delivery.status !== statusFilter) {
         return false;
       }
 
-      return matchesDeliveryFilter(delivery, query, vehicleFilter);
+      return matchesDeliveryFilter(delivery, query, vehicleFilter, goodsType);
     })
     .sort((a, b) => {
       const statusA = STATUS_ORDER[a.status] ?? 9;
