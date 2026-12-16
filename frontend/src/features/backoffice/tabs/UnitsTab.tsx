@@ -225,10 +225,9 @@ function UnitConfigCard({ config, onSaved }: { config: UnitConfig; onSaved: () =
       <Flex justify="space-between" align="center" gap="small" wrap="wrap" className="mb-4 w-full">
         <Space size="small" className="min-w-0">
           <Avatar shape="square" src={config.logoUrl || undefined} style={{ backgroundColor: 'transparent' }}>{config.icon?.trim() || '🏬'}</Avatar>
-          <Space orientation="vertical" size={0} className="min-w-0">
-            <Tooltip title={config.displayName || config.unit}><Typography.Text strong ellipsis className="block max-w-36 sm:max-w-48">{config.displayName || config.unit}</Typography.Text></Tooltip>
-            <Typography.Text code type="secondary">{config.unit}</Typography.Text>
-          </Space>
+          <Typography.Title level={4} className="!m-0 max-w-36 break-words sm:max-w-48">
+            {config.displayName || config.unit}
+          </Typography.Title>
         </Space>
         {editing ? (
           <Space>

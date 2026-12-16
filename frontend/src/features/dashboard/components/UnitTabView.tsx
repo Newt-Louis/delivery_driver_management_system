@@ -35,7 +35,7 @@ export default function UnitTabView({
     <div>
       {!receivingOnly && (
         <>
-          <UnitHeader unit={unit} unitDispatch={unitDispatch} />
+          <UnitHeader unitDispatch={unitDispatch} />
           {/* Tạm ẩn gợi ý điều phối, chờ quyết định sử dụng lại hoặc bỏ.
           <AICard unitDispatch={unitDispatch} onAction={onSuggestionAction} />
           */}
