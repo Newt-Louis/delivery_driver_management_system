@@ -39,8 +39,7 @@ API đang dùng:
 
 Chức năng:
 
-- Quét/nhập mã đăng ký.
-- Tìm bằng biển số.
+- Ô “Nhập biển số xe hoặc mã đăng ký” gửi yêu cầu khi nhấn Enter hoặc Check-in. Chuỗi bắt đầu bằng chữ và dài hơn 9 ký tự được tra theo mã đăng ký. Với chuỗi bắt đầu bằng số, bỏ dấu cách, dấu chấm và dấu gạch ngang để đếm: 7–9 ký tự tra theo biển số, dài hơn tra theo mã đăng ký.
 - Check-in lượt hợp lệ.
 - Xem danh sách đăng ký của ngày hiện tại theo giờ Việt Nam và danh sách xe đã check-in đang chờ gọi (`WAITING`), theo thứ tự check-in. Xe đã được gọi và mọi trạng thái khác không xuất hiện trong danh sách này.
 - Export CSV danh sách xe đã check-in đang chờ gọi.
@@ -72,6 +71,7 @@ API:
   - Check delivery đúng ngày giao.
   - Gọi `checkInDelivery()`.
   - Nếu `registrationCode` là mã đã bị thay thế do tài xế đăng ký lại (xem `driver-registration.md`), trả `409 RegistrationSuperseded` với thông báo gồm thời điểm thay thế, mã hiện hành và số lần đăng ký của biển số trong ngày; nhân viên tra theo biển số hoặc dùng mã mới.
+  - Nếu tra cứu không tìm thấy lượt, API trả `404 NotFound` với thông báo tương ứng cho biển số hoặc mã đăng ký.
   - Tra theo biển số chấp nhận cả cách gõ có dấu `-`, `.` hoặc khoảng trắng.
   - Body có thể gửi `overrideDeliveryWindow: true` để xác nhận check-in ngoài khung giờ (chỉ có hiệu lực với `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`).
   - Emit realtime và trigger auto-assign.

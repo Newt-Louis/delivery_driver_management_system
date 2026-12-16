@@ -33,9 +33,9 @@ test('a late registration or lookup loses to the most recent visit, including an
   assert.equal(visitB(), true);
 });
 
-test('Track recognizes current and legacy registration codes and sends plates to scoped search', () => {
+test('Track recognizes location and unit registration codes and sends plates to scoped search', () => {
   const { looksLikeCode } = loadTs('../src/features/track/utils.ts', { require: () => ({}) });
-  for (const code of ['PVTABCD261026001', 'E12345678']) assert.ok(looksLikeCode(code));
+  for (const code of ['PVTABCD261026001', '1VTABCD2610261000']) assert.ok(looksLikeCode(code));
   for (const plate of ['51G55673', '59D255488', '51-G5 5673']) assert.equal(looksLikeCode(plate), false);
 });
 

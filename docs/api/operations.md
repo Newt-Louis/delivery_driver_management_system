@@ -41,6 +41,8 @@ Body `{ "businessLocationId": "…" }`: chọn khu vực vận hành cho phiên 
 
 Body `{ "registrationCode": "…"? , "vehiclePlate": "…"?, "overrideDeliveryWindow": false? }` (một trong hai mã). Check-in lượt `REGISTERED` hôm nay: chuyển `WAITING`, cấp `ticketNumber`. Gọi lại cho lượt đã `WAITING` trả lại lượt đó (không cấp số mới). Ngoài khung giờ giao hàng: `ADMIN_OPE` trở lên có thể gửi `overrideDeliveryWindow: true`.
 
+Khi không tìm thấy lượt, API trả `404 NotFound` với thông báo “Mã đăng ký không tồn tại.” hoặc “Không tìm thấy lượt đăng ký cho biển số xe này.” tùy theo trường được gửi. Mã đã bị thay thế trả `409 RegistrationSuperseded`.
+
 ### `PATCH /api/deliveries/:id/check-in`
 
 Body `{ "overrideDeliveryWindow": false? }`. Như trên, theo id.

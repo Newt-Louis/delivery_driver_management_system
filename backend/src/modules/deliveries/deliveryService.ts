@@ -396,8 +396,9 @@ export async function checkInLookup(body: CheckInLookupPayload, user: AuthUser |
 
   if (!user?.businessLocationId) throw domainError.forbidden('Không thể xác định khu vực vận hành hiện tại.');
   const delivery = await deliveryRepository.findDeliveryByLookup({ registrationCode, vehiclePlate, businessLocationId: user.businessLocationId });
+  const notFoundMessage = registrationCode ? 'Mã đăng ký không tồn tại.' : 'Không tìm thấy lượt đăng ký cho biển số xe này.';
   if (!delivery && registrationCode) await assertRegistrationNotSuperseded(registrationCode, user.businessLocationId);
-  if (!delivery) throw domainError.notFound('Không tìm thấy lượt đăng ký.');
+  if (!delivery) throw domainError.notFound(notFoundMessage);
 
   await ensureDeliveryAccess(user, delivery, 'checkin');
 
@@ -422,7 +423,7 @@ export async function checkInLookup(body: CheckInLookupPayload, user: AuthUser |
     deliveryWindow: { allowOverride: canOverrideDeliveryWindow(user?.role), override: Boolean(overrideDeliveryWindow) },
   });
 
-  if (!checkInResult.delivery) throw domainError.notFound('Không tìm thấy lượt đăng ký.');
+  if (!checkInResult.delivery) throw domainError.notFound(notFoundMessage);
 
   const { delivery: updated } = checkInResult;
   if (updated.status !== DeliveryStatus.WAITING) {

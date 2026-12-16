@@ -7,7 +7,7 @@ import { checkInByLookup, fetchRegisteredDeliveries, fetchWaitingDeliveries } fr
 import { useAuth } from '../../../context/AuthContext';
 import { WAITING_CSV_HEADERS } from '../constants';
 import type { CheckInMode } from '../types';
-import { buildWaitingCsvRows } from '../utils';
+import { buildWaitingCsvRows, parseCheckInInput } from '../utils';
 
 type CheckInErrorData = {
   error?: string;
@@ -25,14 +25,8 @@ function outsideWindowMessage(data: CheckInErrorData): string {
   return `${data.message ?? 'Quá khung giờ giao hàng quy định'}.${windows}`;
 }
 
-function getCheckInErrorMessage(error: unknown): string {
-  return (error as { response?: { data?: { message?: string } } })?.response?.data?.message
-    ?? 'Không tìm thấy xe hoặc đã check-in rồi';
-}
-
 export function useCheckIn() {
   const [input, setInput] = useState('');
-  const [mode, setMode] = useState<CheckInMode>('plate');
   const [result, setResult] = useState<DeliveryRegistration | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -58,15 +52,10 @@ export function useCheckIn() {
   const waitingList = [...(waiting.data ?? [])].sort((a, b) => new Date(a.checkinTime ?? 8640000000000000).getTime() - new Date(b.checkinTime ?? 8640000000000000).getTime());
   const registeredList = (registered.data ?? []).filter((delivery) => new Date(delivery.requestedTime ?? delivery.createdAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }) === day);
 
-  function changeMode(nextMode: CheckInMode) {
-    setMode(nextMode);
-    setInput('');
-    setResult(null);
-    setError('');
-  }
-
   function changeInput(value: string) {
-    setInput(value.toUpperCase());
+    setInput(value);
+    setError('');
+    setResult(null);
   }
 
   async function runCheckIn(lookupMode: CheckInMode, lookupInput: string, overrideDeliveryWindow: boolean) {
@@ -83,7 +72,7 @@ export function useCheckIn() {
     } catch (err: unknown) {
       const data = getCheckInErrorData(err);
       if (data?.error !== 'OutsideDeliveryWindow') {
-        setError(getCheckInErrorMessage(err));
+        setError(data?.message ?? 'Không thể check-in. Vui lòng thử lại.');
         return;
       }
       // CHECKIN bị chặn; ADMIN_OPE trở lên được hỏi xác nhận cho trường hợp đặc biệt.
@@ -108,7 +97,14 @@ export function useCheckIn() {
 
   function submitCheckIn(event: FormEvent) {
     event.preventDefault();
-    void runCheckIn(mode, input, false);
+    if (loading) return;
+    const lookup = parseCheckInInput(input);
+    if ('error' in lookup) {
+      setError(lookup.error);
+      setResult(null);
+      return;
+    }
+    void runCheckIn(lookup.mode, lookup.value, false);
   }
 
   function exportWaitingList(deliveries = waitingList) {
@@ -117,7 +113,6 @@ export function useCheckIn() {
 
   return {
     input,
-    mode,
     result,
     error,
     loading,
@@ -126,7 +121,6 @@ export function useCheckIn() {
     waiting,
     registered,
     changeInput,
-    changeMode,
     submitCheckIn,
     exportWaitingList,
   };

@@ -2,6 +2,21 @@ import type { DeliveryRegistration } from '../../lib/types';
 import { deliveryUnitPresentation, formatTicketCode as formatDynamicTicketCode } from '../../lib/unitPresentation';
 import { GOODS_LABEL, VEHICLE_LABEL } from './constants';
 
+export function parseCheckInInput(input: string): { mode: 'plate' | 'code'; value: string } | { error: string } {
+  const value = input.trim().toUpperCase();
+  if (!value) return { error: 'Vui lòng nhập biển số xe hoặc mã đăng ký.' };
+  if (/^[A-Z]/.test(value)) {
+    if (value.length <= 9) return { error: 'Mã đăng ký phải dài hơn 9 ký tự.' };
+    return { mode: 'code', value };
+  }
+  if (!/^\d/.test(value)) return { error: 'Vui lòng nhập biển số xe hoặc mã đăng ký bắt đầu bằng chữ hoặc số.' };
+
+  const plate = value.replace(/[\s.-]/g, '');
+  if (plate.length > 9) return { mode: 'code', value };
+  if (plate.length < 7) return { error: 'Biển số xe cần ít nhất 7 ký tự.' };
+  return { mode: 'plate', value: plate };
+}
+
 export function getTicketCode(delivery: DeliveryRegistration): string {
   return formatDynamicTicketCode(
     delivery.receivingUnit,

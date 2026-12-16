@@ -15,7 +15,7 @@ export default function CheckIn() {
   const [unitId, setUnitId] = useState<string>();
   useEffect(() => { setUnitId(undefined); }, [user?.businessLocationId]);
   const units = useQuery<UnitConfig[]>({ queryKey: ['check-in', 'units', user?.businessLocationId], queryFn: async () => (await api.get('/api/units/configs')).data, enabled: canFilter });
-  const { input, mode, result, error, loading, waitingList, registeredList, waiting, registered, changeInput, changeMode, submitCheckIn, exportWaitingList } = useCheckIn();
+  const { input, result, error, loading, waitingList, registeredList, waiting, registered, changeInput, submitCheckIn, exportWaitingList } = useCheckIn();
   const selectedUnit = canFilter ? unitId : undefined;
   const registeredRows = registeredList.filter((delivery) => !selectedUnit || delivery.unitConfigId === selectedUnit);
   const waitingRows = waitingList.filter((delivery) => !selectedUnit || delivery.unitConfigId === selectedUnit);
@@ -23,7 +23,7 @@ export default function CheckIn() {
     <Space orientation="vertical" size="large" className="w-full">
       <div><Typography.Text type="secondary">Bảo vệ / Security</Typography.Text><Typography.Title level={2}>Check-in xe vào cổng</Typography.Title></div>
       <Card>
-        <CheckInForm input={input} mode={mode} loading={loading} onInputChange={changeInput} onModeChange={changeMode} onSubmit={submitCheckIn} />
+        <CheckInForm input={input} loading={loading} onInputChange={changeInput} onSubmit={submitCheckIn} />
         {error && <Alert className="mt-3" type="error" showIcon title={error} />}
         {result && <CheckInResultCard delivery={result} />}
       </Card>
