@@ -77,6 +77,8 @@ HTTP 201. Body:
 | `manualRegistration` | không | `true` cho luồng thủ công |
 | `clientDevice` | không | `{ "mobile": true }` |
 
+Với đăng ký thủ công đã xác thực nhân sự, `vendorCode` và `vendorName` đều tùy chọn. Backend lưu tên độc lập và dùng mã để đối chiếu NCC ưu tiên của đơn vị. Với đăng ký nhanh, chỉ mã từ token xác thực được xét ưu tiên.
+
 Response: chuyến vừa tạo, có `registrationCode` (mã để theo dõi/check-in). Lỗi thường gặp: 409 biển số đã có lượt trong ngày, 400 sai định dạng biển số/SĐT.
 
 ## Theo Dõi Chuyến (Tài Xế)

@@ -12,6 +12,7 @@ function setup() {
   const state = { sequence: 0, archived: false };
   const tx = {
     $executeRaw: async () => {}, $queryRaw: async () => [],
+    unitGoodsType: { findFirst: async ({ where }) => ({ id: where.baseType }) },
     deliveryHistory: { findFirst: async () => state.archived ? { id: 'old' } : null },
     deliveryHistoryEvent: { deleteMany: async ({ where }) => { deletedEvents.push(where.deliveryRegistrationId); return { count: 1 }; } },
     pushSubscription: { deleteMany: async ({ where }) => { deletedPush.push(where.deliveryCode); return { count: 0 }; } },
@@ -34,6 +35,7 @@ function setup() {
   const restore = [];
   restore.push(replace('../modules/deliveries/deliveryRepository.ts', {
     prisma: { $transaction: async (fn) => fn(tx) },
+    findPriorityVendor: async (code, unit, id) => code === '001ABC' && unit === 'EMART' && id === 'u1' ? { id: 'vendor' } : null,
     resolveRegistrationUnitConfig: async ({ unitConfigId, businessLocationId }) => ({ id: unitConfigId, businessLocationId, businessLocation: { code: 'L1' }, sundayFreshFoodOnly: false }),
     findDuplicateRegistration: async ({ vehiclePlate, businessLocationId }) => rows.filter((r) => r.vehiclePlate === vehiclePlate && r.unitLocation === businessLocationId && !['COMPLETED', 'CANCELLED'].includes(r.status)),
     getRegistrationDailyCapacity: async () => null, getFullQueue: async () => [],
@@ -168,4 +170,38 @@ test('manual registration checks the role, selected location and both units on r
       await ctx.registerDelivery({ ...payload, vehiclePlate: '51C0000' + i }, {}, { ...staff, role });
     }
   } finally { ctx.cleanup(); }
+});
+
+test('manual entry and verified quick registration classify only eligible vendor codes', async () => {
+  const deliveryDate = require('../lib/dateVN.ts').getVNDateKey();
+  const verified = { kind: 'PO', deliveryDate, orderCode: payload.poNumber, receivingUnit: 'EMART', unitConfigId: 'u1', businessLocationId: 'loc1', goodsType: 'GENERAL_GOODS' };
+  const restore = replace('../modules/deliveries/quickRegistrationService.ts', {
+    verifyQuickRegistrationToken: (token) => token === 'verified-po' ? { ...verified, vendorCode: '001ABC' }
+      : token === 'verified-construction' ? { ...verified, kind: 'CONSTRUCTION' } : null,
+  });
+  const ctx = setup();
+  try {
+    const manual = await ctx.register({ ...payload, vendorCode: ' 001abc ', vendorName: '' });
+    assert.equal(manual.registrationSource, 'MANUAL');
+    assert.equal(manual.vendorCodeVerified, false);
+    assert.equal(manual.vendorCode, '001ABC');
+    assert.equal(manual.unitGoodsTypeId, 'PRIORITY_VENDOR');
+    assert.equal(manual.originalGoodsType, 'GENERAL_GOODS');
+    const freeCode = '00/ ab-' + 'x'.repeat(100);
+    const unknown = await ctx.register({ ...payload, vendorCode: freeCode });
+    assert.equal(unknown.vendorCode, freeCode.toUpperCase());
+    assert.equal(unknown.goodsType, 'GENERAL_GOODS');
+    const named = await ctx.register({ ...payload, vendorName: 'Nhà cung cấp A' });
+    assert.equal(named.vendorCode, null);
+    assert.equal(named.vendorName, 'Nhà cung cấp A');
+    const otherUnit = await ctx.register({ ...payload, vendorCode: '001ABC', unitConfigId: 'u2' });
+    assert.equal(otherUnit.priorityVendor, false);
+    const quick = await ctx.registerDelivery({ ...payload, deliveryDate, quickVerificationToken: 'verified-po' });
+    assert.equal(quick.registrationSource, 'QUICK');
+    assert.equal(quick.vendorCodeVerified, true);
+    assert.equal(quick.goodsType, 'PRIORITY_VENDOR');
+    const addedByDriver = await ctx.registerDelivery({ ...payload, deliveryDate, quickVerificationToken: 'verified-construction', vendorCode: '001ABC' });
+    assert.equal(addedByDriver.vendorCodeVerified, false);
+    assert.equal(addedByDriver.priorityVendor, false);
+  } finally { ctx.cleanup(); restore(); }
 });

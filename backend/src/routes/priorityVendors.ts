@@ -134,7 +134,7 @@ router.get('/check', asyncHandler(async (req: Request, res: Response) => {
 const publicSuggestionSchema = z.object({
   businessLocationId: z.string().min(1),
   unitConfigId: z.string().min(1),
-  q: z.string().trim().min(2).max(50),
+  q: z.string().trim().min(2),
 });
 
 // GET /api/priority-vendors/suggestions?... — public, scoped code suggestions for the manual register form

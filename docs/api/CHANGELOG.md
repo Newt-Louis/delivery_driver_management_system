@@ -10,6 +10,10 @@ Quy ước:
 
 ---
 
+## 2026-12-16 — NCC ưu tiên khi đăng ký thủ công
+
+- `POST /api/deliveries/register` nhận mã và tên NCC tùy chọn. Với lượt thủ công do nhân sự đăng ký, backend đối chiếu mã của đơn vị khi tạo lượt và xét lại khi check-in. Với lượt nhanh, mã dùng để xét ưu tiên lấy từ token xác thực. Response trả loại hàng đã chốt.
+
 ## 2026-12-16 — Bộ lọc loại hàng trên Dashboard
 
 - **BREAKING** — `GET /api/dashboard/dispatch` bỏ danh mục `goodsTypes` theo đơn vị. Client lọc theo `goodsType` trên từng chuyến.

@@ -48,7 +48,8 @@ export async function checkInDelivery<TArgs extends DeliveryFindArgs>(args: {
 
     const checkinTime = args.now ?? new Date();
     const vendorCode = currentRecord.vendorCode?.trim().toUpperCase();
-    const vendor = (currentRecord.vendorCodeVerified || currentRecord.priorityVendor) && vendorCode && currentRecord.unitConfigId
+    const canCheckVendor = currentRecord.registrationSource === 'MANUAL' || currentRecord.vendorCodeVerified || currentRecord.priorityVendor;
+    const vendor = canCheckVendor && vendorCode && currentRecord.unitConfigId
       ? await tx.priorityVendor.findFirst({ where: {
         vendorCode, unit: currentRecord.receivingUnit, unitConfigId: currentRecord.unitConfigId, active: true,
         unitConfig: { priorityVendorEnabled: true },

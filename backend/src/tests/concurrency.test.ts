@@ -19,7 +19,7 @@ import deliveryRoutes from '../routes/deliveries';
 import { autoCancelCalledNoShowDeliveries, closeDailyDeliveries } from '../modules/scheduler/deliveryJobs';
 import { reconcileSlots } from '../modules/slots/slotService';
 import { getVehicleAvailability } from '../modules/units/unitService';
-import { checkInLookup } from '../modules/deliveries/deliveryService';
+import { checkInLookup, registerDelivery } from '../modules/deliveries/deliveryService';
 import { findSupersededRegistration } from '../modules/registrationHistory/registrationHistoryRepository';
 import type { AuthUser } from '../middleware/auth';
 
@@ -549,6 +549,22 @@ test('check-in is blocked outside enabled delivery windows unless an operator co
       const ordinary = await checkInDelivery({ deliveryId: pending.id, resultArgs: {}, now: at('07:00') });
       assert.equal(ordinary.delivery?.goodsType, GoodsType.GENERAL_GOODS);
       assert.equal(ordinary.delivery?.priorityVendor, false);
+
+      const staff = await createAdminUser(scope);
+      const manual = await registerDelivery({
+        businessLocationId: scope.businessLocationId, unitConfigId: scope.unitConfigId, receivingUnit: ReceivingUnit.EMART,
+        driverName: 'Driver', driverPhone: '0900000000', vehiclePlate: '51C12345', vehicleType: VehicleType.TRUCK,
+        vendorName: '', vendorCode: '001', goodsType: GoodsType.GENERAL_GOODS, poNumber: 'PO', note: scope.prefix,
+        manualRegistration: true,
+      }, {}, { ...staff, role: 'SUPERADMIN', operationUnits: [], manageableUnits: [], unitPermissions: [], capabilities: [] });
+      assert.equal(manual.registrationSource, 'MANUAL');
+      assert.equal(manual.vendorCodeVerified, false);
+      assert.equal(manual.goodsType, GoodsType.GENERAL_GOODS);
+      await prisma.unitConfig.update({ where: { id: scope.unitConfigId }, data: { priorityVendorEnabled: true } });
+      await assert.rejects(checkInDelivery({ deliveryId: manual.id, resultArgs: {}, now: at('07:00') }), { code: 'OutsideDeliveryWindow' });
+      const reclassified = await checkInDelivery({ deliveryId: manual.id, resultArgs: {}, now: at('12:00') });
+      assert.equal(reclassified.delivery?.goodsType, GoodsType.PRIORITY_VENDOR);
+      assert.equal(reclassified.delivery?.originalGoodsType, GoodsType.GENERAL_GOODS);
 
       // Tắt khung giờ = cho check-in cả ngày.
       await prisma.deliveryTimeWindow.update({ where: { id: window.id }, data: { enabled: false } });

@@ -64,7 +64,7 @@ Trang đăng ký `/register` hiện có:
 Wizard thủ công `/register-manual`:
 
 1. Wizard dùng khu vực vận hành của phiên đăng nhập và danh sách đơn vị tài khoản được phép thao tác. SUPERADMIN chọn khu vực ở header nội bộ.
-2. Ngày giao hàng là ngày hiện tại theo giờ Việt Nam do backend trả; tài xế nhập tự do Mã PO / Thi Công hoặc dùng camera quét QR/Barcode hay chọn ảnh để điền mã. Không yêu cầu mã hoặc tên nhà cung cấp. Công suất của ngày hiện tại vẫn được kiểm tra.
+2. Ngày giao hàng là ngày hiện tại theo giờ Việt Nam do backend trả; tài xế nhập tự do Mã PO / Thi Công hoặc dùng camera quét QR/Barcode hay chọn ảnh để điền mã. Nhân sự có thể nhập riêng mã NCC, riêng tên hoặc bỏ trống cả hai. Ô mã là văn bản tự do. Từ hai ký tự có gợi ý của đơn vị; chọn gợi ý điền mã và tên, tên vẫn sửa được. Chỉ mã khớp chính xác mới được xét ưu tiên. Công suất của ngày hiện tại vẫn được kiểm tra.
 3. Nhập thông tin tài xế và phương tiện.
 4. Review và hoàn tất đăng ký.
 

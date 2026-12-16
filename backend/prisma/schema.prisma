@@ -278,6 +278,7 @@ model DeliveryRegistration {
   assignedSlotId     String?                @map("assigned_slot_id")
   assignedSlot       Slot?                  @relation("AssignedSlot", fields: [assignedSlotId], references: [id])
   vehicleType        VehicleType            @map("vehicle_type")
+  registrationSource RegistrationSource?    @map("registration_source")
   vendorCodeVerified Boolean                @default(false) @map("vendor_code_verified")
   priorityVendor     Boolean                @default(false) @map("priority_vendor")
   ticketNumber       Int?                   @map("ticket_number")

@@ -23,6 +23,7 @@ export type RegisterDeliveryPayload = {
 };
 
 export type RegisterDeliveryResponse = {
+  vendorName: string;
   registrationCode: string;
   goodsType: GoodsType;
 };

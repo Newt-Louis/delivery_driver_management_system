@@ -6,6 +6,7 @@ import { useThemeMode } from '../context/ThemeModeContext';
 import SuccessScreen from '../features/register-manual/components/SuccessScreen';
 import { REGISTER_FORM_NAME, STEP_HINTS, STEP_TITLES } from '../features/register-manual/constants';
 import { useRegisterForm } from '../features/register-manual/hooks/useRegisterForm';
+import { useManualVendorLookup } from '../features/register-manual/hooks/useManualVendorLookup';
 import DriverInfoStep from '../features/register-manual/steps/DriverInfoStep';
 import ReviewSubmitStep from '../features/register-manual/steps/ReviewSubmitStep';
 import ScheduleStep from '../features/register-manual/steps/ScheduleStep';
@@ -28,6 +29,8 @@ export default function RegisterManual() {
   } = register;
   const publicLocationLoading = registrationLocation.isLoading;
   const publicLocationError = registrationLocation.error;
+
+  const vendorLookup = useManualVendorLookup(form, step, Boolean(success));
 
   if (success) return <SuccessScreen info={success} onReset={resetForm} />;
 
@@ -69,9 +72,9 @@ export default function RegisterManual() {
 
           <Form<FormState> form={antForm} name={REGISTER_FORM_NAME} layout="vertical" requiredMark={false} component="div" onValuesChange={handleValuesChange}>
             {step === 1 && <UnitGoodsVehicleStep form={form} publicUnits={publicUnits} publicUnitsLoading={publicUnitsLoading} publicUnitsMsg={publicUnitsMsg} unitConfig={unitConfig} customGoodsTypes={customGoodsTypes} vehicleAvailability={vehicleAvailability} vehicleAvailabilityMsg={vehicleAvailabilityMsg} vehicleAvailabilityLoading={vehicleAvailabilityLoading} brandUnits={brandUnits} hasPublicLocation={Boolean(selectedLocationName)} set={set} />}
-            {step === 2 && <ScheduleStep form={form} manualReferenceLoading={manualReferenceLoading} manualReferenceError={manualReferenceError} sundayFreshFoodBlocked={sundayFreshFoodBlocked} set={set} onRetryManualReferenceCode={retryManualReferenceCode} />}
+            {step === 2 && <ScheduleStep form={form} vendorSuggestions={vendorLookup.suggestions} vendorFeedback={vendorLookup.feedback} manualReferenceLoading={manualReferenceLoading} manualReferenceError={manualReferenceError} sundayFreshFoodBlocked={sundayFreshFoodBlocked} set={set} onRetryManualReferenceCode={retryManualReferenceCode} />}
             {step === 3 && <DriverInfoStep form={form} rememberInfo={rememberInfo} setRememberInfo={setRememberInfo} />}
-            {step === 4 && <ReviewSubmitStep form={form} unitConfig={unitConfig} brandUnits={brandUnits} locationName={selectedLocationName} submitError={submitError} onEditStep={editStepFromReview} />}
+            {step === 4 && <ReviewSubmitStep form={form} isPriorityVendor={vendorLookup.isPriorityVendor} vendorFeedback={vendorLookup.feedback} unitConfig={unitConfig} brandUnits={brandUnits} locationName={selectedLocationName} submitError={submitError} onEditStep={editStepFromReview} />}
           </Form>
 
           <div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:justify-between">

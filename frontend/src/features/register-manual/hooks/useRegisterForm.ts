@@ -281,8 +281,6 @@ export function useRegisterForm() {
         driverName: form.driverName,
         driverPhone: normalizeDriverPhoneInput(form.driverPhone),
         vehiclePlate: form.vehiclePlate,
-        vendorName: form.vendorName,
-        vendorCode: form.vendorCode,
       }));
     }
     if (returnToReviewAfterEdit) {
@@ -336,7 +334,8 @@ export function useRegisterForm() {
       const res = await registerDelivery({
         businessLocationId: form.businessLocationId,
         unitConfigId: form.unitConfigId,
-        vendorName: '',
+        vendorName: form.vendorName.trim(),
+        vendorCode: form.vendorCode.trim() || undefined,
         manualRegistration: true,
         driverName: form.driverName,
         driverPhone: normalizeDriverPhoneInput(form.driverPhone),
@@ -354,7 +353,7 @@ export function useRegisterForm() {
         code: res.registrationCode,
         referenceCode: poNumber,
         vehiclePlate: plate,
-        vendorName: '',
+        vendorName: res.vendorName,
         driverName: form.driverName,
         receivingUnit: form.receivingUnit as Unit,
         unitDisplayName: unitConfig?.displayName || unitConfig?.shortName || form.receivingUnit,
@@ -394,6 +393,7 @@ export function useRegisterForm() {
       deliveryDate: '',
       note: '',
       poNumber: '',
+      vendorName: '',
       vendorCode: '',
     }));
   }

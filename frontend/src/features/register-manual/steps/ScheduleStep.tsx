@@ -2,12 +2,16 @@ import { CalendarOutlined, CameraOutlined, ReloadOutlined, UploadOutlined } from
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type { IScannerControls } from '@zxing/browser';
 import { createScanHints } from '../utils/scanner';
-import { Alert, Button, Card, Form, Input, Modal, Space, Typography } from 'antd';
+import { Alert, AutoComplete, Button, Card, Form, Input, Modal, Space, Typography } from 'antd';
 import FormFieldSlot from '../components/FormFieldSlot';
 import type { FormState, SetFormField } from '../types';
 
+import type { PriorityVendorSuggestion } from '../api';
+
 type ScheduleStepProps = {
   form: FormState;
+  vendorSuggestions: PriorityVendorSuggestion[];
+  vendorFeedback?: string;
   manualReferenceLoading: boolean;
   manualReferenceError: string;
   sundayFreshFoodBlocked: boolean;
@@ -15,7 +19,7 @@ type ScheduleStepProps = {
   onRetryManualReferenceCode: () => void;
 };
 
-export default function ScheduleStep({ form, manualReferenceLoading, manualReferenceError, sundayFreshFoodBlocked, set, onRetryManualReferenceCode }: ScheduleStepProps) {
+export default function ScheduleStep({ form, vendorSuggestions, vendorFeedback, manualReferenceLoading, manualReferenceError, sundayFreshFoodBlocked, set, onRetryManualReferenceCode }: ScheduleStepProps) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -103,9 +107,21 @@ export default function ScheduleStep({ form, manualReferenceLoading, manualRefer
           label="Mã PO / Thi Công"
           name="poNumber"
           rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập mã PO / Thi Công' }]}
-          className="!mb-0"
         >
           <Input size="large" placeholder="Nhập mã PO / Thi Công" autoComplete="off" suffix={<Button type="text" icon={<CameraOutlined style={{ fontSize: 24 }} />} aria-label="Quét mã QR hoặc barcode" onClick={() => setOpen(true)} />} />
+        </Form.Item>
+        <Form.Item<FormState> name="vendorCode" label="Mã nhà cung cấp (không bắt buộc)" extra={vendorFeedback}>
+          <AutoComplete
+            size="large"
+            allowClear
+            options={vendorSuggestions.map(vendor => ({
+              value: vendor.vendorCode, label: [vendor.vendorCode, vendor.vendorName].filter(Boolean).join(' · '), vendor,
+            }))}
+            onSelect={(_, option) => set('vendorName', option.vendor.vendorName)}
+          />
+        </Form.Item>
+        <Form.Item<FormState> name="vendorName" label="Tên nhà cung cấp (không bắt buộc)" className="!mb-0">
+          <Input size="large" autoComplete="organization" />
         </Form.Item>
         {manualReferenceError && <Alert className="mt-3" type="error" showIcon title={manualReferenceError} action={<Button size="small" icon={<ReloadOutlined />} onClick={onRetryManualReferenceCode}>Thử lại</Button>} />}
         {manualReferenceLoading && <Typography.Text type="secondary">Đang xác định ngày giao hàng...</Typography.Text>}

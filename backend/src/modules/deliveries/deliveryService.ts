@@ -226,8 +226,9 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
 
   const verifiedVendorCode = quickVerification?.vendorCode?.trim().toUpperCase();
   const resolvedVendorCode = verifiedVendorCode || body.vendorCode?.trim().toUpperCase();
-  const vendor = verifiedVendorCode
-    ? await deliveryRepository.findPriorityVendor(verifiedVendorCode, body.receivingUnit, unitConfig.id)
+  const priorityLookupCode = quickVerification ? verifiedVendorCode : resolvedVendorCode;
+  const vendor = priorityLookupCode
+    ? await deliveryRepository.findPriorityVendor(priorityLookupCode, body.receivingUnit, unitConfig.id)
     : null;
   const resolvedGoodsType = vendor ? GoodsType.PRIORITY_VENDOR : body.goodsType;
 
@@ -304,9 +305,10 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
         goodsType: resolvedGoodsType,
         originalGoodsType: body.goodsType,
         unitGoodsTypeId,
+        registrationSource,
         vendorCodeVerified: Boolean(verifiedVendorCode),
         poNumber: poNumber || null,
-        vendorCode: resolvedVendorCode ?? null,
+        vendorCode: resolvedVendorCode || null,
         requestedTime,
         priorityVendor: resolvedGoodsType === GoodsType.PRIORITY_VENDOR,
         note: body.note ?? null,

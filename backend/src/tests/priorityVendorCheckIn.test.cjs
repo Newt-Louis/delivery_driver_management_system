@@ -45,4 +45,15 @@ test('check-in rechecks scoped vendor before issuing ticket and stores classific
   current = { ...current, status: 'WAITING' };
   assert.equal((await checkInDelivery({ deliveryId: 'delivery', resultArgs: {} })).checkedIn, false);
   assert.equal(ticketCalls, 2);
+  active = true;
+  current = { ...current, status: 'REGISTERED', vendorCodeVerified: false, priorityVendor: false, goodsType: 'GENERAL_GOODS', originalGoodsType: 'GENERAL_GOODS' };
+  for (const source of [null, 'QUICK', 'MANUAL']) {
+    current.registrationSource = source;
+    const checked = await checkInDelivery({ deliveryId: 'delivery', resultArgs: {} });
+    assert.equal(checked.delivery.priorityVendor, source === 'MANUAL');
+  }
+  active = false;
+  current = { ...current, goodsType: 'PRIORITY_VENDOR', priorityVendor: true };
+  const removed = await checkInDelivery({ deliveryId: 'delivery', resultArgs: {} });
+  assert.equal(removed.delivery.goodsType, 'GENERAL_GOODS');
 });
