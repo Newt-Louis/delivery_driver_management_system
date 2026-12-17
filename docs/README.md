@@ -2,6 +2,19 @@
 
 Thư mục này chia tài liệu theo từng tính năng đang có trong hệ thống quản lý đăng ký, check-in, điều phối và theo dõi giao hàng.
 
+## Hướng dẫn sử dụng uat-v5.5.3
+
+Chọn file Word theo công việc của bạn.
+
+- [Tài xế và nhà cung cấp](user-manual/uat-v5.5.3/HDSD_Tai_xe_va_nha_cung_cap_uat-v5.5.3.docx)
+- [Nhân viên Check-in](user-manual/uat-v5.5.3/HDSD_Nhan_vien_Check_in_uat-v5.5.3.docx)
+- [Nhân viên nhận hàng](user-manual/uat-v5.5.3/HDSD_Nhan_vien_nhan_hang_uat-v5.5.3.docx)
+- [Admin Điều Phối](user-manual/uat-v5.5.3/HDSD_Admin_Dieu_phoi_uat-v5.5.3.docx)
+- [Admin Khu Vực](user-manual/uat-v5.5.3/HDSD_Admin_Khu_vuc_uat-v5.5.3.docx)
+- [Quản trị toàn hệ thống](user-manual/uat-v5.5.3/HDSD_Quan_tri_toan_he_thong_uat-v5.5.3.docx)
+
+## Tài liệu theo tính năng
+
 Mỗi file tập trung vào một miền nghiệp vụ riêng:
 
 - [auth-role-scope.md](auth-role-scope.md): đăng nhập, JWT, role và scope theo `BusinessLocation`.
