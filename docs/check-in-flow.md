@@ -35,7 +35,7 @@ File:
 API đang dùng:
 
 - `PATCH /api/deliveries/check-in-lookup`
-- `GET /api/deliveries?status=REGISTERED` và `GET /api/deliveries?status=WAITING`.
+- `GET /api/deliveries?status=REGISTERED` (backend chỉ trả lượt của ngày VN hiện tại) và `GET /api/deliveries?status=WAITING`.
 
 Chức năng:
 
@@ -59,14 +59,15 @@ Files:
 - `backend/src/routes/deliveries.ts`: controller mỏng cho endpoint `/api/deliveries/*`.
 - `backend/src/modules/deliveries/deliveryFormRequest.ts`: parse payload check-in lookup và các payload delivery khác.
 - `backend/src/modules/deliveries/deliveryRepository.ts`: query delivery/queue và attach call count.
-- `backend/src/modules/deliveries/deliveryService.ts`: điều phối check-in lookup, check-in by id, scope/unit-permission, audit, socket emit, track realtime và trigger auto-assign.
+- `backend/src/modules/deliveries/deliveryService.ts`: điều phối check-in lookup, scope/unit-permission, audit, socket emit, track realtime và trigger auto-assign.
 - `backend/src/services/checkInDelivery.ts`
 - `backend/src/services/ticketSequence.ts`
 
 API:
 
 - `PATCH /api/deliveries/check-in-lookup`
-  - Tìm delivery bằng `registrationCode` hoặc `vehiclePlate`.
+  - Tìm delivery bằng `registrationCode` hoặc `vehiclePlate`, chỉ trong lượt của ngày VN hiện tại.
+  - `registrationCode` được trim và viết hoa trước khi tra.
   - Role: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`, `CHECKIN`.
   - Check delivery đúng ngày giao.
   - Gọi `checkInDelivery()`.
@@ -75,9 +76,6 @@ API:
   - Tra theo biển số chấp nhận cả cách gõ có dấu `-`, `.` hoặc khoảng trắng.
   - Body có thể gửi `overrideDeliveryWindow: true` để xác nhận check-in ngoài khung giờ (chỉ có hiệu lực với `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`).
   - Emit realtime và trigger auto-assign.
-- `PATCH /api/deliveries/:id/check-in`
-  - Check-in bằng id.
-  - Role như trên; body tùy chọn `{ overrideDeliveryWindow: true }` như lookup.
 
 Service:
 

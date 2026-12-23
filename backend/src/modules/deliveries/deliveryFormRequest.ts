@@ -31,15 +31,11 @@ const quickVerifySchema = z.object({
 });
 
 const checkInLookupSchema = z.object({
-  registrationCode: z.string().optional(),
+  registrationCode: z.string().trim().toUpperCase().optional(),
   vehiclePlate: z.string().optional(),
   /** ADMIN_OPE trở lên xác nhận check-in ngoài khung giờ giao hàng. */
   overrideDeliveryWindow: z.boolean().optional(),
 });
-
-const checkInByIdSchema = z.object({
-  overrideDeliveryWindow: z.boolean().optional(),
-}).optional().default({});
 
 const callSchema = z.object({ slotId: z.string(), waitingOnly: z.boolean().optional() });
 
@@ -63,7 +59,6 @@ export const DeliveryFormRequest = {
     status: typeof query.status === 'string' ? query.status : undefined,
   }),
   parseCheckInLookup: (body: unknown): CheckInLookupPayload => checkInLookupSchema.parse(body),
-  parseCheckInById: (body: unknown): { overrideDeliveryWindow?: boolean } => checkInByIdSchema.parse(body ?? {}),
   parseCall: (body: unknown) => callSchema.parse(body),
   parseCancelReason: (body: unknown): string => cancelSchema.parse(body).reason,
 };

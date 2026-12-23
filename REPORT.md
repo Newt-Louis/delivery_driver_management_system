@@ -197,7 +197,6 @@ Quy ước:
 - Đổi `DeviceType.KIOSK` thành `DeviceType.FIXED_DEVICE`, thêm migration rename enum và bỏ cột `business_locations.kiosk_bg_url`.
 - Đổi tên certificate tự ký frontend Docker từ `kiosk.*` sang `frontend.*`.
 - Giữ `/api/deliveries/check-in-lookup` làm luồng check-in chuẩn cho trang `/check-in`.
-- Giữ `/api/deliveries/:id/check-in` để dùng cho màn hình danh sách/bấm check-in trực tiếp sau này.
 - Giữ CRUD `/api/devices` cho `SUPERADMIN` và `ADMIN_LOC`.
 - Ghi chú: `staff_pins` hiện là bảng dự phòng, không còn route kiosk terminal sử dụng.
 - Đã kiểm tra bằng `npx prisma format`, `npx prisma validate`, `npx prisma generate`, `npm run build` trong `backend`, `npm run build` trong `frontend`, `git diff --check`.
@@ -267,7 +266,7 @@ Quy ước:
 
 ### 2026-07-08 - Redis Cache Cho Auth User, Unit Permission Và App Config
 
-- Rà soát luồng `CHECKIN`/`RECEIVING`: các thao tác check-in lookup, check-in by id, manual call, auto-dispatch, start receiving, complete và cancel đều đi qua helper kiểm tra `user_unit_permissions`.
+- Rà soát luồng `CHECKIN`/`RECEIVING`: các thao tác check-in lookup, manual call, auto-dispatch, start receiving, complete và cancel đều đi qua helper kiểm tra `user_unit_permissions`.
 - Chuyển cache unit permission từ in-memory `Map` sang Redis key `auth:user:{userId}:unit-permissions`, cache miss mới query DB.
 - Thêm Redis cache user profile an toàn tại `auth:user:{userId}:profile`; auth middleware đọc session Redis rồi lấy user từ Redis/DB fallback, không đọc DB trên mọi request nữa.
 - Khi ADMIN_LOC/SUPERADMIN create/update/reset password/deactivate/delete user, backend refresh hoặc xóa Redis cache đúng user id; deactivate/delete cũng revoke session.
@@ -465,7 +464,7 @@ Quyết định 6c (người dùng chốt 2026-11-18): `queue_updated`/`slot_upd
 - Payload theo bề mặt, thay `include` cả hàng bằng `select` tường minh:
   - `GET /api/dashboard/dispatch`: `DISPATCH_ACTIVE_SELECT`/`DISPATCH_UPCOMING_SELECT`; bỏ mảng `slots` theo đơn vị (không màn hình nào đọc); `unitConfig` theo dòng chỉ gửi trên dòng mượn slot.
   - `GET /api/slots`, `/api/slots/all`: `SLOT_LIST_SELECT` dùng chung (bỏ `code`, `currentDeliveryId`, delivery chỉ còn trường docks dùng); gộp 3 hàm dựng danh sách slot trùng lặp về `slotRepository.listSlotsWithDeliveries`.
-  - `GET /api/deliveries/:id`: `findDeliveryDetail` riêng (có `assignedSlot.zone` cho panel); check-in giữ `findDeliveryWithSlot`.
+  - `GET /api/deliveries/:id`: `findDeliveryDetail` riêng (có `assignedSlot.zone` cho panel).
   - `GET /api/track/:code` + `track_updated`: `TRACK_SELECT` theo trường trang track dùng.
   - `GET /api/zones`: `slots[]` bỏ `code`. Socket `delivery_called` bỏ `slotCode`.
 - Socket: `emitQueueUpdated(scope)`/`emitSlotUpdated(scope)` chỉ phát tín hiệu `{ businessLocationId, unitConfigIds, at }`; mọi điểm emit (lifecycle, check-in, đăng ký, auto-assign, scheduler, seeding, slot service) không còn tải toàn bộ queue + slot để phát. `emitTrackUpdatesForScope(scope)` thay `emitTrackUpdatesForQueue`: chỉ xét phòng `track:{code}` đang có người nghe, một query lọc mã. Xoá code chết (`getFullQueue`/`getAllSlotsWithDeliveries`/`queueWhereForScope` của autoAssign, `deliveryRepository.getAllSlots`, `toPublicSlot(s)`).

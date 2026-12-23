@@ -121,7 +121,6 @@ Unit config API:
 Các thao tác sau đã enforce unit permission cho cả `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING`, `CHECKIN`:
 
 - `PATCH /api/deliveries/check-in-lookup`
-- `PATCH /api/deliveries/:id/check-in`
 - `PATCH /api/deliveries/:id/call`
 - `PATCH /api/deliveries/:id/start-receiving`
 - `PATCH /api/deliveries/:id/complete`

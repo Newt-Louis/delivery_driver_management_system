@@ -213,7 +213,7 @@ Quyền nhiều unit của `ADMIN_OPE`, `RECEIVING` và `CHECKIN` nằm trong b�
 3. Nếu cache miss, helper query `user_unit_permissions -> unit_configs`, ghi Redis rồi kiểm tra quyền.
 4. Khi ADMIN_LOC/SUPERADMIN cập nhật user hoặc unit permission, route user gọi `replaceUserUnitPermissions()` để replace DB và refresh Redis ngay.
 
-Các thao tác đã đi qua helper này gồm check-in lookup, check-in by id, manual call, auto-dispatch, start receiving, complete và cancel.
+Các thao tác đã đi qua helper này gồm check-in lookup, manual call, auto-dispatch, start receiving, complete và cancel.
 
 ## Frontend Workflow
 

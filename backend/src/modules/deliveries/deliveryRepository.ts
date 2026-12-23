@@ -70,6 +70,17 @@ export function localDayRange(date: Date): { start: Date; end: Date } {
   return getVNDateRangeUtc(getVNDateKey(date));
 }
 
+/** Lượt thuộc ngày giao VN của `date`: theo requestedTime, hoặc createdAt nếu không có requestedTime. */
+export function deliveryDayWhere(date: Date = new Date()): Prisma.DeliveryRegistrationWhereInput {
+  const { start, end } = localDayRange(date);
+  return {
+    OR: [
+      { requestedTime: { gte: start, lt: end } },
+      { requestedTime: null, createdAt: { gte: start, lt: end } },
+    ],
+  };
+}
+
 export function parseDeliveryDate(value?: string): Date | null {
   return parseDeliveryDateStartVN(value);
 }
@@ -226,6 +237,8 @@ export async function listDeliveries(args: {
   }
   if (args.goodsType) where.goodsType = args.goodsType;
   if (args.status) where.status = args.status as DeliveryStatus;
+  // Đăng ký chỉ được phép trong ngày, nên danh sách REGISTERED cũng chỉ lấy ngày VN hiện tại.
+  if (args.status === DeliveryStatus.REGISTERED) Object.assign(where, deliveryDayWhere());
 
   const deliveries = await prisma.deliveryRegistration.findMany({
     where,
@@ -287,6 +300,7 @@ export function findDeliveryByLookup(args: { registrationCode?: string; vehicleP
   return prisma.deliveryRegistration.findFirst({
     where: {
       ...(args.registrationCode ? { registrationCode: args.registrationCode } : { vehiclePlate: normalizeVehiclePlate(args.vehiclePlate!) }),
+      ...deliveryDayWhere(),
       unitConfig: { businessLocationId: args.businessLocationId },
     },
     orderBy: { createdAt: 'desc' },
@@ -329,13 +343,6 @@ export function findDeliveryDetail(id: string) {
         select: { id: true, name: true, vehicleType: true, zone: { select: { id: true, code: true, name: true } } },
       },
     },
-  });
-}
-
-export function findDeliveryWithSlot(id: string) {
-  return prisma.deliveryRegistration.findUnique({
-    where: { id },
-    include: { assignedSlot: true, unitConfig: { select: DELIVERY_UNIT_CONFIG_SELECT } },
   });
 }
 

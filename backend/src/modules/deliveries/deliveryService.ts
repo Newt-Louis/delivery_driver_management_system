@@ -478,69 +478,6 @@ export async function getDeliveryDetails(id: string, user: AuthUser | undefined)
   return { ...delivery, callCount };
 }
 
-export async function checkInById(id: string, user: AuthUser | undefined, body: { overrideDeliveryWindow?: boolean } = {}) {
-  const { overrideDeliveryWindow } = body;
-  const delivery = await deliveryRepository.findDeliveryWithSlot(id);
-  if (!delivery) throw domainError.notFound('Not found');
-
-  await ensureDeliveryAccess(user, delivery, 'checkin');
-
-  if (delivery.status === DeliveryStatus.WAITING) return delivery;
-  if (delivery.status !== DeliveryStatus.REGISTERED) {
-    throw domainError.badRequest('Cannot check in delivery in current status', 'Cannot check in delivery in current status', { delivery });
-  }
-
-  if (!isScheduledForToday(delivery.requestedTime)) {
-    throw domainError.badRequest(`Lượt này được lên lịch vào ${formatVNDate(delivery.requestedTime!)}. Chỉ check-in đúng ngày.`);
-  }
-
-  const checkInResult = await checkInDelivery({
-    deliveryId: delivery.id,
-    expectedUnitConfigId: delivery.unitConfigId,
-    resultArgs: { include: { assignedSlot: true, unitConfig: { select: DELIVERY_UNIT_CONFIG_SELECT } } },
-    actor: userActor(user),
-    deliveryWindow: { allowOverride: canOverrideDeliveryWindow(user?.role), override: Boolean(overrideDeliveryWindow) },
-  });
-
-  if (!checkInResult.delivery) throw domainError.notFound('Not found');
-
-  const { delivery: updated } = checkInResult;
-  if (updated.status !== DeliveryStatus.WAITING) {
-    throw domainError.conflict('Cannot check in delivery in current status', 'Cannot check in delivery in current status', { delivery: updated });
-  }
-
-  if (checkInResult.checkedIn) {
-    const scope = await getScopeForDelivery(updated);
-    await recordAuditLog({
-      ...userActor(user),
-      action: 'delivery.check_in',
-      targetType: 'DeliveryRegistration',
-      targetId: updated.id,
-      businessLocationId: scope.businessLocationId,
-      unitConfigId: scope.unitConfigId,
-      after: {
-        status: updated.status,
-        registrationCode: updated.registrationCode,
-        vehiclePlate: updated.vehiclePlate,
-        ticketNumber: updated.ticketNumber,
-      },
-      metadata: {
-        source: 'deliveries.id-check-in',
-        ...(checkInResult.deliveryWindowOverride ? { deliveryWindowOverride: true, deliveryWindows: checkInResult.deliveryWindowOverride.windows } : {}),
-      },
-    });
-    sendPushToDelivery(updated.registrationCode, {
-      status: 'WAITING', occurredAt: updated.checkinTime?.toISOString(),
-      title: 'Check-in thành công', body: `Xe ${updated.vehiclePlate} đã vào hàng chờ.`,
-      url: `/track/${updated.registrationCode}`,
-    }).catch(console.error);
-    emitQueueUpdated(scope);
-    emitTrackUpdatesForScope(scope).catch(console.error);
-    triggerAutoAssign(updated.receivingUnit, scope).catch(console.error);
-  }
-  return updated;
-}
-
 export async function getBorrowableSlots(id: string, user: AuthUser | undefined) {
   const delivery = await prisma.deliveryRegistration.findUnique({
     where: { id },
