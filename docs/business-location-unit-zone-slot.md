@@ -9,7 +9,7 @@ Cây vận hành chuẩn:
 Ý nghĩa:
 
 - `BusinessLocation`: khu vực/cơ sở vật lý.
-- `UnitConfig`: đơn vị nhận hàng trong khu vực. `unit` là code động do Superadmin tạo, không còn bị giới hạn bởi enum `EMART`/`THISKYHALL`/`TENANT` trong nghiệp vụ mới.
+- `UnitConfig`: đơn vị nhận hàng trong khu vực. `unit` là code động do Superadmin tạo.
 - `Zone`: khu/khu vực vận hành thuộc một unit.
 - `Slot`: vị trí nhận hàng/dock, có loại xe, sức chứa và trạng thái.
 
@@ -229,4 +229,4 @@ Khi một màn hình hiển thị tình trạng sức chứa của slot:
 - Nếu số xe lớn hơn `maxCapacity` (admin hạ sức chứa khi đang có xe), vẫn hiện đủ mỗi xe một dòng, kèm cảnh báo vượt sức chứa (`overCapacity`).
 - Chỗ trống của slot `MAINTENANCE`/`RESERVED` hiển thị là "Tạm ngưng"; slot `isActive = false` không hiển thị.
 - Xe tải và xe máy luôn tách thành hai nhóm riêng.
-- Nơi áp dụng: waiting screen (`GET /api/waiting-screen/board`, server trải sẵn từng dòng), xem `operational-screens.md`. Dashboard vốn mỗi xe một dòng nên không đổi.
+- Nơi áp dụng: waiting screen (`GET /api/waiting-screen/board`, server trải sẵn từng dòng), xem `operational-screens.md`. Dashboard hiển thị mỗi xe một dòng.

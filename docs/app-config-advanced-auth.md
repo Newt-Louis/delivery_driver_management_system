@@ -6,7 +6,6 @@ Hệ thống cần một bảng cấu hình chung để bật/tắt policy ứng
 
 - Xác thực theo IP tĩnh/nội bộ.
 - Face ID/WebAuthn/passkey.
-- Các cấu hình tương lai như màu sắc, chủ đề, nút, animation, policy thiết bị.
 
 ## Database
 
@@ -68,7 +67,7 @@ API:
 
 - `POST /api/auth/login`
   - Nếu static IP config bật và role nằm trong policy, IP phải hợp lệ.
-  - Face ID tạm dừng kể cả khi còn cấu hình cũ. Bốn route Face ID dưới đây được lưu để phát triển sau, hiện trả 404.
+  - Đăng nhập bằng mật khẩu. Bốn route Face ID dưới đây trả 404.
 - `POST /api/auth/face-id/register/options`
 - `POST /api/auth/face-id/register/verify`
 - `POST /api/auth/face-id/authenticate/options`
@@ -120,4 +119,3 @@ Quy tắc:
 - Config mặc định nên để `enabled: false` cho static IP và Face ID.
 - UI Superadmin mask value nếu `isSensitive = true` và không cho sửa nếu `isRuntimeEditable = false`.
 - Khi lưu từ Superadmin, backend invalidate Redis key `app-config:{key}` để request sau đọc giá trị mới.
-- Khi bật Face ID/WebAuthn thật, cần test trên HTTPS/domain đúng `rpId` và origin.

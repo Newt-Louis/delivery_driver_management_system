@@ -1,13 +1,12 @@
 # Tài Liệu API Cho App (Điện Thoại, TV, PDA)
 
-Tài liệu hợp đồng REST và Socket.IO mà app bên ngoài dùng. Phản ánh code tại 2026-11-18 (sau Việc 6 trong `PLAN.md`).
+Tài liệu hợp đồng REST và Socket.IO mà app bên ngoài dùng.
 
 | File | Nội dung |
 |---|---|
 | [public.md](public.md) | API không cần đăng nhập: đăng ký giao hàng, tra cứu/theo dõi chuyến, màn hình chờ (TV), brand, cấu hình đơn vị public, web push |
 | [operations.md](operations.md) | API nội bộ cần đăng nhập: đăng nhập/phiên, check-in, dashboard điều phối, vòng đời chuyến, slot |
 | [realtime.md](realtime.md) | Socket.IO: cách join phòng, danh sách event và payload |
-| [CHANGELOG.md](CHANGELOG.md) | Nhật ký thay đổi hợp đồng theo ngày, đánh dấu BREAKING |
 
 Không mô tả chi tiết ở đây: các API cấu hình của Backoffice/Superadmin (CRUD unit, zone, slot, user, thiết bị, NCC Ưu tiên, khung giờ, báo cáo, lịch sử, seeding). Các API đó chỉ dùng cho web quản trị; xem `docs/backoffice-configuration.md` và mã nguồn `backend/src/routes/*`.
 

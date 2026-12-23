@@ -86,7 +86,7 @@ Chạy thủ công việc đóng cuối ngày cho phạm vi người dùng.
 
 ## Vòng Đời Chuyến (`SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING`)
 
-Vai trò `RECEIVING` chỉ truy cập Dashboard trong nội bộ. Lượt `WAITING` chỉ xem. Với `CALLED`, nhân viên có thể gọi lại đúng slot hiện tại, hủy có lý do hoặc bắt đầu nhận. Chỉ `RECEIVING` mới được hoàn tất. API mượn slot, tự điều phối, quản lý slot, báo cáo và phân tích thời gian nhận hàng dành cho các vai trò quản trị tương ứng.
+Vai trò `RECEIVING` chỉ truy cập Dashboard trong nội bộ. Lượt `WAITING` chỉ xem. Với chuyến `CALLED` đã có slot, nhân viên chỉ được **Bắt đầu nhận**. Khi chuyến chuyển sang `RECEIVING`, thao tác tiếp theo duy nhất là **Hoàn tất**. Quyền áp dụng theo khu vực và đơn vị nhận của chuyến, kể cả khi xe mượn slot của đơn vị khác trong cùng khu vực. API gọi xe (kể cả gọi lại) và hủy chuyến thủ công trả `403` cho tài khoản nhân viên nhận hàng. API mượn slot, tự điều phối, quản lý slot, báo cáo và phân tích thời gian nhận hàng dành cho các vai trò quản trị tương ứng.
 
 Người dùng phải có quyền trên **đơn vị của chuyến**. Chuyến khác khu vực hoặc ngoài đơn vị được cấp trả `403`.
 
@@ -120,6 +120,8 @@ Cả `sameUnit` và `otherUnits` đều yêu cầu còn chỗ (`activeCount < ma
 
 ### `PATCH /api/deliveries/:id/call`
 
+Vai trò được phép: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`.
+
 Body `{ "slotId": "…", "waitingOnly": true }` khi xác nhận mượn từ dashboard. Trường `waitingOnly` tùy chọn; khi bật, trả 409 nếu xe đã rời hàng chờ.
 
 - Chuyến `WAITING`: kiểm tra lượt trong transaction trước khi gọi vào slot (`CALLED`), gửi thông báo cho tài xế.
@@ -135,6 +137,8 @@ Body `{ "slotId": "…", "waitingOnly": true }` khi xác nhận mượn từ das
 `RECEIVING` → `COMPLETED`, giải phóng slot, tự gọi xe chờ tiếp theo vào slot vừa trống (theo đơn vị sở hữu slot).
 
 ### `PATCH /api/deliveries/:id/cancel`
+
+Vai trò được phép: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`.
 
 Body `{ "reason": "…" }` (ít nhất 3 ký tự). Huỷ chuyến chưa kết thúc, giải phóng slot nếu có.
 
@@ -158,7 +162,7 @@ Body `{ "status": "AVAILABLE" | "OCCUPIED" | "RESERVED" | "MAINTENANCE" }`. `MAI
 
 ### `PATCH /api/slots/:id/assign`
 
-Body `{ "deliveryId": "…" }`: gán chuyến vào slot (luồng cũ; dashboard dùng `PATCH /api/deliveries/:id/call`).
+Body `{ "deliveryId": "…" }`: gán chuyến vào slot (Dashboard dùng `PATCH /api/deliveries/:id/call`).
 
 ### `POST /api/slots/:id/reconcile`, `POST /api/slots/reconcile`
 

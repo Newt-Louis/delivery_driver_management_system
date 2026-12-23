@@ -61,14 +61,6 @@ Nội dung:
   - `maxErrorRate < 1`
   - `p95 < 1500`
 
-## Lỗi Từng Bắt Được
-
-Load test đã bắt lỗi sinh `registrationCode` bằng `count + 1` gây 500 khi đồng thời. Đã fix bằng:
-
-- Model `RegistrationSequence`
-- Service `reserveRegistrationCode()`
-- Migration `20260701090000_add_registration_sequences`
-
 ## Lưu Ý
 
 - Test cần PostgreSQL local.

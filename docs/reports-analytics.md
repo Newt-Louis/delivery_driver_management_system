@@ -61,7 +61,7 @@ Models:
 - `Slot`
 - `ReceivingTimeConfig`
 
-Từ giai đoạn 3, danh sách lịch sử giao hàng đọc từ `delivery_history`; timeline chi tiết đọc từ `delivery_history_events`. Các API này thuộc route `/api/histories`, không nằm trong `/api/reports`.
+Danh sách lịch sử giao hàng đọc từ `delivery_history`; timeline chi tiết đọc từ `delivery_history_events`. Các API này thuộc route `/api/histories`, không nằm trong `/api/reports`.
 
 ## Quyền
 

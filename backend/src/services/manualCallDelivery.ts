@@ -118,7 +118,6 @@ export async function manualCallDelivery(args: {
   deliveryId: string;
   slotId: string;
   calledByUserId: string;
-  recallOnly?: boolean;
   waitingOnly?: boolean;
   actor?: HistoryActor;
 }): Promise<ManualCallResult> {
@@ -137,9 +136,6 @@ export async function manualCallDelivery(args: {
 
     if (args.waitingOnly && delivery.status !== DeliveryStatus.WAITING) {
       return { outcome: 'invalid_status', delivery, message: 'Xe không còn trong hàng chờ.' };
-    }
-    if (args.recallOnly && (delivery.status !== DeliveryStatus.CALLED || delivery.assignedSlotId !== args.slotId)) {
-      return { outcome: 'invalid_status', delivery, message: 'Nhân viên nhận hàng chỉ được gọi lại xe đang được gọi vào slot hiện tại.' };
     }
 
     if (!CALLABLE_STATUSES.includes(delivery.status)) {

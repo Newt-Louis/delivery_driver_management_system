@@ -2,7 +2,7 @@
 
 ## Mục Tiêu
 
-`Device` là registry thiết bị thuộc một `BusinessLocation`. Hiện tại hệ thống giữ CRUD thiết bị để phục vụ các policy thiết bị hoặc luồng xác thực nâng cao sau này, nhưng không còn route kiosk terminal sử dụng trực tiếp.
+`Device` là registry thiết bị thuộc một `BusinessLocation`. Quản trị viên đăng ký, cập nhật và ngừng sử dụng thiết bị trong phạm vi được cấp.
 
 ## Database
 
@@ -42,16 +42,8 @@ Nguyên tắc bảo mật:
 
 - Không bao giờ trả `deviceSecretHash` ra API response.
 - Khi tạo/cập nhật secret, backend hash bằng bcrypt.
-- Nếu xây dựng lại luồng thiết bị sau này, phải có API riêng theo từng nhiệm vụ và không dùng một endpoint đi xuyên toàn bộ lifecycle.
 
 ## Frontend
 
 - Tab `Thiết bị` trong `/backoffice`: `frontend/src/features/backoffice/tabs/DevicesTab.tsx`, API helper trong `frontend/src/features/backoffice/api.ts`.
 - Hiển thị cho `ADMIN_LOC` và `SUPERADMIN` (sau khi chọn khu vực vận hành), dùng `/api/devices`; không có ô chọn location, thiết bị mới luôn thuộc `businessLocationId` của tài khoản.
-- `/superadmin` không còn tab Devices; route backend `/api/superadmin/devices` vẫn còn nhưng không có UI gọi.
-
-## Ghi Chú
-
-- Route `/api/checkin` và frontend `/kiosk` đã bị loại bỏ.
-- `Device` vẫn được giữ lại vì có thể dùng cho kiểm soát thiết bị cố định, IP nội bộ, PDA, TV hoặc policy đăng nhập theo thiết bị trong giai đoạn sau.
-- `staff_pins` đã bị loại bỏ trong giai đoạn 3; thiết bị vẫn được giữ cho các policy thiết bị hoặc xác thực nâng cao sau này.

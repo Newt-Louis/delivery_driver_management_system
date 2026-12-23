@@ -80,7 +80,7 @@ export async function cancelDelivery(
   deliveryId: string,
   reason: string,
   actor: HistoryActor = {},
-  options: { message?: string; calledOnly?: boolean } = {},
+  options: { message?: string } = {},
 ): Promise<CancelDeliveryResult> {
   return prisma.$transaction(async (tx) => {
     await lockDelivery(tx, deliveryId);
@@ -92,7 +92,7 @@ export async function cancelDelivery(
     if (delivery.status === DeliveryStatus.CANCELLED) {
       return { outcome: 'already_cancelled', delivery, changed: false, releasedSlotId: null };
     }
-    if (NON_CANCELLABLE_STATUSES.includes(delivery.status) || (options.calledOnly && delivery.status !== DeliveryStatus.CALLED)) {
+    if (NON_CANCELLABLE_STATUSES.includes(delivery.status)) {
       return { outcome: 'invalid_status', delivery, changed: false, releasedSlotId: null };
     }
 

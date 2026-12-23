@@ -52,7 +52,6 @@ Hàm chính:
 - Slot nhận các loại nằm trong `acceptedGoods`, bao gồm `PRIORITY_VENDOR` nếu được cấu hình; nếu `acceptedGoods` rỗng thì chỉ nhận ba loại thông thường.
 - NCC Ưu tiên tham gia `goodsPriority` như các loại hàng khác; slot vẫn có thể chỉ nhận riêng loại này nếu cấu hình như vậy.
 - Slot mới tạo trong Backoffice mặc định chỉ nhận ba loại thông thường; muốn nhận NCC Ưu tiên cần thêm loại đó và đặt thứ tự. Slot đã tồn tại không tự đổi. Các slot được xét theo sức chứa còn lại và tên slot trước khi xét ưu tiên hàng trong từng slot, nên thứ tự không bảo đảm chọn một slot cụ thể khi nhiều slot nhận cùng loại hàng.
-- Migration giữ thứ tự slot hiện có. Slot cũ đã chọn đủ bốn loại được chuyển sang danh sách tường minh.
 - `goodsPriority` chỉ sắp thứ tự ưu tiên trong phạm vi hàng slot được nhận, không cho phép auto-assign đưa loại hàng không được nhận vào slot.
 - `maxCapacity` cho phép nhiều xe trong một slot, đặc biệt xe máy.
 - Tổng sức chứa của một unit/vehicle là tổng `Slot.maxCapacity` của các slot active phù hợp; ví dụ 5 slot xe tải, mỗi slot 2 chỗ, thì auto assign chỉ dừng khi đủ 10 active deliveries.
@@ -86,4 +85,4 @@ Sau khi assign:
 
 ## Sau Khi Xe Mượn Slot Rời Slot
 
-- `complete`, `cancel` và job `auto-cancel-called-no-show` gọi `triggerAutoAssignForReleasedSlot(releasedSlotId, …)`: auto-assign chạy cho đơn vị **sở hữu slot vừa giải phóng** (`slot.assignedUnit` + `zone.unitConfigId`). Trước đây hàm được gọi với đơn vị của xe nhưng scope là slot của đơn vị khác, nên khi xe mượn slot rời đi thì slot cho mượn không được tự gọi xe mới cho tới sự kiện kế tiếp.
+- `complete`, `cancel` và job `auto-cancel-called-no-show` gọi `triggerAutoAssignForReleasedSlot(releasedSlotId, …)`: auto-assign chạy cho đơn vị **sở hữu slot vừa giải phóng** (`slot.assignedUnit` + `zone.unitConfigId`).

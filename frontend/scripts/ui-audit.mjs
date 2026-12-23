@@ -49,13 +49,18 @@ const rules = [
     message: 'Use an approved named token instead of a raw color literal.',
   },
   {
+    name: 'hand-built modal overlay',
+    pattern: /\bfixed\s+inset-0\b/g,
+    message: 'Use an Ant Design overlay component.',
+  },
+  {
     name: 'gradient utility',
     pattern: /\b(?:bg-gradient-(?:to|radial|conic)-\w+|from-[\w[\]-]+|via-[\w[\]-]+|to-[\w[\]-]+)\b/g,
     message: 'Gradients are not part of the approved default UI system.',
   },
   {
     name: 'unapproved palette utility',
-    pattern: /\b(?:bg|text|border|ring|fill|stroke)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/g,
+    pattern: /\b(?:bg|text|border|ring|fill|stroke)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/g,
     message: 'Use an approved semantic or design token utility instead of a stock palette color.',
   },
 ];
@@ -64,6 +69,8 @@ for (const file of files) {
   const text = readFileSync(file, 'utf8');
   for (const rule of rules) {
     for (const match of text.matchAll(rule.pattern)) {
+      if (rule.name === 'raw color literal' && match[0].startsWith('#')
+          && relative(frontendRoot, file) === 'src/theme/antTheme.ts') continue;
       const line = text.slice(0, match.index).split('\n').length;
       findings.push({ file: relative(frontendRoot, file), line, rule: rule.name, message: rule.message });
     }

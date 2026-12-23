@@ -32,7 +32,7 @@ Gửi `registrationCode`, ack `{ "ok": true, "room": "track:CODE" }`. Nhận `tr
 
 Ghi chú:
 
-- `queue_updated` / `slot_updated` **không còn chứa dữ liệu** (từ 2026-11-18). Một thao tác thường phát nhiều event gần như cùng lúc (`delivery_called` + `queue_updated` + `slot_updated`): app nên gộp lại và chỉ gọi REST một lần (debounce vài trăm ms, hoặc bỏ qua khi đang có request chạy).
+- `queue_updated` / `slot_updated` **chỉ báo dữ liệu cần tải lại**. Một thao tác thường phát nhiều event gần như cùng lúc (`delivery_called` + `queue_updated` + `slot_updated`): app nên gộp lại và chỉ gọi REST một lần (debounce vài trăm ms, hoặc bỏ qua khi đang có request chạy).
 - Phòng `business-location` và `unit-config` join được không cần đăng nhập, nên không event nào trong đó mang dữ liệu cá nhân.
 - `ticketCode` trong `delivery_called` hiện ghép theo mã đơn vị (`EMART-T007`), có thể khác số thẻ trên màn hình nếu đơn vị đặt `shortName` khác mã (nợ kỹ thuật). Hiển thị số thẻ nên lấy từ board/dispatch.
 - Xe mượn slot: event phát vào phòng `unit-config` của cả đơn vị của xe lẫn đơn vị sở hữu slot.

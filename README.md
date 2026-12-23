@@ -4,6 +4,8 @@ Hệ thống quản lý đăng ký và điều phối giao hàng tại Mall (Ema
 
 ---
 
+Người phát triển có thể tra [tài liệu nghiệp vụ](docs/README.md) và [chuẩn phát triển giao diện](docs/huong-dan-giao-dien.md).
+
 ## Yêu cầu
 
 - Node.js 24 (khuyến nghị cài bằng `fnm` trên Windows)

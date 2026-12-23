@@ -29,7 +29,7 @@ Events client -> server:
 
 Events server -> client:
 
-- `queue_updated`: **tín hiệu** `{ businessLocationId, unitConfigIds, at }`, không mang dữ liệu (từ Việc 6). Client tự gọi lại REST.
+- `queue_updated`: **tín hiệu** `{ businessLocationId, unitConfigIds, at }`, không mang dữ liệu. Client tự gọi lại REST.
 - `delivery_called`
 - `slot_updated`: **tín hiệu** cùng dạng `queue_updated`.
 - `waiting_board_updated`: board của waiting screen (`buildWaitingBoard`), chỉ phát vào `waiting-screen:{businessLocationId}`, gom 400 ms theo khu vực. `emitQueueUpdated()`/`emitSlotUpdated()` tự lên lịch phát, nên mọi luồng thay đổi queue/slot đều kích hoạt.
@@ -69,7 +69,7 @@ File:
 
 - Tạo socket singleton.
 - Với dashboard/docks, lấy `businessLocationId` từ AuthContext (selected operational context của Superadmin hoặc location cố định của role khác); query không được ghi đè location này.
-- Với waiting screen public, resolve scope từ query `businessLocationId`, `locationId`, `unitConfigId`; nếu query không có scope mới gọi `/api/brand` để lấy location mặc định.
+- Với waiting screen public, ưu tiên khu vực công khai đã chọn, sau đó đọc `businessLocationId`, `locationId` hoặc `unitConfigId` từ query. Khi thiếu cả hai nguồn, client chưa join phòng.
 - Join room theo route hiện tại.
 - Dashboard/docks gửi token hiện tại trong payload `realtime:join`, join lại sau reconnect và rejoin khi operational context thay đổi.
 
@@ -80,15 +80,14 @@ File:
 - Payload có BusinessLocation/UnitConfig khác auth scope bị từ chối. Event thiếu scope bị bỏ qua, không broadcast global.
 - Track room public chỉ theo `registrationCode`; dashboard/docks room yêu cầu token hợp lệ khi join.
 - Phòng `business-location:{id}` và `unit-config:{id}` join được **không cần đăng nhập** (waiting screen public dùng `realtime:join` không có token). Vì vậy mọi payload phát vào các phòng này phải là dữ liệu public. `queue_updated`/`slot_updated` chỉ là tín hiệu nên không chứa dữ liệu chuyến.
-- Dashboard và docks dùng `queue_updated`/`slot_updated`/`delivery_called`/`delivery_completed` làm tín hiệu invalidate React Query với `cancelRefetch: false`, để các event đến cùng lúc dùng chung một request (trước đó mỗi thao tác tải dispatch 3 lần).
+- Dashboard và docks dùng `queue_updated`/`slot_updated`/`delivery_called`/`delivery_completed` làm tín hiệu invalidate React Query với `cancelRefetch: false`, để các event đến cùng lúc dùng chung một request.
 - Hợp đồng event cho app: `docs/api/realtime.md`.
 - Xe mượn slot ("Mượn slot"): `getScopeForDelivery()` trả `unitConfigId` = đơn vị sở hữu slot và `unitConfigIds` = [đơn vị slot, đơn vị của xe], nên event phát vào phòng `unit-config` của **cả hai** đơn vị. Nhân sự chỉ có quyền một đơn vị (chỉ join phòng unit của mình) vẫn nhận realtime khi xe của mình ở slot đơn vị khác, hoặc khi slot của mình bị mượn.
-- Thay đổi định dạng payload ghi trong `docs/api/CHANGELOG.md`.
 
 ## Lưu Ý
 
 - Track tài xế có room riêng theo `registrationCode`, không dùng dashboard room.
-- Chỉ xem Track không tự chọn nhận thông báo cá nhân. Sau thao tác theo dõi, provider giữ room ngay cả khi sang `/waiting-screen`; event queue toàn khu vực không kích hoạt cảnh báo cá nhân. Chi tiết: `track-pwa-push.md`.
+- Khi mở chi tiết chuyến đang hoạt động, ứng dụng tự theo dõi chuyến đó. Provider giữ room ngay cả khi sang `/waiting-screen`; event queue toàn khu vực không kích hoạt cảnh báo cá nhân. Chi tiết: `track-pwa-push.md`.
 
 ## Tiếp quản phiên đăng nhập
 

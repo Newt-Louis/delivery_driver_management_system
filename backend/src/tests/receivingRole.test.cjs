@@ -21,6 +21,8 @@ test('RECEIVING route permissions, including list scope', async (t) => {
     authenticate(req, _res, next) { req.user = user; next(); },
   });
   replaceModule(t, '../modules/deliveries/deliveryService.ts', {
+    startReceiving: async () => ({ status: 'RECEIVING' }),
+    complete: async () => ({ success: true }),
     listDeliveries: async ({ scope }) => scope.unitConfigIds,
   });
   const app = express();
@@ -33,12 +35,16 @@ test('RECEIVING route permissions, including list scope', async (t) => {
   t.after(() => new Promise(resolve => server.close(resolve)));
   const base = 'http://127.0.0.1:' + server.address().port;
   for (const [method, path] of [
+    ['PATCH', '/deliveries/d/call'], ['PATCH', '/deliveries/d/cancel'],
     ['GET', '/slots'], ['GET', '/slots/all'], ['PATCH', '/slots/s/status'],
     ['POST', '/slots/s/reconcile'], ['PATCH', '/slots/s/assign'],
     ['GET', '/analytics/receiving-times'], ['GET', '/reports/overview'],
     ['POST', '/deliveries/auto-dispatch/A'], ['GET', '/deliveries/d/borrowable-slots'],
   ]) {
     assert.equal((await fetch(base + path, { method })).status, 403, path);
+  }
+  for (const action of ['start-receiving', 'complete']) {
+    assert.equal((await fetch(base + '/deliveries/d/' + action, { method: 'PATCH' })).status, 200, action);
   }
   assert.deepEqual(await (await fetch(base + '/deliveries')).json(), ['a']);
   for (const page of ['dashboard', 'docks', 'receiving-times', 'reports', 'histories', 'backoffice', 'superadmin', 'check-in']) {
@@ -49,7 +55,7 @@ test('RECEIVING route permissions, including list scope', async (t) => {
   assert.deepEqual(await (await fetch(base + '/deliveries')).json(), []);
 });
 
-test('receiving actions respect the current locked delivery state and assigned slot', async (t) => {
+test('receiving staff can complete only after receiving has started', async (t) => {
   let delivery;
   const events = [];
   const slot = { id: 's', assignedUnit: 'A', isActive: true, status: 'OCCUPIED', zone: { unitConfig: { businessLocationId: 'loc' } } };
@@ -66,24 +72,11 @@ test('receiving actions respect the current locked delivery state and assigned s
   };
   replaceModule(t, '../lib/prisma.ts', { prisma: { $transaction: fn => fn(tx) } });
   replaceModule(t, '../modules/history/historyService.ts', { recordDeliveryEvent: async (_, event) => events.push(event.eventType) });
-  const { completeDelivery, cancelDelivery } = require('../services/deliveryLifecycle.ts');
-  const { manualCallDelivery } = require('../services/manualCallDelivery.ts');
-  const recall = slotId => manualCallDelivery({ deliveryId: 'd', slotId, calledByUserId: 'staff', recallOnly: true });
-  const cancel = () => cancelDelivery('d', 'Lý do', {}, { calledOnly: true });
-  const complete = () => completeDelivery('d', {}, { requireReceiving: true });
+  const { completeDelivery } = require('../services/deliveryLifecycle.ts');
   for (const status of ['REGISTERED', 'WAITING', 'CALLED', 'RECEIVING']) {
     delivery = { id: 'd', status, assignedSlotId: 's', receivingUnit: 'A', unitConfigId: 'a' };
-    assert.equal((await recall('different')).outcome, 'invalid_status');
-    assert.equal((await recall('s')).outcome, status === 'CALLED' ? 'recalled' : 'invalid_status');
-    assert.equal(delivery.status, status);
-    assert.equal(delivery.assignedSlotId, 's');
-    if (status === 'CALLED') {
-      assert.equal((await complete()).outcome, 'invalid_status');
-      assert.equal((await cancel()).outcome, 'cancelled');
-    } else {
-      assert.equal((await cancel()).outcome, 'invalid_status');
-      assert.equal((await complete()).outcome, status.includes('RECEIVING') ? 'completed' : 'invalid_status');
-    }
+    const result = await completeDelivery('d', {}, { requireReceiving: true });
+    assert.equal(result.outcome, status === 'RECEIVING' ? 'completed' : 'invalid_status');
   }
-  assert.deepEqual(events, ['RECALLED', 'CANCELLED', 'COMPLETED']);
+  assert.deepEqual(events, ['COMPLETED']);
 });

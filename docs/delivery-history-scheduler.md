@@ -2,7 +2,7 @@
 
 ## Mục Tiêu
 
-Giai đoạn 3 tách hai trách nhiệm mới:
+Các bảng phục vụ điều phối, đối soát và giám sát job nền:
 
 - `delivery_registrations`: bảng vận hành realtime, phục vụ queue/dashboard/track khi lượt giao hàng còn active.
 - `delivery_history` và `delivery_history_events`: dữ liệu lịch sử dài hạn cho báo cáo, đối soát và timeline chi tiết.
@@ -71,7 +71,7 @@ Job hiện có:
   - Khóa từng dòng, kiểm tra lại điều kiện và thực hiện đổi trạng thái, archive và xóa trong một transaction; lượt không còn đủ điều kiện được bỏ qua.
 - `archive-deliveries`: chạy mỗi 120 phút.
   - Với `COMPLETED`, kiểm tra snapshot lịch sử theo từng lô; giữ nguyên snapshot đã có và xóa dòng vận hành nếu lịch sử vẫn tồn tại với trạng thái `COMPLETED`. Nếu thiếu snapshot, ghi lịch sử trước khi xóa; nếu snapshot có trạng thái khác, báo lỗi và giữ dòng vận hành.
-  - Với `CANCELLED`, giữ rule cũ: archive/xóa các lượt đã có `cancelReason` và quá cutoff 120 phút.
+  - Với `CANCELLED`, job archive/xóa các lượt đã có `cancelReason` và quá cutoff 120 phút.
 - `auto-cancel-called-no-show`: chạy mỗi phút.
   - Quét delivery `CALLED` của unit đang bật `UnitConfig.autoCancelCalledEnabled`.
   - Tính thời gian quá hạn từ event gọi gần nhất trong `delivery_history_events`: `AUTO_ASSIGNED`, `MANUAL_CALLED`, `RECALLED`, `REASSIGNED_SLOT`; fallback về `calledTime` nếu thiếu event.
@@ -84,7 +84,6 @@ Scheduler hiện chạy trong chính backend process qua `startOperationalSchedu
 
 Health trả `deliveryArchive`; `cancelledArchive` vẫn là alias tương thích cho consumer cũ. Sau khi dòng `COMPLETED` được dọn, API tracking theo mã không còn tìm thấy chuyến đó; lịch sử và timeline vẫn được giữ.
 
-Hiện chưa có queue worker riêng. Scheduler chỉ quyết định khi nào kích hoạt job; nếu sau này cần retry/backoff/dedupe phức tạp hoặc job dài, queue/worker sẽ là một tầng thiết kế khác.
 
 ## History Module
 
@@ -100,8 +99,7 @@ Nguyên tắc:
 
 - `AuditLog` vẫn là lịch sử thao tác của user/system.
 - `delivery_history_events` là timeline nghiệp vụ của chuyến giao hàng.
-- Không dùng lại `CallLog`; số lần gọi xe được đếm từ event gọi xe.
-- `StaffPin` và `/api/staff-pins` đã bị loại khỏi luồng vận hành.
+- Số lần gọi xe được đếm từ event gọi xe.
 
 ## Frontend
 

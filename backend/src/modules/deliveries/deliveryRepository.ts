@@ -350,9 +350,9 @@ export function findDeliveryForLifecycleScope(id: string) {
   });
 }
 
-export function startReceivingDelivery(id: string, status: DeliveryStatus) {
+export function startReceivingDelivery(id: string, status: DeliveryStatus, requireAssignedSlot: boolean) {
   return prisma.deliveryRegistration.updateManyAndReturn({
-    where: { id, status: DeliveryStatus.CALLED },
+    where: { id, status: DeliveryStatus.CALLED, ...(requireAssignedSlot && { assignedSlotId: { not: null } }) },
     data: { status, receivingStartTime: new Date() },
     include: { assignedSlot: true },
   });

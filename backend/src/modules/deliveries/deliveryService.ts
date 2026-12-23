@@ -609,7 +609,6 @@ export async function callDelivery(id: string, slotId: string, user: AuthUser | 
     slotId,
     calledByUserId: user!.id,
     waitingOnly,
-    recallOnly: user?.role === 'RECEIVING',
     actor: userActor(user),
   });
 
@@ -627,7 +626,6 @@ export async function callDelivery(id: string, slotId: string, user: AuthUser | 
   if (!manualCallResultIsSuccess(result)) {
     const details = { delivery: result.delivery, slot: result.slot };
     if (result.outcome === 'invalid_status') {
-      if (user?.role === 'RECEIVING') throw domainError.forbidden(result.message);
       throw domainError.conflict(result.message, result.message, details);
     }
     throw domainError.badRequest(result.message, result.message, details);
@@ -697,7 +695,7 @@ export async function startReceiving(id: string, user: AuthUser | undefined) {
   }
 
   const newStatus = DeliveryStatus.RECEIVING;
-  const [updated] = await deliveryRepository.startReceivingDelivery(id, newStatus);
+  const [updated] = await deliveryRepository.startReceivingDelivery(id, newStatus, user?.role === 'RECEIVING');
   if (!updated) throw domainError.conflict('Lượt giao không còn ở trạng thái đang gọi.');
   await recordDeliveryEvent(updated, {
     ...userActor(user),
@@ -807,10 +805,9 @@ export async function cancel(id: string, reason: string, user: AuthUser | undefi
     await ensureDeliveryAccess(user, preDelivery, 'receiving');
   }
 
-  const result = await cancelDelivery(id, reason, userActor(user), { calledOnly: user?.role === 'RECEIVING' });
+  const result = await cancelDelivery(id, reason, userActor(user));
   if (!result.delivery) throw domainError.notFound('Not found');
   if (result.outcome === 'invalid_status') {
-    if (user?.role === 'RECEIVING') throw domainError.forbidden('Chỉ được hủy khi xe đang được gọi.');
     throw domainError.conflict('Cannot cancel delivery in current status', 'Cannot cancel delivery in current status', { delivery: result.delivery });
   }
 

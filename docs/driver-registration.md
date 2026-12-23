@@ -31,8 +31,7 @@ Files:
 - `frontend/src/features/register-manual/steps/DriverInfoStep.tsx`
 - `frontend/src/features/register-manual/steps/ReviewSubmitStep.tsx`
 - `frontend/src/features/register-manual/components/SuccessScreen.tsx`
-- `frontend/src/features/register-manual/components/FieldFrame.tsx`
-- `frontend/src/features/register-manual/components/FieldFeedback.tsx`
+- `frontend/src/features/register-manual/components/FormFieldSlot.tsx`
 
 Routes:
 
@@ -52,7 +51,7 @@ Trang đăng ký `/register` hiện có:
   - PO: 10 chữ số, bắt đầu bằng `450`, không có khoảng trắng.
   - Thi Công: đúng 5 ký tự chữ/số, có ít nhất một chữ và không được toàn số, không có khoảng trắng.
 - Step 1 gọi `POST /api/deliveries/quick-verify` để backend kiểm tra mã bằng API bên thứ 3 theo cấu hình trong `app_configs`.
-- **Khu vực bắt buộc (Việc 7):** đăng ký nhanh dùng khu vực đã chọn trên header (`useRegistrationLocation`). Chưa chọn khu vực mà bấm "Kiểm tra" thì hiện lỗi đỏ ngay dưới ô mã (chặn phía frontend, không toast, không gọi API). Đã chọn thì gửi `businessLocationId` cùng mã; backend so khu vực bên thứ 3 trả về với khu vực đã chọn, khác nhau thì trả `404 OrderCodeNotFoundInLocation` "Mã PO không tồn tại." / "Mã Thi Công không tồn tại." và frontend hiện toast (không gợi ý đăng ký thủ công).
+- **Khu vực bắt buộc:** đăng ký nhanh dùng khu vực đã chọn trên header (`useRegistrationLocation`). Chưa chọn khu vực mà bấm "Kiểm tra" thì hiện lỗi đỏ ngay dưới ô mã (chặn phía frontend, không toast, không gọi API). Đã chọn thì gửi `businessLocationId` cùng mã; backend so khu vực bên thứ 3 trả về với khu vực đã chọn, khác nhau thì trả `404 OrderCodeNotFoundInLocation` "Mã PO không tồn tại." / "Mã Thi Công không tồn tại." và frontend hiện toast (không gợi ý đăng ký thủ công).
 - "Hoàn tất đăng ký" kiểm tra lại khu vực. Luồng thủ công dùng khu vực vận hành của tài khoản. Trong luồng nhanh, nếu khu vực đã chọn khác khu vực của mã thì toast "Mã … không tồn tại." và quay về bước nhập mã. Backend `register` bắt buộc `businessLocationId`, và với đăng ký nhanh còn so khu vực trong token xác thực với `businessLocationId` gửi lên (khác → cùng lỗi 404), chống payload bị sửa sau khi xác thực.
 - Nhân sự đã đăng nhập (trừ `SUPERADMIN`) không đổi được khu vực trên header; trang đăng ký dùng khu vực của tài khoản. Route public dành cho tài xế; nhân sự cần đăng ký hộ thì dùng trình duyệt khác hoặc tab ẩn danh.
 - Step 2 PO nhập thông tin tài xế/xe/NCC và tự chọn Xe tải hoặc Xe máy trong mục “Loại xe giao hàng”; ngày từ API PO phải là ngày hiện tại theo giờ Việt Nam. Số điện thoại, biển số và loại xe là bắt buộc.
@@ -75,9 +74,9 @@ Logic trong `useRegisterForm.ts`:
 - Lấy cấu hình unit: `GET /api/units/:unit/config?businessLocationId=...&unitConfigId=...`.
 - Lấy loại hàng tùy biến: `GET /api/units/:unit/goods-types?businessLocationId=...&unitConfigId=...`. Dữ liệu nằm trong `unit_goods_types`, scope chính theo `unitConfigId` để không lẫn giữa các `BusinessLocation`.
 - Lấy vehicle availability: `GET /api/units/:unit/vehicle-availability?businessLocationId=...&unitConfigId=...`.
-- Có slot vận hành thì tài xế chọn được cả `TRUCK` và `MOTORBIKE`; số vị trí và sức chứa trả về là tổng dùng chung của đơn vị, không khẳng định slot chỉ nhận loại xe đó. Khi đăng ký, loại xe là bắt buộc và không còn giá trị `OTHER`.
+- Có slot vận hành thì tài xế chọn được cả `TRUCK` và `MOTORBIKE`; số vị trí và sức chứa trả về là tổng dùng chung của đơn vị, không khẳng định slot chỉ nhận loại xe đó. Khi đăng ký, loại xe là bắt buộc và chỉ nhận hai giá trị trên.
 - Lấy ngày giao hàng: `POST /api/deliveries/manual-registration-code` trả `deliveryDate` theo ngày Việt Nam của server; mã tạo kèm không được dùng trong wizard.
-- Submit: `POST /api/deliveries/register` với `businessLocationId` (bắt buộc; không còn tự chọn khu vực mặc định khi thiếu), `unitConfigId`, unit code snapshot và `deliveryDate`; backend kiểm tra ngày hiện tại và tự lưu `requestedTime` tại `00:00` giờ Việt Nam nếu payload không gửi giờ. Nếu client không gửi ngày, backend tự dùng ngày hiện tại.
+- Submit: `POST /api/deliveries/register` với `businessLocationId` (bắt buộc), `unitConfigId`, unit code snapshot và `deliveryDate`; backend kiểm tra ngày hiện tại và tự lưu `requestedTime` tại `00:00` giờ Việt Nam nếu payload không gửi giờ. Nếu client không gửi ngày, backend tự dùng ngày hiện tại.
 - Các field của wizard là `Form.Item name + rules` của antd trong một `Form` dùng chung (`REGISTER_FORM_NAME`); nhóm thẻ chọn (đơn vị, loại hàng, phương tiện) và ngày giao được bọc bằng `FormFieldSlot` để dùng chung rules/trạng thái lỗi.
 - Nút **Tiếp theo**/**Hoàn tất đăng ký** luôn hiển thị. Khi bấm, `antForm.validateFields()` kiểm tra các field đang hiển thị của step; field lỗi được viền đỏ và hiện dòng lỗi đỏ ngay bên dưới, trang cuộn tới field lỗi nằm cao nhất (input text được focus).
 - State `form` trong `useRegisterForm` vẫn là nguồn dữ liệu chính cho các effect gọi API: giá trị người dùng nhập đi vào state qua `onValuesChange`; thay đổi lập trình (chọn thẻ, quét mã, reset, dữ liệu API) được đẩy ngược vào antd form và xóa lỗi của field đó.
@@ -170,7 +169,7 @@ Endpoint verify:
   - Thi Công: `api.settings.thi_cong_verify`.
 - Config không được hardcode endpoint hoặc credential trong source. Giá trị request cố định nên nằm trong `payload`, `payload_defaults` hoặc `payloadDefaults` của `app_configs`, riêng PO backend luôn ép `EBELN = <mã PO tài xế nhập>`.
 - Auth lấy từ `value.auth.header` trong `app_configs`.
-- Backend log response thật của API bên thứ 3 để đối chiếu trong giai đoạn tích hợp.
+- Backend log response thật của API bên thứ 3 để đối chiếu khi xử lý yêu cầu tích hợp.
 - Backend không trả raw response của bên thứ 3 xuống frontend; frontend chỉ nhận dữ liệu đã chuẩn hóa.
 - Lỗi kết nối, cấu hình, HTTP 400/401/403/5xx hoặc phản hồi thiếu dữ liệu của API kiểm tra được phân loại bằng mã lỗi riêng; `/register` hướng dẫn liên hệ nhân viên check-in. HTTP 404 từ API đối tác vẫn được xem là mã không tồn tại; phản hồi Thi Công HTTP 200 với `success: false` vẫn là xác thực không thành công và không hiện nút. HTTP 400 của đối tác không đủ thông tin trong contract hiện tại để phân biệt mã sai với lỗi request, nên được xem là không thể kiểm tra.
 

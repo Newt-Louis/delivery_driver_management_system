@@ -25,7 +25,7 @@ Brand của khu vực và các đơn vị đang hoạt động:
 
 ### `GET /api/units/public/configs?businessLocationId=…`
 
-Cấu hình public của các đơn vị trong khu vực (đã bỏ khoá API). Dùng cho form đăng ký.
+Cấu hình public của các đơn vị trong khu vực. Dùng cho form đăng ký.
 
 ### `GET /api/units/:unit/config?businessLocationId=…|unitConfigId=…`
 
@@ -89,7 +89,7 @@ Tìm mã đăng ký theo biển số. Trả `{ "registrationCode": "…" }`. 404
 
 ### `GET /api/track/:code`
 
-Chi tiết chuyến cho tài xế. Ai có `registrationCode` thì xem được, nên coi mã này như mật khẩu của chuyến. Trường trả về (từ 2026-11-18):
+Chi tiết chuyến cho tài xế. Ai có `registrationCode` thì xem được, nên coi mã này như mật khẩu của chuyến. Trường trả về:
 
 `id`, `registrationCode`, `status`, `vehiclePlate`, `vehicleType`, `goodsType`, `priorityVendor`, `receivingUnit`, `unitConfigId`, `ticketNumber`, `vendorName`, `driverName`, `driverPhone`, `poNumber`, `note`, `requestedTime`, `checkinTime`, `calledTime`, `receivingStartTime`, `completedTime`, `createdAt`, `updatedAt`, `assignedSlotId`,
 `unitConfig { id, unit, businessLocationId, displayName, shortName, icon, logoUrl, primaryColor, businessLocation { locationName } }`,
@@ -157,7 +157,7 @@ Quy tắc R1 (mỗi xe một dòng): mỗi chỗ của slot (theo sức chứa) 
 
 Realtime: join phòng màn hình chờ, nhận `waiting_board_updated` (cùng payload) và `delivery_called` (làm nổi xe vừa gọi). Xem [realtime.md](realtime.md).
 
-### `GET /api/deliveries/queue?businessLocationId=…` (giữ cho app cũ)
+### `GET /api/deliveries/queue?businessLocationId=…`
 
 Mảng chuyến đang hoạt động, dạng rút gọn public: `id`, `status`, `ticketNumber`, `vehiclePlate`, `vehicleType`, `goodsType`, `receivingUnit`, `unitConfigId`, `assignedSlotId`, `checkinTime`, `calledTime`, `receivingStartTime`, `createdAt`, `callCount`, `unitConfig`, `assignedSlot { id, name, vehicleType, zone }`. Không có tên/SĐT tài xế, NCC, PO, ghi chú, `registrationCode`.
 

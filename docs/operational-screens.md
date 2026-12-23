@@ -11,7 +11,6 @@ Frontend:
 - `frontend/src/pages/WaitingScreen.tsx`: route presentation: unit Tabs/Carousel và responsive layout.
 - `frontend/src/features/waiting-screen/hooks/useWaitingScreen.ts`: đọc public scope, tải board `GET /api/waiting-screen/board`, nhận `waiting_board_updated` và highlight xe vừa gọi; không sở hữu âm báo/overlay.
 - `frontend/src/features/waiting-screen/components/bright/UnitPanel.tsx`: panel đơn vị hiển thị "Danh sách hàng chờ".
-- `components/dark/*` không còn được render (nợ kỹ thuật, chưa xoá).
 
 Route:
 
@@ -28,7 +27,6 @@ Backend/API:
 - `GET /api/waiting-screen/board` (public, `publicReadLimiter`, bắt buộc `businessLocationId` hoặc `unitConfigId`; thiếu scope trả `400 MissingScope`). Backend: `backend/src/routes/waitingScreen.ts`, `backend/src/modules/waitingScreen/waitingBoardService.ts`.
 - `GET /api/brand`
 - `GET /api/units/public/business-locations`
-- `GET /api/deliveries/queue` vẫn tồn tại cho app cũ; web waiting screen không còn dùng.
 
 Realtime:
 
@@ -85,7 +83,7 @@ Quy ước dữ liệu:
 
 - `GET /api/track/:code` trả `unitConfig` của delivery và `assignedSlot.zone.unitConfig` nếu delivery đã được gọi vào slot.
 - Frontend ưu tiên `delivery.unitConfig.displayName/shortName/icon/logoUrl/primaryColor` để hiển thị đơn vị nhận hàng. Nếu delivery legacy chưa có `unitConfigId`, UI fallback generic từ snapshot `receivingUnit`.
-- Queue estimate trong `backend/src/services/trackRealtime.ts` dùng `delivery.unitConfigId` để tính vị trí chờ, tổng waiting, thời gian nhận hàng cấu hình và slot còn trống. Nếu delivery legacy chưa có `unitConfigId`, service mới fallback theo `receivingUnit`.
+- Khi xe ở trạng thái `WAITING` và có giờ check-in, `trackRealtime.ts` trả `queueInfo.position` bằng số xe cùng loại trong hàng chờ đã check-in sớm hơn cộng một. Service lọc theo `unitConfigId`, dùng `receivingUnit` khi thiếu ID đơn vị.
 - Ticket code format bằng `UnitConfig.shortName/displayName` khi payload có metadata, sau đó mới fallback sang snapshot `receivingUnit + vehicleType + ticketNumber` để tương thích mã thẻ đã cấp.
 
 ## Dock Management

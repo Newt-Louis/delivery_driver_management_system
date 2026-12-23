@@ -25,11 +25,11 @@ Backend package scripts:
 Lệnh tự kiểm tra trước khi ghi. Chỉ hai trạng thái được chấp nhận:
 
 - Database không có `BusinessLocation`; hoặc
-- Chỉ có placeholder `singleton` / `DEFAULT` do migration lịch sử tạo ra.
+- Chỉ có placeholder `singleton` / `DEFAULT` do migration tạo ra.
 
 Các bảng vận hành và master data phải trống. Chỉ cần tồn tại user, quyền, device, location khác, unit, zone, slot, delivery, history, sequence, file, audit hoặc cấu hình vận hành là bootstrap dừng với lỗi, không xóa bất cứ dữ liệu nào. `AppConfig` độc lập và được giữ nguyên để có thể chạy `db:seed_app_config` trước hoặc sau bootstrap.
 
-Khi database chỉ có placeholder migration, bootstrap xóa đúng placeholder này rồi tạo dữ liệu bên dưới. Không còn `deleteMany()` và không có chức năng reset dữ liệu.
+Khi database chỉ có placeholder migration, bootstrap xóa đúng placeholder này rồi tạo dữ liệu bên dưới. Bootstrap giữ nguyên dữ liệu vận hành.
 
 Seed tạo:
 
@@ -56,7 +56,6 @@ Dùng cho:
 
 - Static IP auth policy.
 - Face ID/WebAuthn policy.
-- Các cấu hình ứng dụng sau này.
 
 Trang Superadmin có tab App configs để chỉnh các config runtime editable và refresh Redis cache tương ứng. Dòng `isSensitive = true` được mask khi đọc qua UI/API Superadmin.
 

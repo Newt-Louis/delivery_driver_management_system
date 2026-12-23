@@ -2,9 +2,9 @@
 
 ## Mục Tiêu
 
-Backoffice là khu cấu hình cho admin/operation theo role. Trang đã được refactor để `frontend/src/pages/Backoffice.tsx` chỉ còn shell route page, các tab nằm trong `frontend/src/features/backoffice`.
+Backoffice là khu cấu hình cho admin/operation theo role. `frontend/src/pages/Backoffice.tsx` là shell của trang, các tab nằm trong `frontend/src/features/backoffice`.
 
-Từ phase dynamic unit/Superadmin, Backoffice và Superadmin là hai bề mặt khác nhau:
+Backoffice và Superadmin là hai bề mặt khác nhau:
 
 - Backoffice: cấu hình/vận hành theo `BusinessLocation` và theo quyền của tài khoản đang đăng nhập.
 - Superadmin: master data toàn hệ thống ở `/superadmin`, chỉ tài khoản `SUPERADMIN` thấy và truy cập được.
@@ -45,14 +45,14 @@ Tab và quyền:
 
 Các tab cấu hình theo đơn vị không tự dựng danh sách unit ở frontend. Danh sách unit hợp lệ luôn lấy từ `GET /api/units/configs`, đã được backend lọc theo `BusinessLocation` hiện tại và `UserUnitPermission` của tài khoản đăng nhập. Các tab đang theo quy ước này:
 
-- `BrandTab`: render card thương hiệu cho từng `UnitConfig`; lưu bằng `PATCH /api/units/:unit/config` để giữ contract cũ nhưng dữ liệu resolve trong scope hiện tại.
+- `BrandTab`: render card thương hiệu cho từng `UnitConfig`; lưu bằng `PATCH /api/units/:unit/config` trong phạm vi đơn vị được phép.
   - Logo upload đi qua `POST /api/files/upload`, file nằm trong `DATAFILE_ROOT/uploads/<locationCode>/<unitCode>/<yyyy>/<mm>/<dd>/`, sau đó `UnitConfig.logoUrl` lưu `publicUrl` đang được dùng.
 - `UnitsTab`: render cấu hình hàng hóa, khung giờ được check-in (bật/tắt từng khung; không có khung nào bật = check-in cả ngày), phút nhận hàng ước tính mỗi xe, auto-cancel no-show và công tắc nhận NCC Ưu tiên theo từng `UnitConfig`.
 - `ZonesTab`: tạo/sửa zone bằng `unitConfigId`; nhãn đơn vị lấy từ `UnitConfig.displayName/shortName/unit`.
 - `SlotsTab`: filter hiển thị slot bằng `slot.zone.unitConfig.id`, không bằng text `assignedUnit`; `SlotModal` cho ADMIN_LOC sắp xếp thứ tự ưu tiên loại hàng bằng kéo thả.
 - `PriorityVendorTab`: filter/tạo vendor bằng `unitConfigId`; backend tự lưu snapshot `unit` để tương thích public register.
 
-Các constant unit legacy như `EMART`, `THISKYHALL`, `TENANT` không còn là source of truth cho UI cấu hình mới. Khi cần presentation chung, frontend dùng `frontend/src/lib/unitPresentation.ts` để lấy label/icon/màu/prefix từ `UnitConfig` metadata và chỉ fallback generic khi payload thiếu metadata.
+Frontend dùng `frontend/src/lib/unitPresentation.ts` để lấy label/icon/màu/prefix từ `UnitConfig` metadata và chỉ fallback generic khi payload thiếu metadata.
 
 ## Backend APIs
 
@@ -103,7 +103,7 @@ Superadmin:
 - `/api/superadmin/app-configs`
 - `/api/superadmin/receiving-time-configs`
 
-Backend refactor hiện tại:
+Các module backend:
 
 - `/api/units/*` dùng `backend/src/modules/units/*`.
 - `/api/users/*` dùng `backend/src/modules/users/*`.
@@ -128,7 +128,6 @@ Schema `PriorityVendor` giữ cột `unit` như snapshot tương thích, nhưng 
 - Component dùng lại toàn app mới đưa lên `frontend/src/components`.
 - API helper riêng của Backoffice nằm trong `features/backoffice/api.ts`.
 - Khi thêm tab mới, cần cập nhật cả UI role filter và backend route guard.
-- Staff PIN và route `/api/staff-pins` đã bị loại khỏi luồng vận hành trong giai đoạn 3.
 
 ## Trang Superadmin
 
@@ -140,7 +139,7 @@ Trang `Superadmin` là master-data console, không phải dashboard vận hành.
 - Zones và Slots: dữ liệu vận hành cụ thể thuộc Backoffice/ADMIN_LOC. `/superadmin` có thể đọc/audit system-wide khi cần, nhưng không phải bề mặt chính để ADMIN_LOC cấu hình zone/slot hằng ngày.
 - Users: đọc user system-wide qua `/api/users` nhưng backend loại tài khoản `SUPERADMIN` khỏi danh sách; Superadmin tạo/sửa `ADMIN_LOC`, `ADMIN_OPE`, `RECEIVING`, `CHECKIN` bằng modal riêng trong `UsersTab`, tiếp tục dùng user API để giữ rule hierarchy/cache/audit tập trung.
 - Goods types và Time windows: dữ liệu vận hành theo `UnitConfig`; bề mặt cấu hình chính thuộc ADMIN_LOC trong Backoffice.
-- Devices: không còn tab trong `/superadmin`; đăng ký thiết bị chuyển sang tab `Thiết bị` của Backoffice. Backend `/api/superadmin/devices` vẫn tồn tại nhưng frontend không còn gọi.
+- Quản trị viên đăng ký thiết bị tại tab `Thiết bị` của Backoffice. API toàn hệ thống `/api/superadmin/devices` chỉ có ở backend.
 - App configs: chỉnh JSON runtime config khi `isRuntimeEditable = true`; sensitive value bị mask.
 - Receiving time configs: CRUD cấu hình theo `unitConfigId + vehicleType + goodsType`; khi sửa chỉ đổi thời lượng cấu hình/đề xuất, không đổi unit/vehicle/goods để giữ unique key ổn định.
 
@@ -149,12 +148,12 @@ Trong tab Users:
 - Nút `Tạo tài khoản` mở modal 2 cột theo thứ tự: Khu vực, Vai trò, Đơn vị được phép (multi-select, chỉ hiện và bắt buộc khi vai trò khác `Admin Khu Vực`), Họ và tên, Email, Mật khẩu, Bộ phận / Ghi chú, checkbox trạng thái hoạt động. Label vai trò: `Admin Khu Vực` (`ADMIN_LOC`), `Admin Điều Phối` (`ADMIN_OPE`), `Nhân viên nhận hàng` (`RECEIVING`), `Nhân viên Check-In` (`CHECKIN`). Đổi khu vực sẽ xóa các đơn vị đã chọn.
 - Toolbar responsive dùng chung với Backoffice: filter location, unit, role, status và tìm tên/email trên dữ liệu đã load. Tìm kiếm được áp dụng khi nhấn tìm kiếm; sắp xếp tổng quát trong toolbar là placeholder vô hiệu.
 - Role filter lấy các role có trong response `/api/users`; status filter được suy ra từ `isActive` và `deletedAt`.
-- Danh sách dùng bảng từ breakpoint `lg`; dưới `lg` dùng Collapse theo từng tài khoản với action ở đầu dòng và thông tin còn lại bên trong. Cả hai có phân trang. Tiêu đề cột không còn select sắp xếp; trên màn hình nhỏ vẫn có vùng `Sắp xếp theo cột` với multi-sort hiện tại. Ô sắp xếp trong toolbar dành cho chức năng sẽ được bổ sung sau.
+- Danh sách dùng bảng từ breakpoint `lg`; dưới `lg` dùng Collapse theo từng tài khoản với action ở đầu dòng và thông tin còn lại bên trong. Cả hai có phân trang. Trên màn hình nhỏ có vùng `Sắp xếp theo cột` với multi-sort hiện tại. Ô sắp xếp trong toolbar đang bị vô hiệu hóa.
 - Bảng phân trang client-side, cho chọn 20, 50 hoặc 100 dòng mỗi trang ở cuối danh sách.
 - Nút `Edit` mở lại cùng modal ở chế độ chỉnh sửa cho mọi role trừ `SUPERADMIN`; ô `Mật khẩu mới` để trống thì giữ nguyên mật khẩu, nhập giá trị thì đổi mật khẩu cùng lần lưu.
 - Cột `Status` hiển thị `Active`, `Disabled` hoặc `Deleted`.
 - Các cột thời gian `Tạo mới`, `Cập nhật`, `Xóa` map lần lượt từ `createdAt`, `updatedAt`, `deletedAt`; giá trị null hiển thị `-`.
-- Trạng thái `isActive` chỉnh bằng checkbox trong modal tạo/sửa (danh sách không còn nút `Active`/`Disable`); khi disable thì backend revoke session/cache của user đó.
+- Trạng thái `isActive` chỉnh bằng checkbox trong modal tạo/sửa; khi disable thì backend revoke session/cache của user đó.
 - Nút `Delete` là soft delete: backend set `users.deleted_at` và `is_active = false`, không hard-delete user.
 - Với dòng đã soft-delete, Superadmin vẫn nhìn thấy và nút `Delete` đổi thành `Regenerate`; thao tác này clear `deleted_at` và bật lại `isActive`.
 
@@ -182,7 +181,7 @@ Hai tab chỉ đọc, dùng toolbar responsive chung với tìm kiếm theo tên
 
 ### Thiết bị trong Backoffice
 
-Tab `Thiết bị` được chuyển từ Superadmin sang Backoffice. Query `['devices', userId, businessLocationId]` gọi `GET /api/devices` (backend lọc theo `businessLocationId` của tài khoản) và chỉ bật khi tài khoản có khu vực vận hành hiện tại. Toolbar responsive có tìm kiếm theo tên, không có lọc location. Từ `lg` danh sách là bảng, dưới `lg` là Collapse theo từng dòng; có phân trang. Tạo và sửa mở modal; ô khu vực kinh doanh chỉ hiển thị, `businessLocationId` khi tạo luôn lấy từ tài khoản. Nút vô hiệu hóa gọi `DELETE /api/devices/:id` (soft deactivate) và bị khóa với thiết bị đã inactive. Thiết bị chỉ gửi secret mới nếu có nhập.
+Tab `Thiết bị` nằm trong Backoffice. Query `['devices', userId, businessLocationId]` gọi `GET /api/devices` (backend lọc theo `businessLocationId` của tài khoản) và chỉ bật khi tài khoản có khu vực vận hành hiện tại. Toolbar responsive có tìm kiếm theo tên, không có lọc location. Từ `lg` danh sách là bảng, dưới `lg` là Collapse theo từng dòng; có phân trang. Tạo và sửa mở modal; ô khu vực kinh doanh chỉ hiển thị, `businessLocationId` khi tạo luôn lấy từ tài khoản. Nút vô hiệu hóa gọi `DELETE /api/devices/:id` (soft deactivate) và bị khóa với thiết bị đã inactive. Thiết bị chỉ gửi secret mới nếu có nhập.
 
 NCC Ưu tiên và thiết bị đều được quản lý theo khu vực trong Backoffice, không có tab riêng trong Superadmin.
 
@@ -192,4 +191,4 @@ Hai tab dùng toolbar responsive với tìm kiếm theo tên; Receiving time con
 
 ## Loại hàng của slot
 
-Slot có thể nhận và sắp ưu tiên bốn loại: hàng bảo quản nhiệt độ, hàng thường, thi công và NCC Ưu tiên. Danh sách ưu tiên đồng thời xác định loại hàng slot được nhận; các loại đã chọn được lưu tường minh trong `acceptedGoods`. Slot cũ được migration giữ phạm vi loại hàng trước đó, cần thêm NCC Ưu tiên vào danh sách nếu muốn nhận thêm.
+Slot có thể nhận và sắp ưu tiên bốn loại: hàng bảo quản nhiệt độ, hàng thường, thi công và NCC Ưu tiên. Danh sách ưu tiên đồng thời xác định loại hàng slot được nhận; các loại đã chọn được lưu tường minh trong `acceptedGoods`.
