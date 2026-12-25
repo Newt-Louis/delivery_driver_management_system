@@ -177,3 +177,35 @@ Khi deploy UAT hoặc production, chạy một lệnh:
 $ npm run db:deploy
 
 Lệnh này chạy tuần tự `prisma migrate deploy` và `prisma generate`. Image backend cũng gọi chính lệnh này trước khi khởi động. `db:bootstrap` là bước tách biệt, chỉ dùng một lần trên database mới.
+
+# Vòng trạng thái của 1 chuyến giao hàng
+
+
+```mermaid
+stateDiagram-v2
+      [*] --> REGISTERED: registerDelivery (đăng ký public)
+
+      REGISTERED --> WAITING: checkInDelivery<br/>(cấp ticketNumber, set checkinTime)
+      REGISTERED --> EXPIRED: Job close-daily-deliveries<br/>(không tới check-in)
+      REGISTERED --> [*]: Đăng ký lại cùng biển số/khu vực/ngày/mã<br/>(xóa dòng cũ, bằng chứng ở RegistrationHistory)
+
+      WAITING --> CALLED: autoAssign / manualCallDelivery<br/>(set assignedSlotId, calledTime)
+
+      CALLED --> CALLED: Gọi lại cùng slot (RECALLED)<br/>hoặc đổi slot (REASSIGNED_SLOT)
+      CALLED --> RECEIVING: startReceiving
+      CALLED --> COMPLETED: completeDelivery<br/>(role khác RECEIVING)
+      CALLED --> CANCELLED: Job auto-cancel-called-no-show<br/>(unit bật autoCancelCalledEnabled)
+
+      RECEIVING --> COMPLETED: completeDelivery
+      RECEIVING --> INCOMPLETED: Job close-daily-deliveries<br/>(chưa hoàn tất cuối ngày)
+
+      REGISTERED --> CANCELLED: cancelDelivery
+      WAITING --> CANCELLED: cancelDelivery
+      CALLED --> CANCELLED: cancelDelivery
+      RECEIVING --> CANCELLED: cancelDelivery
+
+      COMPLETED --> [*]: Job archive<br/>(chuyển sang DeliveryHistory, xóa dòng)
+      CANCELLED --> [*]: Job archive sau cutoff
+      EXPIRED --> [*]: Lưu DeliveryHistory, xóa dòng ngay trong cùng transaction
+      INCOMPLETED --> [*]: Lưu DeliveryHistory, xóa dòng ngay trong cùng transaction
+```
