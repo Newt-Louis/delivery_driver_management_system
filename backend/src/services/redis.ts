@@ -26,12 +26,17 @@ function assertRedisSecurity(url: string): void {
   console.warn(`[security] ${message}`);
 }
 
+export function resolveRedisUrl(): string{
+  const url = process.env.REDIS_URL ?? defaultRedisUrl();
+  assertRedisSecurity(url);
+  return url;
+}
+
 export async function getRedis(): Promise<RedisClientType> {
   if (redisClient?.isOpen) return redisClient;
   if (connectPromise) return connectPromise;
 
-  const url = process.env.REDIS_URL ?? defaultRedisUrl();
-  assertRedisSecurity(url);
+  const url = resolveRedisUrl();
   const client = createClient({ url });
   client.on('error', (error) => {
     console.error('Redis error:', error);

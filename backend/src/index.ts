@@ -9,6 +9,7 @@ import { prisma } from './lib/prisma';
 import { triggerAutoAssign } from './services/autoAssign';
 import { initWebPush } from './services/webPush';
 import { getRedis } from './services/redis';
+import { getRateLimitRedis } from './services/rateLimitRedis';
 import { startOperationalScheduler, getSchedulerStatus } from './modules/scheduler/schedulerService';
 import authRoutes from './routes/auth';
 import deliveryRoutes from './routes/deliveries';
@@ -86,6 +87,7 @@ async function start() {
   console.log('Database connected');
   await getRedis();
   console.log('Redis connected');
+  getRateLimitRedis();
 
   // Seed default UI settings config if not already present (never overwrite admin changes)
   await prisma.appConfig.upsert({
