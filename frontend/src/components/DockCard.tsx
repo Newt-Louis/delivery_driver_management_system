@@ -22,7 +22,7 @@ export default function DockCard({ slot, onStatusChange, canEdit }: Props) {
   const deliveries = slot.deliveries?.filter((d) => ['CALLED', 'RECEIVING'].includes(d.status)) ?? [];
   return (
     <Card size="small" title={slot.name} extra={<Tag color={status.color}>{status.label}</Tag>}>
-      <Space direction="vertical" size="small" style={{ width: '100%' }}>
+      <Space orientation="vertical" size="small" style={{ width: '100%' }}>
         <Typography.Text type="secondary">{unit.shortName || unit.label} · {slot.vehicleType === 'TRUCK' ? 'Xe tải' : 'Xe máy'} · {deliveries.length}/{slot.maxCapacity} xe</Typography.Text>
         <Space wrap size={[4, 4]}>
           <Tag>{slot.autoAssign ? 'Tự động' : 'Thủ công'}</Tag>

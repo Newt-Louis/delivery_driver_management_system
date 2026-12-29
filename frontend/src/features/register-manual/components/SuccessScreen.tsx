@@ -258,9 +258,9 @@ ${locationRow}
           </Card>
 
           <Steps size="small" responsive items={[
-            { title: 'Check-in cổng', description: 'Đưa QR cho bảo vệ', icon: <ScanOutlined /> },
-            { title: 'Chờ gọi', description: 'Theo dõi hàng chờ' },
-            { title: 'Vào dock', description: 'Khi được gọi', icon: <TruckOutlined /> },
+            { title: 'Check-in cổng', content: 'Đưa QR cho bảo vệ', icon: <ScanOutlined /> },
+            { title: 'Chờ gọi', content: 'Theo dõi hàng chờ' },
+            { title: 'Vào dock', content: 'Khi được gọi', icon: <TruckOutlined /> },
           ]} />
 
           <Descriptions size="small" column={1} bordered items={[

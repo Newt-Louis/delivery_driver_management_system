@@ -7,10 +7,10 @@ type ProcessGuideModalProps = {
 };
 
 const PROCESS_STEPS = [
-  { title: 'Đăng ký', description: 'Điền thông tin và nhận mã QR', icon: <InboxOutlined /> },
-  { title: 'Check-in', description: 'Đưa QR cho bảo vệ tại cổng', icon: <LoginOutlined /> },
-  { title: 'Chờ gọi', description: 'Theo dõi màn hình khu chờ', icon: <ClockCircleOutlined /> },
-  { title: 'Vào dock', description: 'Giao hàng và hoàn tất', icon: <CheckCircleOutlined /> },
+  { title: 'Đăng ký', content: 'Điền thông tin và nhận mã QR', icon: <InboxOutlined /> },
+  { title: 'Check-in', content: 'Đưa QR cho bảo vệ tại cổng', icon: <LoginOutlined /> },
+  { title: 'Chờ gọi', content: 'Theo dõi màn hình khu chờ', icon: <ClockCircleOutlined /> },
+  { title: 'Vào dock', content: 'Giao hàng và hoàn tất', icon: <CheckCircleOutlined /> },
 ];
 
 export default function ProcessGuideModal({ open, onClose }: ProcessGuideModalProps) {

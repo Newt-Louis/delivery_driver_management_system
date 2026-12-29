@@ -23,7 +23,7 @@ export default function StatusCard({ delivery, si, unitMeta, isTerminal }: { del
       <Result className="!pb-4" status={presentation.result} icon={presentation.icon} title={si.label} subTitle={delivery.locationName ? `Khu vực giao hàng: ${delivery.locationName}` : unitMeta.label} />
       {delivery.ticketNumber && !isTerminal && (
         <Card size="small" className="text-center">
-          <Space direction="vertical" size={2}>
+          <Space orientation="vertical" size={2}>
             <Typography.Text type="secondary" className="!text-base"><IdcardOutlined /> Số thứ tự của bạn</Typography.Text>
             <Typography.Text className="font-mono text-2xl font-bold">{formatTicketNumber(delivery.vehicleType, delivery.ticketNumber)}</Typography.Text>
             <Typography.Text type="secondary" className="!text-sm">Theo dõi số thứ tự này trên màn hình chờ</Typography.Text>

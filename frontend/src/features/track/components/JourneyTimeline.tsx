@@ -29,13 +29,13 @@ export default function JourneyTimeline({ delivery }: { delivery: TrackDelivery 
 
   return (
     <Card size="small" title="Tiến trình giao hàng">
-      <Steps className="track-journey-steps" style={style} direction="vertical" size="small" current={current} items={steps.map((step, index) => {
+      <Steps className="track-journey-steps" style={style} orientation="vertical" size="small" current={current} items={steps.map((step, index) => {
         const done = !cancelled && index < current;
         const active = index === current;
         const status = cancelled && index === 4 ? 'error' : done ? 'finish' : active ? 'process' : 'wait';
         return {
           title: <Typography.Text strong={active || done}>{step.title}</Typography.Text>,
-          description: <div className="pb-2"><Typography.Text type="secondary" className="block text-xs">{step.time ? fmtDate(step.time) : active ? step.detail ?? 'Đang xử lý' : 'Chưa thực hiện'}</Typography.Text>{step.detail && step.time && <Typography.Text type="secondary" className="block text-xs">{step.detail}</Typography.Text>}</div>,
+          content: <div className="pb-2"><Typography.Text type="secondary" className="block text-xs">{step.time ? fmtDate(step.time) : active ? step.detail ?? 'Đang xử lý' : 'Chưa thực hiện'}</Typography.Text>{step.detail && step.time && <Typography.Text type="secondary" className="block text-xs">{step.detail}</Typography.Text>}</div>,
           icon: done ? <CheckCircleFilled /> : step.icon,
           status,
         };
