@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { App } from 'antd';
 import { downloadCsv } from '../../../lib/export';
+import { getErrorMessage } from '../../../lib/errorMessage';
 import type { DeliveryRegistration } from '../../../lib/types';
 import { checkInByLookup, fetchRegisteredDeliveries, fetchWaitingDeliveries } from '../api';
 import { useAuth } from '../../../context/AuthContext';
@@ -72,7 +73,7 @@ export function useCheckIn() {
     } catch (err: unknown) {
       const data = getCheckInErrorData(err);
       if (data?.error !== 'OutsideDeliveryWindow') {
-        setError(data?.message ?? 'Không thể check-in. Vui lòng thử lại.');
+        setError(getErrorMessage(err, 'Không thể check-in. Vui lòng thử lại.'));
         return;
       }
       // CHECKIN bị chặn; ADMIN_OPE trở lên được hỏi xác nhận cho trường hợp đặc biệt.

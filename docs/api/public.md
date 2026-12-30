@@ -105,9 +105,9 @@ Body `{ "codes": ["…"] }`. Trả `{ "activeCode": "…" | null }`: chuyến c�
 
 ## Web Push
 
-- `GET /api/push/vapid-public-key`: khoá VAPID public.
-- `POST /api/push/subscribe`: body `{ "subscription": <PushSubscription JSON>, "deliveryCode": "<registrationCode>" }`. 409 khi chuyến không còn nhận thông báo.
-- `DELETE /api/push/unsubscribe`: huỷ đăng ký.
+- `GET /api/push/vapid-public-key`: khoá VAPID public; chưa cấu hình trả `503 PushNotConfigured`.
+- `POST /api/push/subscribe`: body `{ "subscription": <PushSubscription JSON>, "deliveryCode": "<registrationCode>" }`. Sai subscription trả `400 InvalidSubscription`, thiếu mã trả `400 MissingDeliveryCode`, chuyến không còn nhận thông báo trả `409 DeliveryClosed`. Thành công trả `{ "ok": true, "message": "Đã bật nhận thông báo." }`.
+- `DELETE /api/push/unsubscribe`: huỷ đăng ký; body sai trả `400 InvalidUnsubscribe`.
 
 ## Màn Hình Chờ (TV)
 

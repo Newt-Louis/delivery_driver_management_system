@@ -45,7 +45,7 @@ async function resolveLocationId(user: AuthUser | undefined, scope?: ScopeInput)
   if (!user?.businessLocationId) {
     throw domainError.forbidden(
       user?.role === 'SUPERADMIN'
-        ? 'SUPERADMIN chưa chọn khu vực vận hành.'
+        ? 'Bạn chưa chọn khu vực vận hành.'
         : 'Tài khoản chưa được gán khu vực hoạt động.',
     );
   }
@@ -57,7 +57,7 @@ async function resolveLocationId(user: AuthUser | undefined, scope?: ScopeInput)
 
 async function assertUnitInLocation(unit: ReceivingUnitCode, businessLocationId: string) {
   const config = await unitRepository.findUnitConfig(unit, businessLocationId);
-  if (!config) throw domainError.notFound('Config not found');
+  if (!config) throw domainError.notFound('Không tìm thấy cấu hình đơn vị.');
   return config;
 }
 
@@ -74,7 +74,7 @@ function assertValidTimeWindowRange(startTime: string, endTime: string) {
 }
 
 function assertTimeWindowInUnit(window: { unitConfigId: string | null }, unitConfigId: string) {
-  if (window.unitConfigId && window.unitConfigId !== unitConfigId) throw domainError.notFound('Not found');
+  if (window.unitConfigId && window.unitConfigId !== unitConfigId) throw domainError.notFound('Không tìm thấy khung giờ check-in.');
 }
 
 function auditUnitConfigSnapshot(config: UnitConfigAuditSnapshot): Record<string, Prisma.InputJsonValue | null> {
@@ -101,12 +101,12 @@ async function resolvePublicUnitConfig(unit: ReceivingUnitCode, scope?: PublicUn
       unitConfigId: scope.unitConfigId,
       businessLocationId: scope.businessLocationId,
     });
-    if (!config) throw domainError.notFound('Config not found');
+    if (!config) throw domainError.notFound('Không tìm thấy cấu hình đơn vị.');
     return config;
   }
 
   const config = await unitRepository.findDefaultUnitConfig(unit);
-  if (!config) throw domainError.notFound('Config not found');
+  if (!config) throw domainError.notFound('Không tìm thấy cấu hình đơn vị.');
   return config;
 }
 
@@ -129,7 +129,7 @@ export function listPublicBusinessLocations() {
 
 export async function listPublicConfigs(query: PublicLocationQuery) {
   const location = await unitRepository.findActiveBusinessLocation(query.businessLocationId);
-  if (!location) throw domainError.notFound('BusinessLocation not found');
+  if (!location) throw domainError.notFound('Không tìm thấy khu vực kinh doanh.');
   const configs = await unitRepository.listUnitConfigs(query.businessLocationId);
   return configs.filter((config) => config.isActive);
 }
@@ -201,7 +201,7 @@ export async function updateTimeWindow(
   scope?: ScopeInput,
 ) {
   const existing = await unitRepository.findTimeWindow(id);
-  if (!existing) throw domainError.notFound('Not found');
+  if (!existing) throw domainError.notFound('Không tìm thấy khung giờ check-in.');
 
   const businessLocationId = await resolveLocationId(user, scope);
   const config = await assertUnitInLocation(existing.unit, businessLocationId);
@@ -236,7 +236,7 @@ export async function updateTimeWindow(
 
 export async function deleteTimeWindow(id: string, user: AuthUser | undefined, scope?: ScopeInput) {
   const existing = await unitRepository.findTimeWindow(id);
-  if (!existing) throw domainError.notFound('Not found');
+  if (!existing) throw domainError.notFound('Không tìm thấy khung giờ check-in.');
 
   const businessLocationId = await resolveLocationId(user, scope);
   const config = await assertUnitInLocation(existing.unit, businessLocationId);
@@ -299,7 +299,7 @@ export async function updateGoodsType(
   scope?: ScopeInput,
 ) {
   const existing = await unitRepository.findGoodsType(id);
-  if (!existing) throw domainError.notFound('Not found');
+  if (!existing) throw domainError.notFound('Không tìm thấy loại hàng.');
 
   const businessLocationId = await resolveLocationId(user, scope);
   const config = await assertUnitInLocation(existing.unit, businessLocationId);
@@ -328,7 +328,7 @@ export async function updateGoodsType(
 
 export async function deleteGoodsType(id: string, user: AuthUser | undefined, scope?: ScopeInput) {
   const existing = await unitRepository.findGoodsType(id);
-  if (!existing) throw domainError.notFound('Not found');
+  if (!existing) throw domainError.notFound('Không tìm thấy loại hàng.');
 
   const businessLocationId = await resolveLocationId(user, scope);
   const config = await assertUnitInLocation(existing.unit, businessLocationId);

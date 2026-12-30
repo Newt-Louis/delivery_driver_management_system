@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../../context/ToastContext';
 import { useAuth } from '../../../context/AuthContext';
 import { useSocket } from '../../../context/SocketContext';
+import { getErrorMessage } from '../../../lib/errorMessage';
 import type { DashboardSummary, DeliveryRegistration, DispatchData, UnitDispatch } from '../../../lib/types';
 import {
   callDelivery,
@@ -87,8 +88,7 @@ export function useDashboard() {
       setCallTarget(null);
       setCallPreSlot(undefined);
     } catch (err: unknown) {
-      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
-        ?? 'Không thể gọi xe vào vị trí này.';
+      const message = getErrorMessage(err, 'Không thể gọi xe vào vị trí này.');
       invalidateAll();
       toast.error(message);
     } finally {
@@ -107,8 +107,7 @@ export function useDashboard() {
       await runDeliveryAction(id, action, reason);
       invalidateAll();
     } catch (err: unknown) {
-      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
-        ?? 'Thao tác không thành công.';
+      const message = getErrorMessage(err, 'Thao tác không thành công.');
       toast.error(message);
     } finally {
       setActionLoading(null);
@@ -133,8 +132,7 @@ export function useDashboard() {
       toast.success(`Đã phát lại thông báo cho xe ${delivery.vehiclePlate}.`);
       invalidateAll();
     } catch (err: unknown) {
-      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
-        ?? 'Không thể phát lại thông báo.';
+      const message = getErrorMessage(err, 'Không thể phát lại thông báo.');
       toast.error(message);
     } finally {
       setActionLoading(null);

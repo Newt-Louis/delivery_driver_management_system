@@ -22,10 +22,10 @@ function parseDateRange(query: Record<string, unknown>): ReportRange {
   const gte = from ? helperFunctions.parseDate(from) : new Date(Date.now() - 30 * 86400_000);
   const lte = to ? helperFunctions.parseDate(to, true) : new Date();
 
-  if (!gte) throw new ReportRequestError('from không hợp lệ.');
-  if (!lte) throw new ReportRequestError('to không hợp lệ.');
+  if (!gte) throw new ReportRequestError('Ngày bắt đầu không hợp lệ.');
+  if (!lte) throw new ReportRequestError('Ngày kết thúc không hợp lệ.');
   if (gte.getTime() > lte.getTime()) {
-    throw new ReportRequestError('from không được lớn hơn to.');
+    throw new ReportRequestError('Ngày bắt đầu không được sau ngày kết thúc.');
   }
 
   return { gte, lte };

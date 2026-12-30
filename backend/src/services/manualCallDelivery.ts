@@ -5,6 +5,7 @@ import { prisma } from '../lib/prisma';
 import { ACTIVE_SLOT_DELIVERY_STATUSES, MANUAL_SLOT_STATUSES, isManualSlotStatus, reconcileSlotState } from './slotState';
 import { recordDeliveryEvent } from '../modules/history/historyService';
 import type { HistoryActor } from '../modules/history/types';
+import { deliveryStatusLabel } from '../domain/deliveryStatusLabel';
 
 const CALLABLE_STATUSES: DeliveryStatus[] = [
   DeliveryStatus.WAITING,
@@ -126,12 +127,12 @@ export async function manualCallDelivery(args: {
       SELECT "id" FROM "delivery_registrations" WHERE "id" = ${args.deliveryId} FOR UPDATE
     `);
     if (lockedDelivery.length === 0) {
-      return { outcome: 'delivery_not_found', message: 'Not found' };
+      return { outcome: 'delivery_not_found', message: 'Không tìm thấy lượt giao hàng.' };
     }
 
     const delivery = await refreshDelivery(tx, args.deliveryId);
     if (!delivery) {
-      return { outcome: 'delivery_not_found', message: 'Not found' };
+      return { outcome: 'delivery_not_found', message: 'Không tìm thấy lượt giao hàng.' };
     }
 
     if (args.waitingOnly && delivery.status !== DeliveryStatus.WAITING) {
@@ -142,7 +143,7 @@ export async function manualCallDelivery(args: {
       return {
         outcome: 'invalid_status',
         delivery,
-        message: `Cannot call delivery in current status (${delivery.status})`,
+        message: `Không thể gọi xe đang ở trạng thái "${deliveryStatusLabel(delivery.status)}".`,
       };
     }
 
@@ -150,7 +151,7 @@ export async function manualCallDelivery(args: {
       SELECT "id" FROM "slots" WHERE "id" = ${args.slotId} FOR UPDATE
     `);
     if (lockedSlot.length === 0) {
-      return { outcome: 'slot_not_found', delivery, message: 'Slot not found' };
+      return { outcome: 'slot_not_found', delivery, message: 'Không tìm thấy vị trí nhận hàng.' };
     }
 
     const slot = await tx.slot.findUnique({
@@ -158,7 +159,7 @@ export async function manualCallDelivery(args: {
       include: { zone: { select: { unitConfig: { select: { unit: true, businessLocationId: true } } } } },
     });
     if (!slot) {
-      return { outcome: 'slot_not_found', delivery, message: 'Slot not found' };
+      return { outcome: 'slot_not_found', delivery, message: 'Không tìm thấy vị trí nhận hàng.' };
     }
 
     if (!slot.isActive || isManualSlotStatus(slot.status)) {

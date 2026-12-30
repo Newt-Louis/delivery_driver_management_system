@@ -21,6 +21,7 @@ Body `{ "email": "…", "password": "…", "deviceId": "…"?, "deviceName": "�
 ```
 
 - Mỗi tài khoản có thể bị giới hạn **một phiên**. Đang có phiên ở thiết bị khác thì trả `409 { "error": "ActiveSessionExists", "activeSessions": [...] }`; gửi lại với `"force": true` để đăng xuất phiên cũ. App nên gửi `deviceId` cố định cho mỗi thiết bị: đăng nhập lại trên cùng `deviceId` thay phiên cũ mà không cần `force`.
+- Sai email/mật khẩu hoặc tài khoản bị khóa: `401 { "error": "InvalidCredentials", "message": "Email hoặc mật khẩu không đúng." }`.
 - Face ID/WebAuthn đang tạm dừng. Khi phiên bị tiếp quản, API và renew trả 401 với mã `SessionReplaced`.
 
 ### `POST /api/auth/renew`
@@ -126,17 +127,17 @@ Body `{ "slotId": "…", "waitingOnly": true }` khi xác nhận mượn từ das
 
 ### `PATCH /api/deliveries/:id/start-receiving`
 
-`CALLED` → `RECEIVING`.
+`CALLED` → `RECEIVING`. Chuyến không ở `CALLED` trả `400 InvalidDeliveryStatus` (vai trò `RECEIVING` nhận `403`).
 
 ### `PATCH /api/deliveries/:id/complete`
 
-`RECEIVING` → `COMPLETED`, giải phóng slot, tự gọi xe chờ tiếp theo vào slot vừa trống (theo đơn vị sở hữu slot).
+`RECEIVING` → `COMPLETED`, giải phóng slot, tự gọi xe chờ tiếp theo vào slot vừa trống (theo đơn vị sở hữu slot). Chuyến không ở `RECEIVING` trả `409 InvalidDeliveryStatus` (vai trò `RECEIVING` nhận `403`).
 
 ### `PATCH /api/deliveries/:id/cancel`
 
 Vai trò được phép: `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`.
 
-Body `{ "reason": "…" }` (ít nhất 3 ký tự). Huỷ chuyến chưa kết thúc, giải phóng slot nếu có.
+Body `{ "reason": "…" }` (ít nhất 3 ký tự). Huỷ chuyến chưa kết thúc, giải phóng slot nếu có. Chuyến đã kết thúc trả `409 InvalidDeliveryStatus`.
 
 ### `POST /api/deliveries/auto-dispatch/:unit`
 

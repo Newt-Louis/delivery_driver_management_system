@@ -81,7 +81,7 @@ router.post('/operational-context', authenticate, asyncHandler(async (req, res) 
 router.post('/renew', authLoginLimiter, asyncHandler(async (req, res) => {
   const token = AuthFormRequest.parseBearerToken(req.headers.authorization);
   if (!token) {
-    res.status(401).json({ error: 'Unauthorized', message: 'No token provided' });
+    res.status(401).json({ error: 'Unauthorized', message: 'Bạn cần đăng nhập để tiếp tục.' });
     return;
   }
 

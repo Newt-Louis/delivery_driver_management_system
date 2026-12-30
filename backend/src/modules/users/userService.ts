@@ -75,12 +75,12 @@ function auditUserSnapshot(user: {
 
 async function assertBusinessLocationScope(role: string, businessLocationId: string | null | undefined) {
   if (role === 'SUPERADMIN') {
-    if (businessLocationId) throw domainError.badRequest('SUPERADMIN không gắn với BusinessLocation');
+    if (businessLocationId) throw domainError.badRequest('Tài khoản Superadmin không gắn với khu vực kinh doanh.');
     return null;
   }
 
   if (!businessLocationId) {
-    throw domainError.badRequest('Tài khoản không phải SUPERADMIN phải có BusinessLocation ID');
+    throw domainError.badRequest('Vui lòng chọn khu vực kinh doanh cho tài khoản.');
   }
 
   const location = await userRepository.findBusinessLocation(businessLocationId);
@@ -165,7 +165,7 @@ async function resolveUnitAssignment(args: {
 async function assertSingleSuperadmin(targetUserId?: string) {
   const exists = await userRepository.findOtherSuperadmin(targetUserId);
   if (exists) {
-    throw domainError.conflict('Hệ thống chỉ cho phép một tài khoản SUPERADMIN');
+    throw domainError.conflict('Hệ thống chỉ cho phép một tài khoản Superadmin.');
   }
 }
 
@@ -429,7 +429,7 @@ export async function updateUser(id: string, body: UpdateUserPayload, requester:
     : existing.businessLocationId;
   if (nextRole === 'SUPERADMIN') {
     if (id !== requester?.id) {
-      throw domainError.badRequest('Không thể tạo hoặc thăng cấp thêm tài khoản SUPERADMIN.');
+      throw domainError.badRequest('Không thể tạo hoặc thăng cấp thêm tài khoản Superadmin.');
     }
     await assertSingleSuperadmin(id);
   } else {
@@ -509,7 +509,7 @@ export async function deleteUser(id: string, user: AuthUser | undefined) {
   const target = await userRepository.findUserRole(id);
   if (!target) throw domainError.notFound('Không tìm thấy tài khoản');
   if (target.role === 'SUPERADMIN') {
-    throw domainError.badRequest('Không thể xóa tài khoản SUPERADMIN duy nhất');
+    throw domainError.badRequest('Không thể xóa tài khoản Superadmin duy nhất.');
   }
   assertCanManageUserRole(user, target.role);
 

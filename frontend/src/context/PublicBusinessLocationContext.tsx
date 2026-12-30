@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import api from '../lib/api';
+import { getErrorMessage } from '../lib/errorMessage';
 import type { BusinessLocation } from '../lib/types';
 
 const STORAGE_KEY = 'dqm_public_business_location_id';
@@ -25,8 +26,7 @@ function storedLocationId() {
 }
 
 function publicLocationError(error: unknown) {
-  const response = (error as { response?: { data?: { message?: string; error?: string } } })?.response;
-  return response?.data?.message ?? response?.data?.error ?? 'Không thể tải danh sách khu vực.';
+  return getErrorMessage(error, 'Không thể tải danh sách khu vực.');
 }
 
 export function PublicBusinessLocationProvider({ children }: { children: ReactNode }) {

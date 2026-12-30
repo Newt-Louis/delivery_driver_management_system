@@ -55,12 +55,12 @@ async function checkStaticIpLoginPolicy(context: AuthRequestContext, user: { rol
 export async function login(body: LoginRequest, context: AuthRequestContext) {
   const user = await findUserByEmail(body.email);
   if (!user || !user.isActive || user.deletedAt) {
-    throw domainError.unauthorized('Invalid credentials', { error: 'Invalid credentials' });
+    throw domainError.unauthorized('Email hoặc mật khẩu không đúng.', { error: 'InvalidCredentials' });
   }
 
   const valid = await bcrypt.compare(body.password, user.passwordHash);
   if (!valid) {
-    throw domainError.unauthorized('Invalid credentials', { error: 'Invalid credentials' });
+    throw domainError.unauthorized('Email hoặc mật khẩu không đúng.', { error: 'InvalidCredentials' });
   }
 
   const staticIpPolicy = await checkStaticIpLoginPolicy(context, user);
@@ -101,7 +101,7 @@ export async function currentUser(user: SafeAuthUser, session?: StoredAuthSessio
 
 export async function listOperationalBusinessLocations(user: SafeAuthUser) {
   if (user.role !== 'SUPERADMIN') {
-    throw domainError.forbidden('Chỉ SUPERADMIN được chọn khu vực vận hành.');
+    throw domainError.forbidden('Chỉ tài khoản Superadmin được chọn khu vực vận hành.');
   }
 
   return prisma.businessLocation.findMany({
@@ -214,7 +214,7 @@ export async function verifyFaceAuthenticationForLogin(
   });
 
   if (!roleIsConfigured(user.role, faceIdConfig.roles)) {
-    throw domainError.forbidden('Role này chưa được bật Face ID.', { error: 'FaceIdUnavailable' });
+    throw domainError.forbidden('Vai trò của tài khoản này chưa được bật Face ID.', { error: 'FaceIdUnavailable' });
   }
 
   const staticIpPolicy = await checkStaticIpLoginPolicy(context, user);

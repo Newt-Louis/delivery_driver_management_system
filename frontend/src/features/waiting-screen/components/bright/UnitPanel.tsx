@@ -28,7 +28,7 @@ const VEHICLE_GROUPS: Array<{ label: string; vehicleType: VehicleType }> = [
 
 const STATE_LABEL: Record<WaitingBoardRowState, string> = {
   EMPTY: 'Trống',
-  CALLED: 'Đang gọi',
+  CALLED: 'Đã gọi',
   RECEIVING: 'Đang nhận',
   FOREIGN: 'Mượn slot',
   UNAVAILABLE: 'Tạm ngưng',
@@ -156,7 +156,7 @@ function SlotBoardSection({ unitBoard, brand, highlightId, desktop }: { unitBoar
         <span className="inline-flex items-center gap-2">
           <Badge status="processing" />
           <Typography.Text strong style={{ color: token.colorPrimary, fontSize: 'clamp(1.25rem, 2.5vw, 1.75rem)' }}>
-            <NotificationOutlined className="mr-1" />Đang gọi / Đang nhận
+            <NotificationOutlined className="mr-1" />Đã gọi / Đang nhận
           </Typography.Text>
         </span>
         {!desktop && <VehicleTypeSwitch value={vehicleType} onChange={setVehicleType} label="Chọn loại xe: tình trạng vị trí" />}

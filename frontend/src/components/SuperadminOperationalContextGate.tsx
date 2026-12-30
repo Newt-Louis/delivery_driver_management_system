@@ -5,14 +5,11 @@ import { Dropdown, Typography, type MenuProps } from 'antd';
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
 import type { BusinessLocation } from '../lib/types';
+import { getErrorMessage } from '../lib/errorMessage';
 import BusinessLocationSelectorModal from './BusinessLocationSelectorModal';
 
 function locationErrorMessage(error: unknown) {
-  if (error && typeof error === 'object' && 'response' in error) {
-    const response = (error as { response?: { data?: { message?: string; error?: string } } }).response;
-    return response?.data?.message ?? response?.data?.error ?? 'Không thể tải khu vực vận hành.';
-  }
-  return 'Không thể tải khu vực vận hành.';
+  return getErrorMessage(error, 'Không thể tải khu vực vận hành.');
 }
 
 export default function SuperadminOperationalContextGate() {

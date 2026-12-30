@@ -1,5 +1,12 @@
 import type { GoodsType } from '../../lib/types';
-import type { BackofficeTab } from './types';
+import type { BackofficeTab, DeviceType } from './types';
+
+export const DEVICE_TYPE_LABEL: Record<DeviceType, string> = {
+  FIXED_DEVICE: 'Thiết bị cố định',
+  PDA: 'Máy PDA',
+  TABLET: 'Máy tính bảng',
+  TV: 'Màn hình TV',
+};
 
 export const VEHICLE_LABEL: Record<string, string> = {
   TRUCK: 'Xe Tải',

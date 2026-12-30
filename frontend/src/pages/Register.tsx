@@ -5,6 +5,7 @@ import type { IScannerControls } from '@zxing/browser';
 import { ArrowRightOutlined, CameraOutlined, CheckCircleFilled, LoadingOutlined, UploadOutlined } from '@ant-design/icons';
 import { Alert, AutoComplete, Button, Card, Col, ConfigProvider, Descriptions, Empty, Form, Input, Modal, Radio, Row, Space, Spin, Steps, Typography, theme } from 'antd';
 import { useToast } from '../context/ToastContext';
+import { getErrorMessage } from '../lib/errorMessage';
 import BusinessLocationSelectorModal from '../components/BusinessLocationSelectorModal';
 import { useRegistrationLocation } from '../features/register-manual/hooks/useRegistrationLocation';
 import {
@@ -117,8 +118,7 @@ function formatDate(value?: string) {
 }
 
 function errorMessage(err: unknown, fallback: string) {
-  const data = (err as { response?: { data?: { message?: string; error?: string } } })?.response?.data;
-  return data?.message ?? data?.error ?? fallback;
+  return getErrorMessage(err, fallback);
 }
 
 const vehicleTypeRequiredMessage = 'Vui lòng chọn loại xe giao hàng.';

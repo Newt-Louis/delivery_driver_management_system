@@ -20,7 +20,7 @@ export function listZones(scope?: SocketScope, user?: AuthUser) {
 export async function createZone(body: ZonePayload, user: AuthUser | undefined) {
   const unitConfig = await zoneRepository.findUnitConfig(body.unitConfigId);
   if (!unitConfig) {
-    throw domainError.badRequest('Unit config không tồn tại.');
+    throw domainError.badRequest('Cấu hình đơn vị không tồn tại.');
   }
 
   assertCanAccessOperationalLocation(user, unitConfig.businessLocationId);
@@ -46,7 +46,7 @@ export async function createZone(body: ZonePayload, user: AuthUser | undefined) 
 
 export async function updateZone(id: string, body: ZoneUpdatePayload, user: AuthUser | undefined) {
   const existing = await zoneRepository.findZoneForUpdate(id);
-  if (!existing) throw domainError.notFound('Not found');
+  if (!existing) throw domainError.notFound('Không tìm thấy khu vận hành.');
 
   assertCanAccessOperationalLocation(user, existing.unitConfig.businessLocationId);
   assertCanOperateUnit(user, existing.unitConfigId);
@@ -54,7 +54,7 @@ export async function updateZone(id: string, body: ZoneUpdatePayload, user: Auth
   if (body.unitConfigId) {
     const unitConfig = await zoneRepository.findUnitConfig(body.unitConfigId);
     if (!unitConfig) {
-      throw domainError.badRequest('Unit config không tồn tại.');
+      throw domainError.badRequest('Cấu hình đơn vị không tồn tại.');
     }
     assertCanAccessOperationalLocation(user, unitConfig.businessLocationId);
     assertCanOperateUnit(user, unitConfig.id);
@@ -76,7 +76,7 @@ export async function updateZone(id: string, body: ZoneUpdatePayload, user: Auth
 
 export async function deleteZone(id: string, user: AuthUser | undefined) {
   const zone = await zoneRepository.findZoneForDelete(id);
-  if (!zone) throw domainError.notFound('Not found');
+  if (!zone) throw domainError.notFound('Không tìm thấy khu vận hành.');
 
   assertCanAccessOperationalLocation(user, zone.unitConfig.businessLocationId);
   assertCanOperateUnit(user, zone.unitConfigId);

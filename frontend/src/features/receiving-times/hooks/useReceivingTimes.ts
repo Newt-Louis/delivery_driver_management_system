@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../context/AuthContext';
 import { downloadCsv } from '../../../lib/export';
+import { getErrorMessage } from '../../../lib/errorMessage';
 import {
   acceptAllReceivingTimes,
   acceptReceivingTime,
@@ -11,10 +12,6 @@ import {
 import { RECEIVING_TIMES_CSV_HEADERS } from '../constants';
 import type { AnalyticsData, FlashMessage } from '../types';
 import { buildReceivingTimesCsvRows, groupReceivingTimeConfigs } from '../utils';
-
-function getErrorMessage(error: unknown, fallback: string): string {
-  return (error as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
-}
 
 export function useReceivingTimes() {
   const { user } = useAuth();

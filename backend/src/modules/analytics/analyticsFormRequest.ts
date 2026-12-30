@@ -10,7 +10,7 @@ export class AnalyticsRequestError extends Error {
 
 function parseConfigId(value: unknown): string {
   const id = helperFunctions.stringValue(value);
-  if (!id) throw new AnalyticsRequestError('id không hợp lệ.');
+  if (!id) throw new AnalyticsRequestError('Mã cấu hình không hợp lệ.');
   return id;
 }
 

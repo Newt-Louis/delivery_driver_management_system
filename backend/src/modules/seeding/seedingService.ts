@@ -1,7 +1,7 @@
 import type { AuthUser } from '../../middleware/auth';
 import { domainError } from '../shared/domainError';
 import { seedRegisteredDeliveries } from './deliveryRegisteredSeeding';
-import { isSeedingEnabled, SEEDING_ENV_FLAG, type SeedingType } from './seedingTypes';
+import { isSeedingEnabled, type SeedingType } from './seedingTypes';
 
 const SEEDING_ROLES = new Set(['SUPERADMIN', 'ADMIN_LOC']);
 
@@ -14,7 +14,7 @@ const SEEDING_ROLES = new Set(['SUPERADMIN', 'ADMIN_LOC']);
 export async function runSeeding(type: SeedingType, user: AuthUser | undefined) {
   if (!user) throw domainError.unauthorized();
   if (!isSeedingEnabled()) {
-    throw domainError.forbidden(`Tính năng seeding đang tắt trên môi trường này (cần ${SEEDING_ENV_FLAG}=true).`);
+    throw domainError.forbidden('Tính năng tạo dữ liệu mô phỏng đang tắt trên môi trường này.');
   }
   if (!SEEDING_ROLES.has(user.role)) {
     throw domainError.forbidden('Bạn không có quyền thực hiện thao tác này.');
@@ -27,7 +27,7 @@ export async function runSeeding(type: SeedingType, user: AuthUser | undefined) 
     case 'registered-deliveries': {
       const result = await seedRegisteredDeliveries(user);
       if (result.locations.length === 0) {
-        throw domainError.unprocessable('Không tìm thấy khu vực kinh doanh active nào để seed dữ liệu.', 'NoSeedingTarget');
+        throw domainError.unprocessable('Không tìm thấy khu vực kinh doanh đang hoạt động để tạo dữ liệu mô phỏng.', 'NoSeedingTarget');
       }
       return result;
     }

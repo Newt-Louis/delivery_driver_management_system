@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, SaveOutlined, SettingOutlined } from '@ant-design/icons';
 import { Alert, Avatar, Button, Card, Col, Collapse, Empty, Flex, Form, Input, InputNumber, Popconfirm, Result, Row, Skeleton, Space, Switch, Tag, Tooltip, Typography } from 'antd';
 import api from '../../../lib/api';
+import { getErrorMessage } from '../../../lib/errorMessage';
 import type { DeliveryTimeWindow, GoodsType, UnitConfig } from '../../../lib/types';
 import AdaptiveGrid from '../../../components/AdaptiveGrid';
 
@@ -33,8 +34,7 @@ const GOODS_CONFIGS: GoodsConfig[] = [
 ];
 
 function errorMessage(error: unknown, fallback = 'Lỗi lưu cấu hình.') {
-  const response = error as { response?: { data?: { error?: string; message?: string } } };
-  return response.response?.data?.message ?? response.response?.data?.error ?? fallback;
+  return getErrorMessage(error, fallback);
 }
 
 function TimeWindowEditor({ unit, unitConfigId, goodsType, editing }: { unit: string; unitConfigId: string; goodsType: GoodsType; editing: boolean }) {

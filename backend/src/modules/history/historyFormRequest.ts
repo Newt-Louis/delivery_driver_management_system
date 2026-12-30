@@ -47,31 +47,31 @@ const AUDIT_SORT_FIELDS = new Set([
 function parseEnum<T extends string>(
   value: unknown,
   allowed: readonly T[],
-  field: string,
+  label: string,
 ): T | undefined {
   const input = helperFunctions.stringValue(value);
   if (!input) return undefined;
   const parsed = helperFunctions.enumValue(input, allowed);
-  if (!parsed) throw new HistoryRequestError(`${field} không hợp lệ.`);
+  if (!parsed) throw new HistoryRequestError(`${label} không hợp lệ.`);
   return parsed;
 }
 
-function parseOptionalDate(value: unknown, field: string, endOfDay = false): Date | undefined {
+function parseOptionalDate(value: unknown, label: string, endOfDay = false): Date | undefined {
   if (!helperFunctions.stringValue(value)) return undefined;
   const parsed = helperFunctions.optionalDateValue(value, endOfDay);
-  if (!parsed) throw new HistoryRequestError(`${field} không hợp lệ.`);
+  if (!parsed) throw new HistoryRequestError(`${label} không hợp lệ.`);
   return parsed;
 }
 
 function parsePage(value: unknown): number {
   const parsed = helperFunctions.parsePositiveInt(value, 1, 10_000);
-  if (parsed === null) throw new HistoryRequestError('page phải là số nguyên dương.');
+  if (parsed === null) throw new HistoryRequestError('Số trang phải là số nguyên dương.');
   return parsed;
 }
 
 function parseLimit(value: unknown): number {
   const parsed = helperFunctions.parsePositiveInt(value, 50, 200);
-  if (parsed === null) throw new HistoryRequestError('limit phải là số nguyên dương.');
+  if (parsed === null) throw new HistoryRequestError('Số dòng mỗi trang phải là số nguyên dương.');
   return parsed;
 }
 
@@ -85,12 +85,12 @@ function parseDeliveryHistoryQuery(query: Record<string, unknown>) {
     skip: (page - 1) * limit,
     sortField: helperFunctions.sortField(query.sortField, DELIVERY_SORT_FIELDS, 'registeredAt'),
     sortDir: helperFunctions.sortDir(query.sortDir),
-    from: parseOptionalDate(query.from, 'from'),
-    to: parseOptionalDate(query.to, 'to', true),
-    finalStatus: parseEnum(query.finalStatus, Object.values(DeliveryHistoryFinalStatus), 'finalStatus'),
+    from: parseOptionalDate(query.from, 'Ngày bắt đầu'),
+    to: parseOptionalDate(query.to, 'Ngày kết thúc', true),
+    finalStatus: parseEnum(query.finalStatus, Object.values(DeliveryHistoryFinalStatus), 'Trạng thái kết thúc'),
     receivingUnit: helperFunctions.stringValue(query.receivingUnit)?.trim().toUpperCase() as ReceivingUnitCode | undefined,
-    goodsType: parseEnum(query.goodsType, Object.values(GoodsType), 'goodsType'),
-    vehicleType: parseEnum(query.vehicleType, Object.values(VehicleType), 'vehicleType'),
+    goodsType: parseEnum(query.goodsType, Object.values(GoodsType), 'Loại hàng'),
+    vehicleType: parseEnum(query.vehicleType, Object.values(VehicleType), 'Loại xe'),
     search: helperFunctions.stringValue(query.search),
   };
 }
@@ -105,9 +105,9 @@ function parseAuditHistoryQuery(query: Record<string, unknown>) {
     skip: (page - 1) * limit,
     sortField: helperFunctions.sortField(query.sortField, AUDIT_SORT_FIELDS, 'createdAt'),
     sortDir: helperFunctions.sortDir(query.sortDir),
-    from: parseOptionalDate(query.from, 'from'),
-    to: parseOptionalDate(query.to, 'to', true),
-    actorType: parseEnum(query.actorType, Object.values(AuditActorType), 'actorType'),
+    from: parseOptionalDate(query.from, 'Ngày bắt đầu'),
+    to: parseOptionalDate(query.to, 'Ngày kết thúc', true),
+    actorType: parseEnum(query.actorType, Object.values(AuditActorType), 'Loại người thao tác'),
     action: helperFunctions.stringValue(query.action),
     targetType: helperFunctions.stringValue(query.targetType),
     search: helperFunctions.stringValue(query.search),
@@ -124,11 +124,11 @@ function parseRegistrationHistoryQuery(query: Record<string, unknown>) {
     skip: (page - 1) * limit,
     sortField: helperFunctions.sortField(query.sortField, REGISTRATION_SORT_FIELDS, 'registeredAt'),
     sortDir: helperFunctions.sortDir(query.sortDir),
-    from: parseOptionalDate(query.from, 'from'),
-    to: parseOptionalDate(query.to, 'to', true),
-    status: parseEnum(query.status, REGISTRATION_STATUSES, 'status'),
+    from: parseOptionalDate(query.from, 'Ngày bắt đầu'),
+    to: parseOptionalDate(query.to, 'Ngày kết thúc', true),
+    status: parseEnum(query.status, REGISTRATION_STATUSES, 'Trạng thái đăng ký'),
     receivingUnit: helperFunctions.stringValue(query.receivingUnit)?.trim().toUpperCase() as ReceivingUnitCode | undefined,
-    vehicleType: parseEnum(query.vehicleType, Object.values(VehicleType), 'vehicleType'),
+    vehicleType: parseEnum(query.vehicleType, Object.values(VehicleType), 'Loại xe'),
     search: helperFunctions.stringValue(query.search),
   };
 }

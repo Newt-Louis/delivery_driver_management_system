@@ -15,6 +15,7 @@ Dùng hướng dẫn này khi thêm màn hình, sửa một thao tác hoặc tha
 - Với danh sách thẻ co giãn, dùng [AdaptiveGrid](../frontend/src/components/AdaptiveGrid.tsx). Với bảng nhiều cột, giới hạn cuộn ngang trong khung bảng hoặc dùng danh sách thu gọn trên điện thoại. [Bảng điều phối](../frontend/src/features/dashboard/components/QueueTable.tsx) là ví dụ về cách giữ thao tác đúng quyền ở cả hai kích thước.
 - Mỗi trường form có một nơi quản lý giá trị và lỗi. Với nhóm thẻ bắt buộc chọn một, chọn thẻ khác sẽ chuyển lựa chọn, bấm lại thẻ đang chọn vẫn giữ giá trị. Phân biệt lựa chọn hiện tại với focus bàn phím. Với công tắc bật/tắt, dùng Switch.
 - Hiển thị trạng thái tải, rỗng, lỗi, thử lại và đang gửi theo luồng thực tế. Nút chỉ có biểu tượng cần tên truy cập được. Giữ focus khi mở/đóng hộp thoại, vùng chạm chính tối thiểu 44 × 44 px. Cho phép đọc đủ biển số, số thẻ, mã đăng ký và thời gian. Ảnh có kích thước hiển thị ổn định, mô tả phù hợp và phương án dự phòng cho logo lỗi.
+- Thông báo cho người dùng viết bằng tiếng Việt có dấu, không hiện tên trường hay mã enum. Lỗi từ API đọc qua `getErrorMessage(err, fallback)` ở [lib/errorMessage.ts](../frontend/src/lib/errorMessage.ts): helper chỉ lấy `message` hoặc `error` khi đó là câu tiếng Việt, còn mã máy như `NotFound` sẽ dùng câu dự phòng. Giá trị enum hiển thị qua bảng nhãn trong `constants.ts` của feature.
 
 ## Khi sửa hoặc thêm giao diện
 

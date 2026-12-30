@@ -7,7 +7,9 @@ import { useBranding } from '../../../context/BrandingContext';
 import ReadOnlyMasterList from '../../superadmin/components/ReadOnlyMasterList';
 import { StatusBadge } from '../../superadmin/tabs/shared';
 import { createDevice, deactivateDevice, fetchDevices, updateDevice } from '../api';
+import { DEVICE_TYPE_LABEL } from '../constants';
 import type { DeviceItem, DeviceType } from '../types';
+import { getErrorMessage } from '../../../lib/errorMessage';
 
 const DEVICE_TYPES: DeviceType[] = ['FIXED_DEVICE', 'PDA', 'TABLET', 'TV'];
 
@@ -20,8 +22,7 @@ type DeviceFormValues = {
 };
 
 function errorMessage(error: unknown, fallback: string) {
-  const response = error as { response?: { data?: { error?: string; message?: string } } };
-  return response.response?.data?.message ?? response.response?.data?.error ?? fallback;
+  return getErrorMessage(error, fallback);
 }
 
 function locationLabel(location?: { code?: string; locationName?: string } | null) {
@@ -102,9 +103,9 @@ function DeviceForm({
           <Input value={locationLabel(editing?.businessLocation) || currentLocationLabel} disabled />
         </Form.Item>
         <Form.Item name="deviceType" label="Loại thiết bị">
-          <Select options={DEVICE_TYPES.map(t => ({ value: t, label: t }))} />
+          <Select options={DEVICE_TYPES.map(t => ({ value: t, label: DEVICE_TYPE_LABEL[t] }))} />
         </Form.Item>
-        <Form.Item name="deviceSecret" label={editing ? 'Secret mới nếu đổi' : 'Device secret'} rules={editing ? [{ min: 8 }] : [{ required: true, min: 8 }]}>
+        <Form.Item name="deviceSecret" label={editing ? 'Mã bí mật mới (nếu muốn đổi)' : 'Mã bí mật thiết bị'} rules={editing ? [{ min: 8, message: 'Mã bí mật cần ít nhất 8 ký tự.' }] : [{ required: true, message: 'Vui lòng nhập mã bí mật thiết bị.' }, { min: 8, message: 'Mã bí mật cần ít nhất 8 ký tự.' }]}>
           <Input.Password autoComplete="new-password" />
         </Form.Item>
         {editing && (
@@ -184,11 +185,11 @@ export default function DevicesTab() {
   }
 
   const fields = [
-    { key: 'code', title: 'Code', value: (d: DeviceItem) => d.code },
+    { key: 'code', title: 'Mã thiết bị', value: (d: DeviceItem) => d.code },
     { key: 'name', title: 'Tên', value: (d: DeviceItem) => d.name },
-    { key: 'location', title: 'Khu vực', value: (d: DeviceItem) => locationLabel(d.businessLocation) || d.businessLocationId },
-    { key: 'type', title: 'Loại', value: (d: DeviceItem) => d.deviceType },
-    { key: 'last', title: 'Last seen', value: (d: DeviceItem) => d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString('vi-VN') : '—' },
+    { key: 'location', title: 'Khu vực', value: (d: DeviceItem) => locationLabel(d.businessLocation) || '—' },
+    { key: 'type', title: 'Loại thiết bị', value: (d: DeviceItem) => DEVICE_TYPE_LABEL[d.deviceType] ?? 'Loại khác' },
+    { key: 'last', title: 'Lần hoạt động gần nhất', value: (d: DeviceItem) => d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString('vi-VN') : '—' },
     { key: 'status', title: 'Trạng thái', value: (d: DeviceItem) => <StatusBadge active={d.isActive} /> },
   ];
 

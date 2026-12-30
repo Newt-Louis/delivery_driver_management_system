@@ -187,14 +187,14 @@ export async function enforceUserUnitPermissionForUnit(
 ): Promise<boolean> {
   const user = req.user;
   if (!user) {
-    res.status(401).json({ error: 'Unauthorized' });
+    res.status(401).json({ error: 'Unauthorized', message: 'Bạn cần đăng nhập để tiếp tục.' });
     return false;
   }
 
   if (!roleHasUnitOperationScope(user.role)) return true;
 
   if (!user.businessLocationId) {
-    res.status(403).json({ error: 'Tài khoản chưa được gán khu vực hoạt động.' });
+    res.status(403).json({ error: 'Tài khoản chưa được gán khu vực hoạt động.', message: 'Tài khoản chưa được gán khu vực hoạt động.' });
     return false;
   }
 
@@ -207,6 +207,7 @@ export async function enforceUserUnitPermissionForUnit(
   if (!allowed) {
     res.status(403).json({
       error: 'Bạn không có quyền thao tác trên đơn vị này.',
+      message: 'Bạn không có quyền thao tác trên đơn vị này.',
       receivingUnit,
     });
     return false;

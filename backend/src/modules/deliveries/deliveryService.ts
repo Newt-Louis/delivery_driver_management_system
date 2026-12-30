@@ -35,6 +35,7 @@ import type { CheckInLookupPayload, RegisterDeliveryPayload } from './deliveryFo
 import * as deliveryRepository from './deliveryRepository';
 import { toPublicQueue } from '../../domain/publicDeliveryView';
 import { compareSlotsForDisplay } from '../../domain/slotCode';
+import { deliveryStatusLabel } from '../../domain/deliveryStatusLabel';
 
 const DELIVERY_UNIT_CONFIG_SELECT = {
   id: true,
@@ -128,7 +129,7 @@ function duplicateRegistrationLockKey(args: {
 function parseRequestedTime(value: string | undefined, deliveryDate?: string): Date | null {
   const requestedTime = value ? new Date(value) : deliveryRepository.parseDeliveryDateStartVN(deliveryDate);
   if (requestedTime && Number.isNaN(requestedTime.getTime())) {
-    throw domainError.badRequest('Thoi gian giao hang khong hop le');
+    throw domainError.badRequest('Thời gian giao hàng không hợp lệ.');
   }
   return requestedTime;
 }
@@ -405,7 +406,7 @@ export async function checkInLookup(body: CheckInLookupPayload, user: AuthUser |
   if (delivery.status === DeliveryStatus.WAITING) return delivery;
   if (delivery.status !== DeliveryStatus.REGISTERED) {
     throw domainError.badRequest(
-      `Xe ${delivery.vehiclePlate} đang ở trạng thái ${delivery.status}.`,
+      `Xe ${delivery.vehiclePlate} đang ở trạng thái "${deliveryStatusLabel(delivery.status)}", không thể check-in.`,
       'Không thể check-in',
       { delivery },
     );
@@ -428,7 +429,7 @@ export async function checkInLookup(body: CheckInLookupPayload, user: AuthUser |
   const { delivery: updated } = checkInResult;
   if (updated.status !== DeliveryStatus.WAITING) {
     throw domainError.conflict(
-      `Xe ${updated.vehiclePlate} đang ở trạng thái ${updated.status}.`,
+      `Xe ${updated.vehiclePlate} đang ở trạng thái "${deliveryStatusLabel(updated.status)}", không thể check-in.`,
       'Không thể check-in',
       { delivery: updated },
     );
@@ -469,7 +470,7 @@ export async function checkInLookup(body: CheckInLookupPayload, user: AuthUser |
 
 export async function getDeliveryDetails(id: string, user: AuthUser | undefined) {
   const delivery = await deliveryRepository.findDeliveryDetail(id);
-  if (!delivery) throw domainError.notFound('Not found');
+  if (!delivery) throw domainError.notFound('Không tìm thấy lượt giao hàng.');
 
   await ensureDeliveryAccess(user, delivery, 'checkin');
 
@@ -483,11 +484,11 @@ export async function getBorrowableSlots(id: string, user: AuthUser | undefined)
     where: { id },
     select: { id: true, status: true, receivingUnit: true, unitConfigId: true, assignedSlotId: true, vehicleType: true },
   });
-  if (!delivery) throw domainError.notFound('Not found');
+  if (!delivery) throw domainError.notFound('Không tìm thấy lượt giao hàng.');
   const scope = await ensureDeliveryAccess(user, delivery, 'receiving');
   if (!scope.businessLocationId) throw domainError.forbidden('Không thể xác định khu vực của lượt giao hàng.');
   if (delivery.status !== DeliveryStatus.WAITING) {
-    throw domainError.conflict('Chỉ mượn slot cho xe đang chờ (WAITING).', 'InvalidStatus');
+    throw domainError.conflict('Chỉ mượn slot cho xe đang chờ.', 'InvalidStatus');
   }
 
   const vehicleType = delivery.vehicleType;
@@ -521,7 +522,7 @@ export async function getBorrowableSlots(id: string, user: AuthUser | undefined)
 
 export async function callDelivery(id: string, slotId: string, user: AuthUser | undefined, waitingOnly = false) {
   const preDelivery = await deliveryRepository.findDeliveryForLifecycleScope(id);
-  if (!preDelivery) throw domainError.notFound('Not found');
+  if (!preDelivery) throw domainError.notFound('Không tìm thấy lượt giao hàng.');
   await ensureDeliveryAccess(user, preDelivery, 'receiving');
 
   const targetSlot = await prisma.slot.findUnique({
@@ -535,7 +536,7 @@ export async function callDelivery(id: string, slotId: string, user: AuthUser | 
       },
     },
   });
-  if (!targetSlot) throw domainError.notFound('Slot not found');
+  if (!targetSlot) throw domainError.notFound('Không tìm thấy vị trí nhận hàng.');
   assertCanAccessOperationalLocation(user, targetSlot.zone.unitConfig.businessLocationId);
   // No unit permission check on the target slot: "Mượn slot" lets an operator of the delivery's unit
   // call it into another unit's slot in the same BusinessLocation (agreed offline, no approval).
@@ -622,18 +623,18 @@ export async function callDelivery(id: string, slotId: string, user: AuthUser | 
 
 export async function startReceiving(id: string, user: AuthUser | undefined) {
   const delivery = await deliveryRepository.findDelivery(id);
-  if (!delivery) throw domainError.notFound('Not found');
+  if (!delivery) throw domainError.notFound('Không tìm thấy lượt giao hàng.');
 
   await ensureDeliveryAccess(user, delivery, 'receiving');
 
   if (delivery.status !== DeliveryStatus.CALLED) {
     if (user?.role === 'RECEIVING') throw domainError.forbidden('Chỉ được bắt đầu nhận khi xe đang được gọi.');
-    throw domainError.badRequest('Delivery must be in CALLED status');
+    throw domainError.badRequest('Chỉ được bắt đầu nhận hàng khi xe đang được gọi vào vị trí.', 'InvalidDeliveryStatus');
   }
 
   const newStatus = DeliveryStatus.RECEIVING;
   const [updated] = await deliveryRepository.startReceivingDelivery(id, newStatus, user?.role === 'RECEIVING');
-  if (!updated) throw domainError.conflict('Lượt giao không còn ở trạng thái đang gọi.');
+  if (!updated) throw domainError.conflict('Lượt giao không còn ở trạng thái đã gọi.');
   await recordDeliveryEvent(updated, {
     ...userActor(user),
     eventType: DeliveryHistoryEventType.RECEIVING_STARTED,
@@ -683,10 +684,10 @@ export async function complete(id: string, user: AuthUser | undefined) {
   }
 
   const result = await completeDelivery(id, userActor(user), { requireReceiving: user?.role === 'RECEIVING' });
-  if (!result.delivery) throw domainError.notFound('Not found');
+  if (!result.delivery) throw domainError.notFound('Không tìm thấy lượt giao hàng.');
   if (result.outcome === 'invalid_status') {
     if (user?.role === 'RECEIVING') throw domainError.forbidden('Chỉ được hoàn tất khi xe đang nhận hàng.');
-    throw domainError.conflict('Cannot complete delivery in current status', 'Cannot complete delivery in current status', { delivery: result.delivery });
+    throw domainError.conflict('Không thể hoàn tất vì xe chưa ở trạng thái đang nhận hàng.', 'InvalidDeliveryStatus', { delivery: result.delivery });
   }
 
   const scope = await getScopeForDelivery(result.delivery);
@@ -743,9 +744,9 @@ export async function cancel(id: string, reason: string, user: AuthUser | undefi
   }
 
   const result = await cancelDelivery(id, reason, userActor(user));
-  if (!result.delivery) throw domainError.notFound('Not found');
+  if (!result.delivery) throw domainError.notFound('Không tìm thấy lượt giao hàng.');
   if (result.outcome === 'invalid_status') {
-    throw domainError.conflict('Cannot cancel delivery in current status', 'Cannot cancel delivery in current status', { delivery: result.delivery });
+    throw domainError.conflict('Không thể hủy lượt giao hàng ở trạng thái hiện tại.', 'InvalidDeliveryStatus', { delivery: result.delivery });
   }
 
   const scope = await getScopeForDelivery(result.delivery);

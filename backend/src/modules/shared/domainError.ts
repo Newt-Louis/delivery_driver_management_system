@@ -23,13 +23,13 @@ export function isDomainError(error: unknown): error is DomainError {
 }
 
 export const domainError = {
-  unauthorized: (message = 'Unauthorized', details?: Record<string, unknown>) => (
+  unauthorized: (message = 'Bạn cần đăng nhập để tiếp tục.', details?: Record<string, unknown>) => (
     new DomainError('unauthorized', message, 'Unauthorized', details)
   ),
   forbidden: (message: string, details?: Record<string, unknown>) => (
     new DomainError('forbidden', message, 'Forbidden', details)
   ),
-  notFound: (message = 'Not found', details?: Record<string, unknown>) => (
+  notFound: (message = 'Không tìm thấy dữ liệu yêu cầu.', details?: Record<string, unknown>) => (
     new DomainError('not_found', message, 'NotFound', details)
   ),
   badRequest: (message: string, code = 'BadRequest', details?: Record<string, unknown>) => (

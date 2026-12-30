@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { DeleteOutlined, DragOutlined, PlusOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Col, Flex, Form, Input, InputNumber, List, Modal, Row, Select, Space, Switch, Tag, Typography } from 'antd';
 import api from '../../../lib/api';
+import { getErrorMessage } from '../../../lib/errorMessage';
 import type { Slot, Zone, GoodsType } from '../../../lib/types';
 import { GOODS_LABELS } from '../constants';
 import { SLOT_GOODS, slotGoodsPriority } from '../slotGoods';
@@ -83,8 +84,7 @@ export default function SlotModal({ slot, zones, onClose, onSaved }: { slot?: Sl
       }
       onSaved();
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setServerError(msg ?? 'Lỗi lưu slot.');
+      setServerError(getErrorMessage(err, 'Lỗi lưu slot.'));
     }
   }
 
@@ -128,7 +128,7 @@ export default function SlotModal({ slot, zones, onClose, onSaved }: { slot?: Sl
               </Form.Item>
             </Col>
             <Col xs={24} sm={12}>
-              <Form.Item label="Khu (Zone)" required validateStatus={errors.zoneId ? 'error' : ''} help={errors.zoneId?.message}>
+              <Form.Item label="Khu vận hành" required validateStatus={errors.zoneId ? 'error' : ''} help={errors.zoneId?.message}>
                 <Controller
                   control={control}
                   name="zoneId"

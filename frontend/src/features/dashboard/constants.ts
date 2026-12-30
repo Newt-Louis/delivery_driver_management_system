@@ -1,4 +1,4 @@
-import type { GoodsType, VehicleType } from '../../lib/types';
+import type { DeliveryStatus, GoodsType, VehicleType } from '../../lib/types';
 import type { StatusFilter, VehicleTypeFilter } from './types';
 
 export const VEHICLE_LABEL: Record<VehicleType, string> = {
@@ -32,13 +32,16 @@ export const GOODS_CSV_LABEL: Record<GoodsType, string> = {
   THI_CONG: 'Thi công',
 };
 
-export const STATUS_CSV_LABEL: Record<string, string> = {
+export const STATUS_CSV_LABEL: Record<DeliveryStatus, string> = {
+  REGISTERED: 'Đã đăng ký',
   WAITING: 'Đang chờ',
   CALLED: 'Đã gọi',
   RECEIVING: 'Đang nhận',
 
   COMPLETED: 'Hoàn tất',
   CANCELLED: 'Đã hủy',
+  EXPIRED: 'Hết hạn',
+  INCOMPLETED: 'Chưa hoàn tất',
 };
 
 export const STATUS_ORDER: Record<string, number> = {
@@ -51,7 +54,7 @@ export const STATUS_ORDER: Record<string, number> = {
 export const STATUS_FILTER_OPTIONS: { k: StatusFilter; label: string; color: string }[] = [
   { k: 'ALL', label: 'Tất cả', color: 'bg-thiso-200 text-thiso-900' },
   { k: 'WAITING', label: 'Chờ gọi', color: 'bg-thiso-200 text-thiso-900' },
-  { k: 'CALLED', label: 'Đang gọi', color: 'bg-thiso-200 text-thiso-900' },
+  { k: 'CALLED', label: 'Đã gọi', color: 'bg-thiso-200 text-thiso-900' },
   { k: 'RECEIVING', label: 'Nhận hàng', color: 'bg-thiso-200 text-thiso-900' },
 ];
 

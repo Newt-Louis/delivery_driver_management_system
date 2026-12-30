@@ -25,16 +25,23 @@ Không mô tả chi tiết ở đây: các API cấu hình của Backoffice/Supe
 
 | HTTP | Khi nào | Body |
 |---|---|---|
-| 400 | Dữ liệu không hợp lệ (validate) | `{ "error": "Validation Error", "message": "field: lý do, …" }` |
+| 400 | Dữ liệu không hợp lệ (validate) | `{ "error": "Validation Error", "message": "<các lý do tiếng Việt, không kèm tên field>" }` |
 | 400 | Lỗi nghiệp vụ | `{ "error": "<Code hoặc message>", "message": "…", …chi tiết }` |
 | 401 | Thiếu/sai/hết hạn token | `{ "error": "…", "message": "…" }` |
 | 403 | Không đủ role hoặc ngoài phạm vi khu vực/đơn vị | như trên |
 | 404 | Không tìm thấy | như trên |
 | 409 | Xung đột trạng thái (ví dụ chuyến không ở trạng thái cho phép, phiên đăng nhập đang tồn tại) | như trên, có thể kèm chi tiết |
 | 429 | Vượt giới hạn tần suất (rate limit) | header `RateLimit-*` |
-| 500 | Lỗi máy chủ | `{ "error": "Internal Server Error", "message": "…" }` |
+| 500 | Lỗi máy chủ | `{ "error": "Internal Server Error", "message": "Hệ thống đang gặp sự cố. Vui lòng thử lại sau." }` |
 
-Lỗi nghiệp vụ dùng chung dạng `{ error, message, ...details }`: `error` là mã ngắn (ví dụ `ActiveSessionExists`, `InvalidStatus`, `MissingScope`) hoặc câu thông báo; `message` là câu tiếng Việt hiển thị được cho người dùng.
+Lỗi nghiệp vụ dùng chung dạng `{ error, message, ...details }`: `error` là mã ngắn (ví dụ `ActiveSessionExists`, `InvalidStatus`, `MissingScope`) hoặc câu thông báo; `message` là câu tiếng Việt hiển thị được cho người dùng, không chứa giá trị enum hay tên field (trạng thái lượt giao hàng hiển thị theo nhãn trong `backend/src/domain/deliveryStatusLabel.ts`).
+
+Quy ước hiển thị lỗi:
+
+- Lỗi validate zod dùng message riêng của schema nếu có; nếu không, dùng thông báo mặc định tiếng Việt từ `backend/src/lib/zodErrorMap.ts` (đăng ký một lần khi khởi động trong `backend/src/index.ts`). `message` chỉ gồm các lý do đã khử trùng lặp, không có tiền tố `path:`.
+- Lỗi 500 không trả nội dung lỗi nội bộ; chi tiết (message + stack) chỉ ghi ở log server.
+- Lỗi 4xx do Express/body-parser (JSON sai cú pháp, body quá lớn) trả câu tiếng Việt chung: 400 `Dữ liệu gửi lên không hợp lệ.`, 413 `Dữ liệu gửi lên quá lớn.`, mã 4xx khác `Yêu cầu không hợp lệ.`.
+- Lỗi 401/403 từ middleware luôn có `message` tiếng Việt (ví dụ thiếu token: `Bạn cần đăng nhập để tiếp tục.`), `error` giữ mã `Unauthorized`/`Forbidden` hoặc câu thông báo như trước.
 
 ## Giới Hạn Tần Suất (Public)
 

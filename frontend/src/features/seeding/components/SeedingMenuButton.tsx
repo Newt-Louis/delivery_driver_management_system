@@ -5,10 +5,10 @@ import { App, Button, Dropdown, type MenuProps } from 'antd';
 import { runSeeding } from '../api';
 import { SEEDING_OPTIONS } from '../constants';
 import type { SeedingOption, SeedingResult } from '../types';
+import { getErrorMessage } from '../../../lib/errorMessage';
 
 function errorMessage(error: unknown, fallback: string) {
-  const response = error as { response?: { data?: { error?: string; message?: string } } };
-  return response.response?.data?.message ?? response.response?.data?.error ?? fallback;
+  return getErrorMessage(error, fallback);
 }
 
 function SeedingResultContent({ result }: { result: SeedingResult }) {
@@ -41,13 +41,13 @@ export default function SeedingMenuButton({ role }: { role?: string }) {
       queryClient.invalidateQueries({ queryKey: ['check-in'] });
       const hasIssue = result.locations.some((location) => location.status !== 'SEEDED');
       (hasIssue ? modal.warning : modal.success)({
-        title: hasIssue ? 'Seeding hoàn tất một phần' : 'Seeding thành công',
+        title: hasIssue ? 'Tạo dữ liệu mô phỏng hoàn tất một phần' : 'Đã tạo dữ liệu mô phỏng',
         content: <SeedingResultContent result={result} />,
         okText: 'Đóng',
         width: 560,
       });
     } catch (error) {
-      modal.error({ title: 'Seeding thất bại', content: errorMessage(error, 'Không chạy được seeding.'), okText: 'Đóng' });
+      modal.error({ title: 'Không tạo được dữ liệu mô phỏng', content: errorMessage(error, 'Không chạy được việc tạo dữ liệu mô phỏng. Vui lòng thử lại.'), okText: 'Đóng' });
     } finally {
       setRunning(false);
     }

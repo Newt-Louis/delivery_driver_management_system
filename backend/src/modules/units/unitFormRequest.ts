@@ -47,7 +47,7 @@ const goodsTypeQuerySchema = z.object({
 });
 
 const vehicleAvailabilityQuerySchema = z.object({
-  goodsType: z.nativeEnum(GoodsType, { required_error: 'goodsType required' }),
+  goodsType: z.nativeEnum(GoodsType, { required_error: 'Vui lòng chọn loại hàng.' }),
   unitGoodsTypeId: z.string().optional(),
 });
 
@@ -107,7 +107,7 @@ export const UnitFormRequest = {
   parseUpdateGoodsType: (body: unknown): UpdateUnitGoodsTypePayload => updateUnitGoodsTypeSchema.parse(body),
   parseVehicleAvailabilityQuery: (query: unknown): VehicleAvailabilityQuery => {
     const raw = query as Record<string, unknown>;
-    if (!raw.goodsType) throw new UnitRequestError('goodsType required');
+    if (!raw.goodsType) throw new UnitRequestError('Vui lòng chọn loại hàng.');
     return vehicleAvailabilityQuerySchema.parse(query);
   },
   parseUnitConfig: (body: unknown): UnitConfigPayload => unitConfigSchema.parse(body),

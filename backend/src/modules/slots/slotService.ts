@@ -65,7 +65,7 @@ export function listSlots(activeOnly: boolean, scope?: SocketScope, user?: AuthU
 
 export async function updateSlotStatus(id: string, status: Parameters<typeof isManualSlotStatus>[0], user: AuthUser | undefined) {
   const current = await slotRepository.findSlotWithLocation(id);
-  if (!current) throw domainError.notFound('Not found');
+  if (!current) throw domainError.notFound('Không tìm thấy vị trí nhận hàng.');
 
   assertSlotOperationAccess(user, current);
 
@@ -77,7 +77,7 @@ export async function updateSlotStatus(id: string, status: Parameters<typeof isM
     return (await reconcileSlotState(tx, id, { preserveManualStatus: false }))?.slot;
   });
 
-  if (!slot) throw domainError.notFound('Not found');
+  if (!slot) throw domainError.notFound('Không tìm thấy vị trí nhận hàng.');
   const scope = await getScopeForSlot(id);
   await emitSlotList(scope);
   return slot;
@@ -85,12 +85,12 @@ export async function updateSlotStatus(id: string, status: Parameters<typeof isM
 
 export async function reconcileSlot(id: string, force: boolean, user: AuthUser | undefined) {
   const current = await slotRepository.findSlotWithLocation(id);
-  if (!current) throw domainError.notFound('Not found');
+  if (!current) throw domainError.notFound('Không tìm thấy vị trí nhận hàng.');
 
   assertSlotOperationAccess(user, current);
 
   const snapshot = await reconcileOneSlot(id, { preserveManualStatus: !force });
-  if (!snapshot) throw domainError.notFound('Not found');
+  if (!snapshot) throw domainError.notFound('Không tìm thấy vị trí nhận hàng.');
 
   const scope = await getScopeForSlot(id);
   await emitSlotList(scope);
@@ -126,12 +126,12 @@ export async function reconcileSlots(
 
 export async function assignDeliveryToSlot(id: string, deliveryId: string, user: AuthUser | undefined) {
   const slotCheck = await slotRepository.findSlotWithLocation(id);
-  if (!slotCheck) throw domainError.notFound('Slot not found');
+  if (!slotCheck) throw domainError.notFound('Không tìm thấy vị trí nhận hàng.');
 
   assertSlotOperationAccess(user, slotCheck);
 
   const deliveryCheck = await slotRepository.findDeliveryForScope(deliveryId);
-  if (!deliveryCheck) throw domainError.notFound('Delivery not found');
+  if (!deliveryCheck) throw domainError.notFound('Không tìm thấy lượt giao hàng.');
   const deliveryScope = await getScopeForDelivery(deliveryCheck);
   assertCanAccessOperationalLocation(user, deliveryScope.businessLocationId);
   assertCanOperateUnit(user, deliveryScope.unitConfigId);
@@ -152,9 +152,9 @@ export async function assignDeliveryToSlot(id: string, deliveryId: string, user:
     return { manual: false as const, snapshot: await reconcileSlotState(tx, id) };
   });
 
-  if (!snapshot) throw domainError.notFound('Slot not found');
+  if (!snapshot) throw domainError.notFound('Không tìm thấy vị trí nhận hàng.');
   if (snapshot.manual) {
-    throw domainError.conflict('Slot đang ở trạng thái manual, không thể assign trực tiếp.', 'SlotManualStatus');
+    throw domainError.conflict('Slot đang được đặt trạng thái thủ công, không thể gán xe trực tiếp.', 'SlotManualStatus');
   }
 
   const scope = await getScopeForSlot(id);
@@ -198,7 +198,7 @@ export async function createSlot(body: CreateSlotPayload, user: AuthUser | undef
 
 export async function updateSlot(id: string, body: UpdateSlotPayload, user: AuthUser | undefined) {
   const current = await slotRepository.findSlotWithLocation(id);
-  if (!current) throw domainError.notFound('Not found');
+  if (!current) throw domainError.notFound('Không tìm thấy vị trí nhận hàng.');
 
   assertSlotOperationAccess(user, current);
 
@@ -242,7 +242,7 @@ export async function updateSlot(id: string, body: UpdateSlotPayload, user: Auth
     return reconcileSlotState(tx, id, { preserveManualStatus: false });
   });
 
-  if (!slot) throw domainError.notFound('Not found');
+  if (!slot) throw domainError.notFound('Không tìm thấy vị trí nhận hàng.');
 
   const scope = await getScopeForSlot(id);
   await recordAuditLog({
@@ -272,7 +272,7 @@ export async function updateSlot(id: string, body: UpdateSlotPayload, user: Auth
 
 export async function deleteSlot(id: string, user: AuthUser | undefined) {
   const slot = await slotRepository.findSlotForDelete(id);
-  if (!slot) throw domainError.notFound('Not found');
+  if (!slot) throw domainError.notFound('Không tìm thấy vị trí nhận hàng.');
 
   assertSlotOperationAccess(user, slot);
   const scope: SocketScope = {

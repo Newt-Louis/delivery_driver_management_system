@@ -5,6 +5,7 @@ import { Alert, Button, Card, Col, Form, Grid, Input, Layout, Row, Space, Typogr
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
 import api from '../lib/api';
+import { getErrorMessage } from '../lib/errorMessage';
 import { getOrCreateDeviceId } from '../lib/authCookies';
 
 interface LoginValues {
@@ -63,6 +64,8 @@ export default function Login() {
       if (err.response?.status === 409 && err.response?.data?.error === 'ActiveSessionExists') {
         setHasActiveSessionConflict(true);
         setError(err.response.data.message ?? 'Tài khoản này đang đăng nhập ở thiết bị khác.');
+      } else if (err.response && err.response.status !== 401) {
+        setError(getErrorMessage(err, 'Không thể đăng nhập. Vui lòng thử lại.'));
       } else {
         setError('Email hoặc mật khẩu không đúng.');
       }

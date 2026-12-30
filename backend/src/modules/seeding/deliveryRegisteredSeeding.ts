@@ -311,7 +311,7 @@ async function seedLocation(
 
   const units = await loadSeedUnits(location.id, context.dateKey);
   if (units.length === 0) {
-    return { ...base, message: 'Không có đơn vị active nào có slot hoạt động và loại hàng đang mở.' };
+    return { ...base, message: 'Không có đơn vị đang hoạt động nào có slot hoạt động và loại hàng đang mở.' };
   }
 
   const allocation = distribute(REGISTERED_DELIVERY_SEED_COUNT, units.length);

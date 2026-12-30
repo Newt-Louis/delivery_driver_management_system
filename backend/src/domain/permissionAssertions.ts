@@ -12,14 +12,14 @@ import { domainError } from '../modules/shared/domainError';
 export function assertCanManageUserRole(actor: AuthUser | undefined, targetRole: string): void {
   if (!actor) throw domainError.unauthorized();
   if (!canManageUserRole(actor.role, targetRole)) {
-    throw domainError.forbidden('Bạn không có quyền quản trị role này.');
+    throw domainError.forbidden('Bạn không có quyền quản lý tài khoản thuộc vai trò này.');
   }
 }
 
 export function assertCanAssignUserScope(actor: AuthUser | undefined, targetRole: string): void {
   if (!actor) throw domainError.unauthorized();
   if (!canAssignUserScope(actor.role, targetRole)) {
-    throw domainError.forbidden('Bạn không có quyền chỉ định phạm vi đơn vị cho role này.');
+    throw domainError.forbidden('Bạn không có quyền phân quyền đơn vị cho vai trò này.');
   }
 }
 

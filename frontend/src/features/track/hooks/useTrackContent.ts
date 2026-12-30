@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { useSocket } from '../../../context/SocketContext';
 import { retainTrackRoom } from '../../../lib/trackRoom';
 import { saveDeliverySession, removeDeliverySession } from '../../../lib/session';
+import { getErrorMessage } from '../../../lib/errorMessage';
 import { fetchDeliveryByCode } from '../api';
 import { useDriverNotifications } from '../../driver-notifications/DriverNotificationsProvider';
 import { beginTripSelection, TERMINAL_STATUSES } from '../../driver-notifications/model';
@@ -41,12 +42,12 @@ export function useTrackContent(code: string) {
       if (TERMINAL_STATUSES.has(data.status)) removeDeliverySession(normalizedCode);
       else saveDeliverySession(normalizedCode);
     } catch (error) {
-      const data = (error as { response?: { data?: { code?: string; error?: string } } })?.response?.data;
+      const data = (error as { response?: { data?: { code?: string } } })?.response?.data;
       if (data?.code === 'RegistrationSuperseded') {
         // Tài xế đã đăng ký lại cùng biển số: mã này không còn dùng để check-in.
         setDelivery(null);
         setSuperseded(true);
-        setFetchErr(data.error ?? 'Mã đăng ký này đã được thay thế bởi lần đăng ký mới hơn.');
+        setFetchErr(getErrorMessage(error, 'Mã đăng ký này đã được thay thế bởi lần đăng ký mới hơn.'));
         removeDeliverySession(normalizedCode);
       } else {
         setFetchErr('Không thể tải chuyến. Kiểm tra mã đăng ký và kết nối mạng.');

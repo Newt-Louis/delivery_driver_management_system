@@ -30,6 +30,7 @@ import {
   type TableColumnsType,
 } from 'antd';
 import api from '../../../lib/api';
+import { getErrorMessage } from '../../../lib/errorMessage';
 import type { PriorityVendor, UnitConfig } from '../../../lib/types';
 import ResponsiveDataToolbar, { searchButton } from '../components/ResponsiveDataToolbar';
 import { useAuth } from '../../../context/AuthContext';
@@ -49,8 +50,7 @@ function unitLabel(unit?: Pick<UnitConfig, 'unit' | 'displayName' | 'shortName' 
 }
 
 function errorMessage(error: unknown, fallback = 'Có lỗi xảy ra.') {
-  const response = error as { response?: { data?: { error?: string; message?: string } } };
-  return response.response?.data?.message ?? response.response?.data?.error ?? fallback;
+  return getErrorMessage(error, fallback);
 }
 
 function PriorityVendorModal({

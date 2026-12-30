@@ -521,7 +521,7 @@ export async function setSuperadminOperationalBusinessLocation(
   businessLocationId: string,
 ): Promise<{ user: SafeAuthUser; session: StoredAuthSession }> {
   if (user.role !== 'SUPERADMIN') {
-    throw new AuthSessionError(403, 'Forbidden', 'Chỉ SUPERADMIN được chuyển khu vực vận hành.');
+    throw new AuthSessionError(403, 'Forbidden', 'Chỉ tài khoản Superadmin được chuyển khu vực vận hành.');
   }
   if (!session) {
     throw new AuthSessionError(401, 'SessionMissing', 'Phiên đăng nhập không còn hợp lệ.');

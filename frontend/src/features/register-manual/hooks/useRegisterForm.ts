@@ -21,6 +21,7 @@ import { isSundayDate } from '../utils/date';
 import { useToast } from '../../../context/ToastContext';
 import { normalizeVehiclePlateInput, vehiclePlateError } from '../../../lib/vehiclePlate';
 import { normalizeDriverPhoneInput } from '../../../lib/driverPhone';
+import { getErrorMessage } from '../../../lib/errorMessage';
 
 type ErrorField = { name: Array<string | number> };
 
@@ -366,8 +367,8 @@ export function useRegisterForm() {
         locationName: registrationLocation.locationName,
       });
     } catch (err: unknown) {
-      const d = (err as { response?: { data?: { message?: string; error?: string } } })?.response?.data;
-      const message = d?.message ?? d?.error ?? 'Đăng ký thất bại. Vui lòng thử lại.';
+      const d = (err as { response?: { data?: { error?: string } } })?.response?.data;
+      const message = getErrorMessage(err, 'Đăng ký thất bại. Vui lòng thử lại.');
       if (d?.error === 'VehiclePlateExists') toast.error(message);
       else setSubmitError(message);
     } finally {

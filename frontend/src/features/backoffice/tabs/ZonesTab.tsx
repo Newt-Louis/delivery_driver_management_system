@@ -27,6 +27,7 @@ import {
   theme,
 } from 'antd';
 import api from '../../../lib/api';
+import { getErrorMessage } from '../../../lib/errorMessage';
 import type { Slot, UnitConfig, Zone } from '../../../lib/types';
 import { STATUS_LABEL } from '../constants';
 import ResponsiveDataToolbar, { searchButton } from '../components/ResponsiveDataToolbar';
@@ -50,8 +51,7 @@ function unitConfigLabel(unit?: Pick<UnitConfig, 'unit' | 'displayName' | 'short
 }
 
 function errorMessage(error: unknown, fallback = 'Có lỗi xảy ra.') {
-  const response = error as { response?: { data?: { error?: string; message?: string } } };
-  return response.response?.data?.error ?? response.response?.data?.message ?? fallback;
+  return getErrorMessage(error, fallback);
 }
 
 function ZoneModal({

@@ -179,7 +179,7 @@ export function buildDispatchCsvRows(
       GOODS_CSV_LABEL[delivery.goodsType] ?? delivery.goodsType,
       VEHICLE_LABEL[delivery.vehicleType] ?? delivery.vehicleType,
       delivery.assignedSlot?.name ?? '',
-      STATUS_CSV_LABEL[delivery.status] ?? delivery.status,
+      STATUS_CSV_LABEL[delivery.status] ?? 'Không xác định',
       delivery.checkinTime ? new Date(delivery.checkinTime).toLocaleString('vi-VN') : '',
       delivery.checkinTime ? Math.round((Date.now() - new Date(delivery.checkinTime).getTime()) / 60000) : '',
     ];

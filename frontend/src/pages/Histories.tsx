@@ -6,7 +6,7 @@ import api from '../lib/api';
 import { useDeliveryHistory } from '../features/histories/hooks/useDeliveryHistory';
 import { useAuditLogs } from '../features/histories/hooks/useAuditLogs';
 import { useRegistrationHistory } from '../features/histories/hooks/useRegistrationHistory';
-import { DELIVERY_COLUMNS, AUDIT_COLUMNS, REGISTRATION_COLUMNS, DELIVERY_STORAGE_KEY, AUDIT_STORAGE_KEY, REGISTRATION_STORAGE_KEY, GOODS_LABEL, VEHICLE_LABEL } from '../features/histories/constants';
+import { DELIVERY_COLUMNS, AUDIT_COLUMNS, REGISTRATION_COLUMNS, DELIVERY_STORAGE_KEY, AUDIT_STORAGE_KEY, REGISTRATION_STORAGE_KEY, GOODS_LABEL, VEHICLE_LABEL, ACTOR_TYPE_LABEL } from '../features/histories/constants';
 import type { DeliveryHistoryItem, AuditLogItem, HistoryTab } from '../features/histories/types';
 import type { UnitConfig } from '../lib/types';
 import ColumnToggle from '../features/histories/components/ColumnToggle';
@@ -78,7 +78,7 @@ export default function Histories() {
     { id: 'access', label: 'Truy cập' },
     { id: 'delivery', label: 'Giao/Nhận' },
     { id: 'registration', label: 'Đăng ký' },
-    { id: 'audit', label: 'Audit' },
+    { id: 'audit', label: 'Nhật ký thao tác' },
   ];
 
   return (
@@ -164,8 +164,8 @@ export default function Histories() {
           <div className="space-y-4">
             {/* Filters */}
             <Space wrap>
-              <Input allowClear aria-label="Tìm audit" placeholder="Tìm actor, hành động, đối tượng..." value={audit.search} onChange={e => audit.setSearch(e.target.value)} style={{ width: 250 }} />
-              <Select aria-label="Loại actor" value={audit.filters.actorType} onChange={v => audit.setFilter('actorType', v)} style={{ minWidth: 150 }} options={[{value:'',label:'Tất cả actor'}, {value:'USER',label:'Người dùng'}, {value:'STAFF',label:'Nhân viên'}, {value:'DEVICE',label:'Thiết bị'}, {value:'SYSTEM',label:'Hệ thống'}]} />
+              <Input allowClear aria-label="Tìm nhật ký thao tác" placeholder="Tìm người thực hiện, hành động, đối tượng..." value={audit.search} onChange={e => audit.setSearch(e.target.value)} style={{ width: 250 }} />
+              <Select aria-label="Loại người thực hiện" value={audit.filters.actorType} onChange={v => audit.setFilter('actorType', v)} style={{ minWidth: 150 }} options={[{ value: '', label: 'Tất cả người thực hiện' }, ...Object.entries(ACTOR_TYPE_LABEL).map(([value, label]) => ({ value, label }))]} />
               <Input aria-label="Hành động" placeholder="Hành động..." value={audit.filters.action} onChange={e => audit.setFilter('action', e.target.value)} style={{ width: 160 }} />
               <Input aria-label="Đối tượng" placeholder="Đối tượng..." value={audit.filters.targetType} onChange={e => audit.setFilter('targetType', e.target.value)} style={{ width: 160 }} />
               <DatePicker aria-label="Từ ngày" value={audit.filters.from ? dayjs(audit.filters.from) : null} onChange={d => audit.setFilter('from', d ? d.format('YYYY-MM-DD') : '')} />

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DeleteOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
 import { Alert, Avatar, Button, Card, Col, ColorPicker, Empty, Flex, Form, Input, Result, Row, Space, Tooltip, Typography, Upload } from 'antd';
 import api from '../../../lib/api';
+import { getErrorMessage } from '../../../lib/errorMessage';
 import { useBranding } from '../../../context/BrandingContext';
 import type { UnitConfig } from '../../../lib/types';
 import { hasPendingUploadFile, uploadDatafileAsset } from '../../../lib/datafileUpload';
@@ -27,8 +28,7 @@ function normalizeHexColor(value: string) {
 }
 
 function errorMessage(error: unknown, fallback = 'Không thể lưu nhận diện đơn vị.') {
-  const response = error as { response?: { data?: { error?: string; message?: string } } };
-  return response.response?.data?.error ?? response.response?.data?.message ?? fallback;
+  return getErrorMessage(error, fallback);
 }
 
 async function uploadUnitLogoIfNeeded(unitConfigId: string, value: string | null, originalName: string | undefined, file?: File) {
@@ -123,7 +123,7 @@ function UnitBrandCard({ unit, onSaved }: { unit: UnitConfig; onSaved: () => voi
         <Row gutter={[12, 0]}>
           <Col xs={24} sm={12}><Form.Item label="Tên hiển thị đầy đủ"><Input value={form.displayName} placeholder={unit.unit} onChange={(event) => setField('displayName', event.target.value)} /></Form.Item></Col>
           <Col xs={24} sm={12}><Form.Item label="Tên rút gọn" extra="Dùng trên màn hình TV hàng chờ."><Input value={form.shortName} placeholder={unit.unit} onChange={(event) => setField('shortName', event.target.value)} /></Form.Item></Col>
-          <Col xs={24} sm={8}><Form.Item label="Icon" extra="Emoji hoặc class icon, có thể để trống."><Input value={form.icon} placeholder="🏬" maxLength={40} onChange={(event) => setField('icon', event.target.value)} /></Form.Item></Col>
+          <Col xs={24} sm={8}><Form.Item label="Biểu tượng" extra="Emoji hoặc mã biểu tượng, có thể để trống."><Input value={form.icon} placeholder="🏬" maxLength={40} onChange={(event) => setField('icon', event.target.value)} /></Form.Item></Col>
           <Col xs={24} sm={16}><Form.Item label="Mô tả / địa chỉ cổng" extra="Ví dụ: Siêu thị — Cửa B3, tầng hầm."><Input value={form.description} placeholder="Ví dụ: Siêu thị - Cửa B3" onChange={(event) => setField('description', event.target.value)} /></Form.Item></Col>
           <Col xs={24} sm={12}><Form.Item label="Màu thương hiệu"><Space.Compact className="w-full"><ColorPicker value={normalizeHexColor(form.primaryColor) ?? unit.primaryColor} format="hex" disabledAlpha onChange={(color) => setField('primaryColor', color.toHexString())} /><Input value={form.primaryColor} placeholder={unit.primaryColor} onChange={(event) => setField('primaryColor', event.target.value)} /></Space.Compact></Form.Item></Col>
         </Row>

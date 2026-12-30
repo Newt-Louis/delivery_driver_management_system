@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../../lib/api';
+import { getErrorMessage } from '../../../lib/errorMessage';
 import { beginTripSelection } from '../../driver-notifications/model';
 import { prepareDriverAudio } from '../../driver-notifications/audio';
 import { looksLikeCode } from '../utils';
@@ -44,11 +45,11 @@ export default function TrackLookup() {
       if (lookup.current === isCurrent && isCurrent()) navigate(`/track/${code}`);
     } catch (err) {
       if (lookup.current !== isCurrent || !isCurrent()) return;
-      const data = axios.isAxiosError(err) ? err.response?.data as { code?: string; error?: string } | undefined : undefined;
+      const data = axios.isAxiosError(err) ? err.response?.data as { code?: string } | undefined : undefined;
       setError(axios.isAxiosError(err) && err.response?.status === 409
         ? 'Biển số có lượt đăng ký tại nhiều khu vực. Vui lòng chọn khu vực trước khi tra cứu.'
-        : data?.code === 'RegistrationSuperseded' && data.error
-          ? data.error
+        : data?.code === 'RegistrationSuperseded'
+          ? getErrorMessage(err, 'Mã đăng ký này đã được thay thế bởi lần đăng ký mới hơn.')
           : 'Không tìm thấy. Kiểm tra lại mã đăng ký hoặc biển số xe.');
     } finally {
       if (lookup.current === isCurrent) setChecking(false);

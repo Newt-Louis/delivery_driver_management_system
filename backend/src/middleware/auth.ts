@@ -31,7 +31,7 @@ declare global {
 export function authenticate(req: Request, res: Response, next: NextFunction): void {
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Unauthorized', message: 'No token provided' });
+    res.status(401).json({ error: 'Unauthorized', message: 'Bạn cần đăng nhập để tiếp tục.' });
     return;
   }
 
@@ -57,7 +57,7 @@ export function authenticate(req: Request, res: Response, next: NextFunction): v
 export function requireRole(...roles: string[]) {
   return (req: Request, res: Response, next: NextFunction): void => {
     if (!req.user) {
-      res.status(401).json({ error: 'Unauthorized' });
+      res.status(401).json({ error: 'Unauthorized', message: 'Bạn cần đăng nhập để tiếp tục.' });
       return;
     }
     if (!roles.includes(req.user.role)) {
@@ -77,7 +77,7 @@ export function requireRole(...roles: string[]) {
  */
 export function enforceScope(req: Request, res: Response, next: NextFunction): void {
   if (!req.user) {
-    res.status(401).json({ error: 'Unauthorized' });
+    res.status(401).json({ error: 'Unauthorized', message: 'Bạn cần đăng nhập để tiếp tục.' });
     return;
   }
 
@@ -90,16 +90,15 @@ export function enforceScope(req: Request, res: Response, next: NextFunction): v
     : undefined;
 
   if (!businessLocationId) {
-    res.status(403).json({
-      error: req.user.role === 'SUPERADMIN'
-        ? 'SUPERADMIN chưa chọn khu vực vận hành.'
-        : 'Tài khoản chưa được gán khu vực hoạt động.',
-    });
+    const message = req.user.role === 'SUPERADMIN'
+      ? 'Bạn chưa chọn khu vực vận hành.'
+      : 'Tài khoản chưa được gán khu vực hoạt động.';
+    res.status(403).json({ error: message, message });
     return;
   }
 
   if (queryBusinessLocationId && queryBusinessLocationId !== businessLocationId) {
-    res.status(403).json({ error: 'Khu vực kinh doanh yêu cầu không khớp khu vực vận hành hiện tại.' });
+    res.status(403).json({ error: 'Khu vực kinh doanh yêu cầu không khớp khu vực vận hành hiện tại.', message: 'Khu vực kinh doanh yêu cầu không khớp khu vực vận hành hiện tại.' });
     return;
   }
 
@@ -110,7 +109,7 @@ export function enforceScope(req: Request, res: Response, next: NextFunction): v
       && unit.businessLocationId === businessLocationId
     ));
     if (!unitInScope) {
-      res.status(403).json({ error: 'Cấu hình đơn vị yêu cầu không thuộc khu vực vận hành hiện tại.' });
+      res.status(403).json({ error: 'Cấu hình đơn vị yêu cầu không thuộc khu vực vận hành hiện tại.', message: 'Cấu hình đơn vị yêu cầu không thuộc khu vực vận hành hiện tại.' });
       return;
     }
   }
@@ -147,15 +146,15 @@ export function enforceResourceScope(
   resourceBusinessLocationId: string | null | undefined,
 ): boolean {
   if (!req.user) {
-    res.status(401).json({ error: 'Unauthorized' });
+    res.status(401).json({ error: 'Unauthorized', message: 'Bạn cần đăng nhập để tiếp tục.' });
     return false;
   }
   if (!resourceBusinessLocationId) {
-    res.status(403).json({ error: 'Không thể xác định khu vực của tài nguyên này.' });
+    res.status(403).json({ error: 'Không thể xác định khu vực của tài nguyên này.', message: 'Không thể xác định khu vực của tài nguyên này.' });
     return false;
   }
   if (resourceBusinessLocationId !== req.user.businessLocationId) {
-    res.status(403).json({ error: 'Tài nguyên không thuộc khu vực của bạn.' });
+    res.status(403).json({ error: 'Tài nguyên không thuộc khu vực của bạn.', message: 'Tài nguyên không thuộc khu vực của bạn.' });
     return false;
   }
   return true;

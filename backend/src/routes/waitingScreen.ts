@@ -11,7 +11,7 @@ const router = Router();
 router.get('/board', publicReadLimiter, resolvePublicScope, asyncHandler(async (req, res) => {
   const businessLocationId = await resolveBoardBusinessLocationId(req.scope);
   if (!businessLocationId) {
-    res.status(400).json({ error: 'MissingScope', message: 'Cần businessLocationId hoặc unitConfigId.' });
+    res.status(400).json({ error: 'MissingScope', message: 'Vui lòng chọn khu vực hoặc đơn vị cần hiển thị.' });
     return;
   }
   res.json(await buildWaitingBoard(businessLocationId));

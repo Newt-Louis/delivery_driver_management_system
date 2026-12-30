@@ -106,7 +106,7 @@ router.get('/check', asyncHandler(async (req: Request, res: Response) => {
     businessLocationId?: string;
   };
   if (!code || !unit || !unitConfigId || !businessLocationId) {
-    res.status(400).json({ error: 'code, unit, unitConfigId and businessLocationId are required' });
+    res.status(400).json({ error: 'MissingParameters', message: 'Vui lòng cung cấp đủ mã NCC, đơn vị và khu vực.' });
     return;
   }
   const normalizedUnit = normalizeUnitCode(unit);
@@ -115,7 +115,7 @@ router.get('/check', asyncHandler(async (req: Request, res: Response) => {
     select: { id: true },
   });
   if (!unitConfig) {
-    res.status(404).json({ error: 'Unit config not found' });
+    res.status(404).json({ error: 'NotFound', message: 'Không tìm thấy cấu hình đơn vị.' });
     return;
   }
   const vendor = await prisma.priorityVendor.findFirst({
@@ -151,7 +151,7 @@ router.get('/suggestions', publicReadLimiter, asyncHandler(async (req: Request, 
   });
 
   if (!unitConfig) {
-    res.status(404).json({ error: 'Unit config not found' });
+    res.status(404).json({ error: 'NotFound', message: 'Không tìm thấy cấu hình đơn vị.' });
     return;
   }
 
@@ -177,7 +177,7 @@ const createSchema = z.object({
   active: z.boolean().default(true),
   note: z.string().optional(),
 }).refine((body) => !!body.unitConfigId || !!body.unit, {
-  message: 'unitConfigId hoặc unit là bắt buộc.',
+  message: 'Vui lòng chọn đơn vị nhận hàng.',
 });
 
 // POST /api/priority-vendors — admin only

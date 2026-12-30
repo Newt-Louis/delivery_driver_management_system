@@ -6,7 +6,7 @@ const createSchema = z.object({
   name: z.string().min(1).max(100),
   businessLocationId: z.string().min(1),
   deviceType: z.nativeEnum(DeviceType).default(DeviceType.FIXED_DEVICE),
-  deviceSecret: z.string().min(6, 'Device secret tối thiểu 6 ký tự').max(100),
+  deviceSecret: z.string().min(6, 'Mật khẩu thiết bị tối thiểu 6 ký tự.').max(100),
   isActive: z.boolean().optional(),
 });
 

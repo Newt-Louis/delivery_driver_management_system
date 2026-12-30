@@ -1,7 +1,6 @@
 import { Button, Table } from 'antd';
 import type { AuditLogItem, AuditSortField, SortDir } from '../types';
-import { ACTOR_TYPE_LABEL } from '../constants';
-import { formatDateTime } from '../formatters';
+import { actorTypeLabel, auditActionLabel, auditTargetLabel, formatDateTime } from '../formatters';
 import { CellHeader, Pagination, SortHeader } from './TableParts';
 
 interface AuditTableProps {
@@ -24,11 +23,11 @@ export default function AuditTable({
 }: AuditTableProps) {
   const COL_MAP: Record<string, { header: React.ReactNode; render: (d: AuditLogItem) => React.ReactNode }> = {
     createdAt: { header: <SortHeader field="createdAt" label="Thời gian" sortField={sortField} sortDir={sortDir} onSort={onSort} />, render: (d) => <span className="text-xs text-thiso-500">{formatDateTime(d.createdAt)}</span> },
-    actorLabel: { header: <CellHeader label="Actor" />, render: (d) => <span className="text-xs font-medium">{d.actorLabel ?? '—'}</span> },
-    actorType: { header: <SortHeader field="actorType" label="Loại actor" sortField={sortField} sortDir={sortDir} onSort={onSort} />, render: (d) => <span className="text-xs">{ACTOR_TYPE_LABEL[d.actorType] ?? d.actorType}</span> },
-    action: { header: <SortHeader field="action" label="Hành động" sortField={sortField} sortDir={sortDir} onSort={onSort} />, render: (d) => <span className="text-xs font-medium text-thiso-700">{d.action}</span> },
-    targetType: { header: <SortHeader field="targetType" label="Đối tượng" sortField={sortField} sortDir={sortDir} onSort={onSort} />, render: (d) => <span className="text-xs">{d.targetType}</span> },
-    targetId: { header: <CellHeader label="ID đối tượng" />, render: (d) => <span className="text-xs font-mono text-thiso-400 truncate max-w-[120px] block" title={d.targetId ?? ''}>{d.targetId ?? '—'}</span> },
+    actorLabel: { header: <CellHeader label="Người thực hiện" />, render: (d) => <span className="text-xs font-medium">{d.actorLabel ?? '—'}</span> },
+    actorType: { header: <SortHeader field="actorType" label="Loại người thực hiện" sortField={sortField} sortDir={sortDir} onSort={onSort} />, render: (d) => <span className="text-xs">{actorTypeLabel(d.actorType)}</span> },
+    action: { header: <SortHeader field="action" label="Hành động" sortField={sortField} sortDir={sortDir} onSort={onSort} />, render: (d) => <span className="text-xs font-medium text-thiso-700">{auditActionLabel(d.action)}</span> },
+    targetType: { header: <SortHeader field="targetType" label="Đối tượng" sortField={sortField} sortDir={sortDir} onSort={onSort} />, render: (d) => <span className="text-xs">{auditTargetLabel(d.targetType)}</span> },
+    targetId: { header: <CellHeader label="Mã đối tượng" />, render: (d) => <span className="text-xs font-mono text-thiso-400 truncate max-w-[120px] block" title={d.targetId ?? ''}>{d.targetId ?? '—'}</span> },
     before: { header: <CellHeader label="Trước" />, render: (d) => d.before ? <span>Có</span> : <span className="text-xs text-thiso-300">—</span> },
     after: { header: <CellHeader label="Sau" />, render: (d) => d.after ? <span>Có</span> : <span className="text-xs text-thiso-300">—</span> },
   };

@@ -38,6 +38,7 @@ import {
 } from 'antd';
 import type { UnitConfig } from '../../../lib/types';
 import api from '../../../lib/api';
+import { getErrorMessage } from '../../../lib/errorMessage';
 import { useAuth } from '../../../context/AuthContext';
 import {
   createLocationStaffUser,
@@ -78,8 +79,7 @@ function staffPermissionUnitLabel(unit: NonNullable<StaffUser['unitPermissions']
 }
 
 function errorMessage(error: unknown, fallback = 'Có lỗi xảy ra.') {
-  const response = error as { response?: { data?: { error?: string; message?: string } } };
-  return response.response?.data?.error ?? response.response?.data?.message ?? fallback;
+  return getErrorMessage(error, fallback);
 }
 
 function StaffUserModal({

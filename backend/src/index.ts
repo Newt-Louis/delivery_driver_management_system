@@ -34,6 +34,9 @@ import seedingRoutes from './routes/seeding';
 import waitingScreenRoutes from './routes/waitingScreen';
 import { ensureDatafileRoot, getUploadsDirectory } from './modules/files/fileStorageService';
 import { loadLocationCodeGroups, locationGroupsFilePath } from './modules/deliveries/locationCodeGroups';
+import { registerVietnameseZodErrorMap } from './lib/zodErrorMap';
+
+registerVietnameseZodErrorMap();
 
 const app = express();
 const PORT = process.env.PORT ?? 4000;

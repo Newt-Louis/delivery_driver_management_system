@@ -100,12 +100,12 @@ function assertUploadAllowed(category: UploadedFileCategory, mimeType: string, s
 
 async function resolveTarget(body: FileUploadPayload, actor: AuthUser | undefined) {
   if (body.scope === UploadedFileScope.UNIT_CONFIG) {
-    if (!body.unitConfigId) throw domainError.badRequest('Thiếu unitConfigId cho file thuộc đơn vị.');
+    if (!body.unitConfigId) throw domainError.badRequest('Vui lòng chọn đơn vị cho file tải lên.');
     const unit = await prisma.unitConfig.findUnique({
       where: { id: body.unitConfigId },
       include: { businessLocation: { select: { id: true, code: true } } },
     });
-    if (!unit) throw domainError.notFound('UnitConfig không tồn tại.');
+    if (!unit) throw domainError.notFound('Cấu hình đơn vị không tồn tại.');
     assertCanUpload(actor, unit.businessLocationId);
     return {
       businessLocationId: unit.businessLocationId,
@@ -115,7 +115,7 @@ async function resolveTarget(body: FileUploadPayload, actor: AuthUser | undefine
     };
   }
 
-  if (!body.businessLocationId) throw domainError.badRequest('Thiếu businessLocationId cho file thuộc khu vực.');
+  if (!body.businessLocationId) throw domainError.badRequest('Vui lòng chọn khu vực kinh doanh cho file tải lên.');
   const location = await prisma.businessLocation.findUnique({
     where: { id: body.businessLocationId },
     select: { id: true, code: true },

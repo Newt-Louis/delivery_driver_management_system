@@ -110,7 +110,8 @@ async function readApiConfig(key: string): Promise<ApiConfig> {
   const raw = await getRawAppConfig(key);
   const endpoint = asString(raw.endpoint);
   if (!endpoint) {
-    throw domainError.badRequest(`Chưa cấu hình API kiểm tra mã trong app_configs với key ${key}.`, 'ExternalApiConfigMissing');
+    console.error(`[quick-verify] Thiếu endpoint API kiểm tra mã trong app_configs, key ${key}.`);
+    throw domainError.badRequest('Hệ thống chưa được cấu hình kết nối kiểm tra mã, vui lòng thông báo cho bộ phận liên quan.', 'ExternalApiConfigMissing');
   }
 
   const auth = asRecord(raw.auth);

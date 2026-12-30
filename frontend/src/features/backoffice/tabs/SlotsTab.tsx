@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppstoreAddOutlined, DeleteOutlined, EditOutlined, ReloadOutlined } from '@ant-design/icons';
 import { Alert, AutoComplete, Button, Card, Col, Collapse, Descriptions, Empty, Flex, Grid, Input, Pagination, Popconfirm, Result, Row, Select, Space, Statistic, Switch, Table, Tag, Tooltip, Typography, type TableColumnsType } from 'antd';
 import api from '../../../lib/api';
+import { getErrorMessage } from '../../../lib/errorMessage';
 import type { Slot, UnitConfig, Zone } from '../../../lib/types';
 import { GOODS_LABELS, STATUS_LABEL, VEHICLE_LABEL } from '../constants';
 import SlotModal from '../components/SlotModal';
@@ -58,8 +59,8 @@ export default function SlotsTab() {
     try {
       await api.patch(`/api/slots/${slot.id}`, { isActive: !slot.isActive });
       refresh();
-    } catch {
-      setNotice({ type: 'error', message: 'Không thể cập nhật trạng thái kích hoạt của slot.' });
+    } catch (error) {
+      setNotice({ type: 'error', message: getErrorMessage(error, 'Không thể cập nhật trạng thái kích hoạt của slot.') });
     }
   }
 
@@ -68,8 +69,8 @@ export default function SlotsTab() {
       const res = await api.delete(`/api/slots/${slot.id}`);
       setNotice({ type: 'success', message: res.data.message ?? (res.data.deleted ? 'Đã xóa slot.' : 'Đã vô hiệu hóa slot.') });
       refresh();
-    } catch {
-      setNotice({ type: 'error', message: 'Lỗi xóa slot.' });
+    } catch (error) {
+      setNotice({ type: 'error', message: getErrorMessage(error, 'Không thể xóa slot.') });
     }
   }
 

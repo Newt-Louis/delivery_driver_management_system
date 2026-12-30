@@ -46,7 +46,7 @@ export async function createDevice(body: CreateDevicePayload, user: AuthUser | u
 export async function updateDevice(id: string, body: UpdateDevicePayload, user: AuthUser | undefined) {
   const existing = await deviceRepository.findDeviceById(id);
   if (!existing) {
-    throw domainError.notFound('Device not found');
+    throw domainError.notFound('Không tìm thấy thiết bị.');
   }
 
   assertCanAccessOperationalLocation(user, existing.businessLocationId);
@@ -81,7 +81,7 @@ export async function updateDevice(id: string, body: UpdateDevicePayload, user: 
 export async function deactivateDevice(id: string, user: AuthUser | undefined) {
   const existing = await deviceRepository.findDeviceById(id);
   if (!existing) {
-    throw domainError.notFound('Device not found');
+    throw domainError.notFound('Không tìm thấy thiết bị.');
   }
 
   assertCanAccessOperationalLocation(user, existing.businessLocationId);

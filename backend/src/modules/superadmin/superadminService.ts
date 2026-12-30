@@ -137,7 +137,7 @@ export async function createBusinessLocation(body: BusinessLocationCreate, actor
 
 export async function updateBusinessLocation(id: string, body: BusinessLocationUpdate, actor: AuthUser | undefined) {
   const existing = await prisma.businessLocation.findUnique({ where: { id } });
-  if (!existing) throw domainError.notFound('BusinessLocation not found');
+  if (!existing) throw domainError.notFound('Không tìm thấy khu vực kinh doanh.');
 
   const location = await prisma.businessLocation.update({ where: { id }, data: body });
   await refreshUsersForLocation(id, body.isActive === false);
@@ -158,7 +158,7 @@ export async function deleteBusinessLocation(id: string, actor: AuthUser | undef
     where: { id },
     include: { _count: { select: { unitConfigs: true, users: true, devices: true } } },
   });
-  if (!existing) throw domainError.notFound('BusinessLocation not found');
+  if (!existing) throw domainError.notFound('Không tìm thấy khu vực kinh doanh.');
 
   if (existing._count.unitConfigs || existing._count.users || existing._count.devices) {
     const location = await prisma.businessLocation.update({ where: { id }, data: { isActive: false } });
@@ -222,7 +222,7 @@ export async function createUnitConfig(body: UnitConfigCreate, actor: AuthUser |
 
 export async function updateUnitConfig(id: string, body: UnitConfigUpdate, actor: AuthUser | undefined) {
   const existing = await prisma.unitConfig.findUnique({ where: { id } });
-  if (!existing) throw domainError.notFound('UnitConfig not found');
+  if (!existing) throw domainError.notFound('Không tìm thấy cấu hình đơn vị.');
 
   const unit = await prisma.unitConfig.update({ where: { id }, data: body });
   if (body.isActive !== undefined || body.unit !== undefined || body.displayName !== undefined || body.shortName !== undefined) {
@@ -260,7 +260,7 @@ export async function deleteUnitConfig(id: string, actor: AuthUser | undefined) 
       },
     },
   });
-  if (!existing) throw domainError.notFound('UnitConfig not found');
+  if (!existing) throw domainError.notFound('Không tìm thấy cấu hình đơn vị.');
 
   const linked = Object.values(existing._count).some((count) => count > 0);
   if (linked) {
@@ -373,7 +373,7 @@ export function listPriorityVendors(query: LocationQuery) {
 
 export async function createPriorityVendor(body: PriorityVendorCreate, actor: AuthUser | undefined) {
   const unitConfig = await prisma.unitConfig.findUnique({ where: { id: body.unitConfigId } });
-  if (!unitConfig) throw domainError.badRequest('UnitConfig không tồn tại.');
+  if (!unitConfig) throw domainError.badRequest('Cấu hình đơn vị không tồn tại.');
   const vendor = await prisma.priorityVendor.create({
     data: { ...body, unit: unitConfig.unit },
   });
@@ -394,7 +394,7 @@ export async function updatePriorityVendor(id: string, body: PriorityVendorUpdat
     where: { id },
     include: { unitConfig: { select: { businessLocationId: true } } },
   });
-  if (!existing) throw domainError.notFound('PriorityVendor not found');
+  if (!existing) throw domainError.notFound('Không tìm thấy NCC Ưu tiên.');
   const vendor = await prisma.priorityVendor.update({ where: { id }, data: body });
   await recordAuditLog({
     ...userActor(actor),
@@ -411,7 +411,7 @@ export async function updatePriorityVendor(id: string, body: PriorityVendorUpdat
 
 export async function deletePriorityVendor(id: string, actor: AuthUser | undefined) {
   const existing = await prisma.priorityVendor.findUnique({ where: { id }, include: { unitConfig: { select: { businessLocationId: true } } } });
-  if (!existing) throw domainError.notFound('PriorityVendor not found');
+  if (!existing) throw domainError.notFound('Không tìm thấy NCC Ưu tiên.');
   const vendor = await prisma.priorityVendor.update({ where: { id }, data: { active: false } });
   await recordAuditLog({
     ...userActor(actor),
@@ -470,7 +470,7 @@ export async function createDevice(body: DeviceCreate, actor: AuthUser | undefin
 
 export async function updateDevice(id: string, body: DeviceUpdate, actor: AuthUser | undefined) {
   const existing = await prisma.device.findUnique({ where: { id } });
-  if (!existing) throw domainError.notFound('Device not found');
+  if (!existing) throw domainError.notFound('Không tìm thấy thiết bị.');
   const deviceSecretHash = body.deviceSecret ? await bcrypt.hash(body.deviceSecret, 10) : undefined;
   const { deviceSecret, ...safeBody } = body;
   void deviceSecret;
@@ -495,7 +495,7 @@ export async function updateDevice(id: string, body: DeviceUpdate, actor: AuthUs
 
 export async function deleteDevice(id: string, actor: AuthUser | undefined) {
   const existing = await prisma.device.findUnique({ where: { id } });
-  if (!existing) throw domainError.notFound('Device not found');
+  if (!existing) throw domainError.notFound('Không tìm thấy thiết bị.');
   const device = await prisma.device.update({ where: { id }, data: { isActive: false } });
   await recordAuditLog({
     ...userActor(actor),
@@ -565,7 +565,7 @@ export function listReceivingTimeConfigs(query: LocationQuery) {
 
 export async function createReceivingTimeConfig(body: ReceivingTimeConfigCreate, actor: AuthUser | undefined) {
   const unitConfig = await prisma.unitConfig.findUnique({ where: { id: body.unitConfigId } });
-  if (!unitConfig) throw domainError.badRequest('UnitConfig không tồn tại.');
+  if (!unitConfig) throw domainError.badRequest('Cấu hình đơn vị không tồn tại.');
   const config = await prisma.receivingTimeConfig.create({
     data: {
       ...body,
@@ -587,7 +587,7 @@ export async function createReceivingTimeConfig(body: ReceivingTimeConfigCreate,
 
 export async function updateReceivingTimeConfig(id: string, body: ReceivingTimeConfigUpdate, actor: AuthUser | undefined) {
   const existing = await prisma.receivingTimeConfig.findUnique({ where: { id }, include: { unitConfig: { select: { businessLocationId: true } } } });
-  if (!existing) throw domainError.notFound('ReceivingTimeConfig not found');
+  if (!existing) throw domainError.notFound('Không tìm thấy cấu hình thời gian nhận hàng.');
   const config = await prisma.receivingTimeConfig.update({ where: { id }, data: body });
   await recordAuditLog({
     ...userActor(actor),
@@ -604,7 +604,7 @@ export async function updateReceivingTimeConfig(id: string, body: ReceivingTimeC
 
 export async function deleteReceivingTimeConfig(id: string, actor: AuthUser | undefined) {
   const existing = await prisma.receivingTimeConfig.findUnique({ where: { id }, include: { unitConfig: { select: { businessLocationId: true } } } });
-  if (!existing) throw domainError.notFound('ReceivingTimeConfig not found');
+  if (!existing) throw domainError.notFound('Không tìm thấy cấu hình thời gian nhận hàng.');
   await prisma.receivingTimeConfig.delete({ where: { id } });
   await recordAuditLog({
     ...userActor(actor),
