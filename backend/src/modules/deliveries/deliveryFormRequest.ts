@@ -33,15 +33,18 @@ const quickVerifySchema = z.object({
 
 const checkInLookupSchema = z.object({
   registrationCode: z.string().trim().toUpperCase()
-    .min(10, 'Mã đăng ký phải có ít nhất 10 ký tự')
-    .max(64,'Mã đăng ký quá dài')
-    .regex(/^[A-Z0-9]+$/, 'Mã đăng ký chỉ gồm chữ hoa và số')
+    .min(10, 'Mã đăng ký phải có ít nhất 10 ký tự.')
+    .max(64, 'Mã đăng ký quá dài.')
+    .regex(/^[A-Z0-9]+$/, 'Mã đăng ký chỉ gồm chữ hoa và số.')
     .optional(),
   vehiclePlate: z.string()
     .trim()
     .max(20, 'Biển số xe quá dài.')
     .transform(normalizeVehiclePlate)
-    .pipe(z.string().min(7,'').max(12,'').regex(/^[A-Z0-9]+$/, 'Biển số xe chỉ gồm chữ hoa và số'))
+    .pipe(z.string()
+      .min(7, 'Biển số xe cần ít nhất 7 ký tự.')
+      .max(12, 'Biển số xe quá dài.')
+      .regex(/^[A-Z0-9]+$/, 'Biển số xe chỉ gồm chữ hoa và số.'))
     .optional(),
   /** ADMIN_OPE trở lên xác nhận check-in ngoài khung giờ giao hàng. */
   overrideDeliveryWindow: z.boolean().optional(),

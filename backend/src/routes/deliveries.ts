@@ -2,6 +2,7 @@ import { MANUAL_REGISTRATION_ROLES } from '../domain/permissions';
 import { Router, Response } from 'express';
 import { asyncHandler } from '../lib/asyncHandler';
 import { authenticate, enforceScope, requireRole, resolvePublicScope } from '../middleware/auth';
+import { checkInFailureGuard, checkInVolumeLimiter, trackCheckInFailures } from '../middleware/checkInRateLimit';
 import { publicWriteLimiter } from '../middleware/rateLimit';
 import { DeliveryFormRequest } from '../modules/deliveries/deliveryFormRequest';
 import { sendDomainError } from '../modules/http/domainErrorResponse';
@@ -78,9 +79,11 @@ router.get('/queue', resolvePublicScope, asyncHandler(async (req, res) => {
 }));
 
 // PATCH /api/deliveries/check-in-lookup
-router.patch('/check-in-lookup', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'CHECKIN'), asyncHandler(async (req, res) => {
-  const body = DeliveryFormRequest.parseCheckInLookup(req.body);
-  await respond(res, deliveryService.checkInLookup(body, req.user));
+router.patch('/check-in-lookup', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'CHECKIN'), checkInVolumeLimiter, checkInFailureGuard, asyncHandler(async (req, res) => {
+  await respond(res, trackCheckInFailures(req, async () => {
+    const body = DeliveryFormRequest.parseCheckInLookup(req.body);
+    return deliveryService.checkInLookup(body, req.user);
+  }));
 }));
 
 // GET /api/deliveries/:id

@@ -76,7 +76,8 @@ API:
   - Tra theo biển số chấp nhận cả cách gõ có dấu `-`, `.` hoặc khoảng trắng.
   - Body có thể gửi `overrideDeliveryWindow: true` để xác nhận check-in ngoài khung giờ (chỉ có hiệu lực với `SUPERADMIN`, `ADMIN_LOC`, `ADMIN_OPE`).
   - Emit realtime và trigger auto-assign.
-
+  - Payload: `registrationCode` trim, viết hoa, dài 10-64 ký tự, chỉ gồm `A-Z0-9`. `vehiclePlate` trim, tối đa 20 ký tự thô, sau khi chuẩn hoá còn 7-12 ký tự chữ/số. Sai định dạng trả `400 Validation Error`.
+  - Có rate limit theo user, theo `businessLocationId` và theo số lượt tra cứu thất bại; xem `rate-limit-security.md`.
 Service:
 
 - `checkInDelivery()`
