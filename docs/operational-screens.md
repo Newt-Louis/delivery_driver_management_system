@@ -72,16 +72,18 @@ Backend/API:
 
 - `GET /api/track/search?plate=...`
 - `GET /api/track/:code`
+- `POST /api/track/:code/verify-phone` xác minh SĐT. Tab đã xác minh gửi `X-Track-Access` để đọc `GET /api/track/:code/details`.
 - `POST /api/track/active-session`
 
 Realtime:
 
-- Client join room `track:<registrationCode>` qua socket event `track:join`.
+- Client join room `track:<registrationCode>` qua socket event `track:join` với mã chuyến và token xác minh.
 - Backend emit `track_updated` khi delivery thay đổi trạng thái hoặc queue liên quan thay đổi.
 
 Quy ước dữ liệu:
 
-- `GET /api/track/:code` trả `unitConfig` của delivery và `assignedSlot.zone.unitConfig` nếu delivery đã được gọi vào slot.
+- `GET /api/track/:code` chỉ trả biển số và mã đăng ký.
+- `GET /api/track/:code/details` trả `unitConfig` của delivery và `assignedSlot.zone.unitConfig` nếu delivery đã được gọi vào slot.
 - Frontend ưu tiên `delivery.unitConfig.displayName/shortName/icon/logoUrl/primaryColor` để hiển thị đơn vị nhận hàng. Nếu delivery legacy chưa có `unitConfigId`, UI fallback generic từ snapshot `receivingUnit`.
 - Khi xe ở trạng thái `WAITING` và có giờ check-in, `trackRealtime.ts` trả `queueInfo.position` bằng số xe cùng loại trong hàng chờ đã check-in sớm hơn cộng một. Service lọc theo `unitConfigId`, dùng `receivingUnit` khi thiếu ID đơn vị.
 - Ticket code format bằng `UnitConfig.shortName/displayName` khi payload có metadata, sau đó mới fallback sang snapshot `receivingUnit + vehicleType + ticketNumber` để tương thích mã thẻ đã cấp.

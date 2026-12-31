@@ -8,7 +8,6 @@ import { asyncHandler } from '../lib/asyncHandler';
 import { getTrackDelivery } from '../services/trackRealtime';
 import { publicLookupLimiter } from '../middleware/rateLimit';
 import { normalizeVehiclePlate } from '../modules/deliveries/deliveryRepository';
-import { findSupersededRegistration } from '../modules/registrationHistory/registrationHistoryRepository';
 
 // ─── Ticket code format: UNIT-VTYPE + 3-digit sequence ───────────────────────
 const VT_TICKET_PREFIX: Record<string, string> = {
@@ -64,27 +63,27 @@ router.get('/search', publicLookupLimiter, asyncHandler(async (req: Request, res
   res.json({ registrationCode: delivery.registrationCode });
 }));
 
-// GET /api/track/:code — public, no sensitive fields
-// When status=WAITING, also returns queueInfo { position }
+async function sendMissingTrip(res: Response, code: string) {
+  const history = await prisma.registrationHistory.findUnique({
+    where: { registrationCode: code }, select: { supersededAt: true },
+  });
+  if (history?.supersededAt) {
+    res.status(404).json({
+      error: 'Mã đăng ký này đã được thay thế bởi lần đăng ký mới hơn. Vui lòng dùng mã QR của lần đăng ký mới nhất.',
+      code: 'RegistrationSuperseded',
+      supersededAt: history.supersededAt.toISOString(),
+    });
+    return;
+  }
+  res.status(404).json({ error: 'Không tìm thấy lượt đăng ký.' });
+}
+
 router.get('/:code', publicLookupLimiter, asyncHandler(async (req: Request, res: Response) => {
   const delivery = await prisma.deliveryRegistration.findUnique({
     where: { registrationCode: req.params.code.trim().toUpperCase() },
     select: { registrationCode: true, vehiclePlate: true },
   });
-  if (!delivery) {
-    // Trang public: chỉ báo mã đã bị thay thế, không tiết lộ mã mới.
-    const superseded = await findSupersededRegistration(req.params.code.trim().toUpperCase());
-    if (superseded) {
-      res.status(404).json({
-        error: 'Mã đăng ký này đã được thay thế bởi lần đăng ký mới hơn. Vui lòng dùng mã QR của lần đăng ký mới nhất.',
-        code: 'RegistrationSuperseded',
-        supersededAt: superseded.supersededAt.toISOString(),
-      });
-      return;
-    }
-    res.status(404).json({ error: 'Không tìm thấy đăng ký' });
-    return;
-  }
+  if (!delivery) return sendMissingTrip(res, req.params.code.trim().toUpperCase());
   res.json(delivery);
 }));
 
@@ -109,7 +108,7 @@ router.get('/:code/details', asyncHandler(async (req, res) => {
     return;
   }
   const data = await getTrackDelivery(code);
-  if (!data) { res.status(404).json({ message: 'Không tìm thấy chuyến.' }); return; }
+  if (!data) return sendMissingTrip(res, code);
   res.json(data);
 }));
 

@@ -18,6 +18,8 @@ import { createAuthSession } from '../services/authSession';
 import { getVNDateKey } from '../lib/dateVN';
 import { getIO, initSocket } from '../socket';
 import deliveryRoutes from '../routes/deliveries';
+import trackRoutes from '../routes/track';
+import pushRoutes from '../routes/push';
 import { autoCancelCalledNoShowDeliveries, closeDailyDeliveries } from '../modules/scheduler/deliveryJobs';
 import { reconcileSlots } from '../modules/slots/slotService';
 import { getVehicleAvailability } from '../modules/units/unitService';
@@ -334,12 +336,14 @@ function localDateTimeAfterDays(days: number, hour: number, minute: number): str
   const mi = String(date.getMinutes()).padStart(2, '0');
   return `${yyyy}-${mm}-${dd}T${hh}:${mi}:00`;
 }
-async function withRegisterServer<T>(fn: (baseUrl: string) => Promise<T>): Promise<T> {
+async function withDriverServer<T>(fn: (baseUrl: string) => Promise<T>): Promise<T> {
   const limiter = getRateLimitRedis();
   if (!limiter.isReady) await new Promise<void>(resolve => limiter.once('ready', resolve));
   const app = express();
   app.use(express.json());
   app.use('/api/deliveries', deliveryRoutes);
+  app.use('/api/track', trackRoutes);
+  app.use('/api/push', pushRoutes);
   app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
   });
@@ -378,6 +382,42 @@ async function skipAutoAssignIfForeignWaiting(
   return false;
 }
 
+test('plate lookup exposes only a summary and phone verification authorizes exactly one trip', async () => {
+  await withDriverServer(async base => withScope('TRACK', ReceivingUnit.EMART, async scope => {
+    const trip = await createDelivery(scope, 1);
+    const other = await createDelivery(scope, 2);
+    const url = `${base}/api/track/${trip.registrationCode}`;
+    const lookup = await fetch(`${base}/api/track/search?plate=${trip.vehiclePlate}`);
+    assert.deepEqual(await lookup.json(), { registrationCode: trip.registrationCode });
+    const summary = await fetch(url);
+    assert.deepEqual(await summary.json(), { registrationCode: trip.registrationCode, vehiclePlate: trip.vehiclePlate });
+    assert.equal(summary.headers.get('cache-control'), 'no-store');
+    assert.equal((await fetch(`${url}/details`)).status, 403);
+    const verify = (phone: string, cookie: string) => fetch(`${url}/verify-phone`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify({ phone }),
+    });
+    const wrongDevice = `dqm_public_device=${randomUUID()}`;
+    for (let i = 0; i < 5; i++) assert.equal((await verify('0999999999', wrongDevice)).status, 403);
+    const blocked = await verify(trip.driverPhone, wrongDevice);
+    assert.equal(blocked.status, 429);
+    assert.ok(Number(blocked.headers.get('retry-after')) > 0);
+    const verified = await verify('+84' + trip.driverPhone.slice(1), `dqm_public_device=${randomUUID()}`);
+    assert.equal(verified.status, 200);
+    const { token } = await verified.json() as { token: string };
+    const headers = { 'X-Track-Access': token };
+    const details = await fetch(`${url}/details`, { headers });
+    assert.equal(details.status, 200);
+    assert.equal((await details.json() as { driverName: string }).driverName, trip.driverName);
+    assert.equal((await fetch(`${base}/api/track/${other.registrationCode}/details`, { headers })).status, 403);
+    const push = await fetch(`${base}/api/push/subscribe`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        deliveryCode: trip.registrationCode, subscription: { endpoint: 'https://example.invalid/sub', keys: { p256dh: 'test', auth: 'test' } },
+      }),
+    });
+    assert.equal(push.status, 403);
+  }));
+});
+
 test('retries share a receipt while a new confirmation supersedes the previous code', async () => {
   await withScope('RETRY', ReceivingUnit.EMART, async scope => {
     const staff = await createAdminUser(scope);
@@ -402,7 +442,7 @@ test('retries share a receipt while a new confirmation supersedes the previous c
 });
 
 test('concurrent registrations keep one operational row per plate and record every attempt', async () => {
-  await withRegisterServer(async (baseUrl) => {
+  await withDriverServer(async (baseUrl) => {
     await withScope('REGPLATE', ReceivingUnit.EMART, async (scope) => {
       const user = await createAdminUser(scope);
       await prisma.userUnitPermission.create({ data: { userId: user.id, unitConfigId: scope.unitConfigId } });

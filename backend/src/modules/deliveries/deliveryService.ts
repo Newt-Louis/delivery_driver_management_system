@@ -271,7 +271,7 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
     if (requestKey) {
       await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(4701, ${deliveryRepository.advisoryLockId(requestKey)}::int)`);
       const replay = await previousResult(tx);
-      if (replay) return { delivery: replay, previousUnitConfigId: null, replay: true };
+      if (replay) return { delivery: replay, previousUnitConfigId: null, previousCode: null, replay: true };
       await tx.registrationReceipt.deleteMany({ where: { expiresAt: { lte: new Date() } } });
     }
     const businessLocationId = unitConfig.businessLocationId;
@@ -378,10 +378,11 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
         expiresAt: new Date(Date.now() + 86400_000),
       } });
     }
-    return { delivery: created, previousUnitConfigId: previous?.unitConfigId ?? null, replay: false };
+    return { delivery: created, previousUnitConfigId: previous?.unitConfigId ?? null, previousCode: previous?.registrationCode, replay: false };
   });
 
   if (result.replay) return result.delivery;
+  if (result.previousCode) await emitTrackUpdated(result.previousCode);
   // A new registration changes dashboard totals and upcoming deliveries even
   // though it has not entered the waiting queue yet.
   const scope = { businessLocationId: unitConfig.businessLocationId, unitConfigId: unitConfig.id };
