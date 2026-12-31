@@ -20,23 +20,17 @@ Hàm:
 
 ## Endpoint Đang Được Gắn Limiter
 
-Auth:
+| Nhóm | Route | Hạn mức |
+|---|---|---|
+| Redis theo thiết bị | POST deliveries/quick-verify | 20/phút, 10 mã sai định dạng hoặc không tìm thấy/10 phút/thiết bị, 200/phút/IP, tối đa 4 lời gọi đồng thời mỗi tích hợp PO hoặc Thi Công trên các replica, timeout 5 giây |
+| Redis theo thiết bị | POST deliveries/register | 30/phút, 300/phút/IP |
+| Redis xác minh SĐT | POST track/:code/verify-phone | 25/10 phút/thiết bị, 250/10 phút/IP và 5 lần sai/10 phút/thiết bị/chuyến |
+| RAM theo IP và email | POST auth/login, auth/renew | 10/phút |
+| RAM theo IP | POST push/subscribe, deliveries/manual-registration-code | 180/phút dùng chung |
+| RAM theo IP | GET track/search, track/:code và POST track/active-session | 120/phút dùng chung |
+| RAM theo IP | Bảng TV, cấu hình và danh sách địa điểm public, vehicle-availability, priority-vendors/suggestions | 240/phút dùng chung |
 
-- `POST /api/auth/login`
-
-Public write:
-
-- `POST /api/deliveries/register`
-- `POST /api/push/subscribe`
-
-Public lookup/read:
-
-- `GET /api/track/search`
-- `GET /api/units/:unit/vehicle-availability`
-
-Check-in (dùng Redis, xem mục bên dưới):
-
-- `PATCH /api/deliveries/check-in-lookup`
+Các đường dẫn trong bảng dùng tiền tố `/api/`. Redis nhận diện thiết bị bằng cookie `dqm_public_device`. Khi Redis limiter không khả dụng, ba route xác minh/ghi có limiter Redis trả 503. Hạn mức IP sử dụng `req.ip`; cần đối chiếu IP proxy và lưu lượng thực tế khi triển khai. Bộ đếm thất bại SĐT cập nhật sau khi kiểm tra, các yêu cầu đồng thời vẫn chịu hạn mức tổng.
 
 ## Rate Limit Check-in Lookup
 

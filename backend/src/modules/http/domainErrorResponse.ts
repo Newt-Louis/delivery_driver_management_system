@@ -3,6 +3,7 @@ import { DomainError, isDomainError } from '../shared/domainError';
 
 function statusForDomainError(error: DomainError): number {
   switch (error.kind) {
+    case 'unavailable': return 503;
     case 'unauthorized':
       return 401;
     case 'forbidden':

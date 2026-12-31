@@ -1,3 +1,4 @@
+import TrackAccessGate from '../features/track/components/TrackAccessGate';
 import { useParams } from 'react-router-dom';
 import { Result, Spin } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
@@ -13,7 +14,8 @@ import TrackFooter from '../features/track/components/TrackFooter';
 export default function Track() {
   const { code } = useParams<{ code: string }>();
   if (!code) return <TrackLookup />;
-  return <TrackContent key={code} code={code} />;
+  const normalized = code.trim().toUpperCase();
+  return <TrackAccessGate key={normalized} code={normalized}><TrackContent code={normalized} /></TrackAccessGate>;
 }
 
 function TrackContent({ code }: { code: string }) {

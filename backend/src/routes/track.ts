@@ -1,3 +1,6 @@
+import { normalizeDriverPhone, isValidDriverPhone } from '../domain/driverPhone';
+import { publicTraffic } from '../middleware/publicTraffic';
+import { issueTrackAccess, trackAccessSeconds } from '../services/trackAccess';
 import { Router, Request, Response } from 'express';
 import { DeliveryStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma';
@@ -26,6 +29,7 @@ export function formatTicketCode(unit: string, vehicleType: string, n: number): 
 }
 
 const router = Router();
+router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 // GET /api/track/search?plate= — look up registration code by vehicle plate (read-only)
 router.get('/search', publicLookupLimiter, asyncHandler(async (req: Request, res: Response) => {
@@ -62,8 +66,11 @@ router.get('/search', publicLookupLimiter, asyncHandler(async (req: Request, res
 
 // GET /api/track/:code — public, no sensitive fields
 // When status=WAITING, also returns queueInfo { position }
-router.get('/:code', asyncHandler(async (req: Request, res: Response) => {
-  const delivery = await getTrackDelivery(req.params.code);
+router.get('/:code', publicLookupLimiter, asyncHandler(async (req: Request, res: Response) => {
+  const delivery = await prisma.deliveryRegistration.findUnique({
+    where: { registrationCode: req.params.code.trim().toUpperCase() },
+    select: { registrationCode: true, vehiclePlate: true },
+  });
   if (!delivery) {
     // Trang public: chỉ báo mã đã bị thay thế, không tiết lộ mã mới.
     const superseded = await findSupersededRegistration(req.params.code.trim().toUpperCase());
@@ -81,13 +88,42 @@ router.get('/:code', asyncHandler(async (req: Request, res: Response) => {
   res.json(delivery);
 }));
 
+router.post('/:code/verify-phone', publicTraffic('track-phone', 25, 600_000, { limit: 5, perTrip: true }), asyncHandler(async (req, res) => {
+  const code = req.params.code.trim().toUpperCase();
+  const phone = typeof req.body?.phone === 'string' && req.body.phone.length <= 40 ? normalizeDriverPhone(req.body.phone) : '';
+  const delivery = isValidDriverPhone(phone) ? await prisma.deliveryRegistration.findUnique({
+    where: { registrationCode: code }, select: { driverPhone: true },
+  }) : null;
+  if (!delivery || normalizeDriverPhone(delivery.driverPhone) !== phone) {
+    await res.locals.recordLookupFailure();
+    res.status(403).json({ message: 'Số điện thoại không khớp với chuyến này.' });
+    return;
+  }
+  res.json({ token: await issueTrackAccess(code) });
+}));
+
+router.get('/:code/details', asyncHandler(async (req, res) => {
+  const code = req.params.code.trim().toUpperCase();
+  if (!await trackAccessSeconds(code, req.get('X-Track-Access'))) {
+    res.status(403).json({ message: 'Vui lòng xác minh số điện thoại.' });
+    return;
+  }
+  const data = await getTrackDelivery(code);
+  if (!data) { res.status(404).json({ message: 'Không tìm thấy chuyến.' }); return; }
+  res.json(data);
+}));
+
 // POST /api/track/active-session
 // Accepts an array of codes, returns the single most relevant active code (if any).
 // Priority: WAITING/CALLED > REGISTERED > Others (not COMPLETED/CANCELLED/EXPIRED).
-router.post('/active-session', asyncHandler(async (req: Request, res: Response) => {
+router.post('/active-session', publicLookupLimiter, asyncHandler(async (req: Request, res: Response) => {
   const { codes } = req.body as { codes?: string[] };
   if (!Array.isArray(codes) || codes.length === 0) {
     res.json({ activeCode: null });
+    return;
+  }
+  if (codes.length > 5 || codes.some(code => typeof code !== 'string' || !/^[a-z0-9]{1,64}$/i.test(code))) {
+    res.status(400).json({ message: 'Chỉ được tra tối đa 5 mã đăng ký hợp lệ.' });
     return;
   }
   const cleanCodes = codes.map(c => typeof c === 'string' ? c.trim().toUpperCase() : '').filter(Boolean);

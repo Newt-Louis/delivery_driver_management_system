@@ -1,5 +1,3 @@
-import { useDriverNotifications } from '../../driver-notifications/DriverNotificationsProvider';
-import { beginTripSelection } from '../../driver-notifications/model';
 import { Form } from 'antd';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../context/AuthContext';
@@ -50,10 +48,10 @@ export function useRegisterForm() {
   const selectedBusinessLocationId = registrationLocation.businessLocationId;
   const [antForm] = Form.useForm<FormState>();
   const toast = useToast();
-  const { follow, prepareRegistration } = useDriverNotifications();
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const registrationAttempt = useRef<{ payload: string; key: string } | null>(null);
   const [success, setSuccess] = useState<SuccessInfo | null>(null);
   const [returnToReviewAfterEdit, setReturnToReviewAfterEdit] = useState(false);
 
@@ -322,9 +320,6 @@ export function useRegisterForm() {
       window.setTimeout(() => { antForm.validateFields(['vehiclePlate']).catch(() => {}); }, 0);
       return;
     }
-    // Keep native permission and audio preparation in the original button gesture.
-    prepareRegistration();
-    const isCurrentSelection = beginTripSelection();
     if (!(await validateStep())) return;
     setSubmitting(true);
     setSubmitError('');
@@ -348,8 +343,7 @@ export function useRegisterForm() {
         poNumber,
         deliveryDate: form.deliveryDate,
         note: form.note || undefined,
-      });
-      if (isCurrentSelection()) follow({ registrationCode: res.registrationCode, vehiclePlate: plate, status: 'REGISTERED' });
+      }, registrationAttempt);
       setSuccess({
         code: res.registrationCode,
         referenceCode: poNumber,
@@ -377,6 +371,7 @@ export function useRegisterForm() {
   }
 
   function resetForm() {
+    registrationAttempt.current = null;
     setSuccess(null);
     setStep(1);
     setSubmitError('');

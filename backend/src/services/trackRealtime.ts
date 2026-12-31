@@ -13,11 +13,7 @@ const TRACK_UNIT_CONFIG_SELECT = {
   primaryColor: true,
 } as const;
 
-/**
- * Track payload (GET /api/track/:code and socket `track_updated`): only fields the track page
- * (and the queue update banner) read. Opening it requires the registration code, so the driver's
- * own name/phone stay, but slot internals and unused delivery columns are not sent.
- */
+/** Private projection for phone-verified track details. */
 const TRACK_SELECT = {
   id: true,
   registrationCode: true,
@@ -109,9 +105,7 @@ function hasTrackSubscribers(registrationCode: string): boolean {
 export async function emitTrackUpdated(registrationCode: string): Promise<void> {
   const code = registrationCode.trim().toUpperCase();
   if (!code || !hasTrackSubscribers(code)) return;
-  const payload = await getTrackDelivery(code);
-  if (!payload) return;
-  getIO().to(trackRoomName(code)).emit('track_updated', payload);
+  getIO().to(trackRoomName(code)).emit('track_updated', { registrationCode: code });
 }
 
 /**

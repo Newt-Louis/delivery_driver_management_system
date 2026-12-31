@@ -9,6 +9,11 @@ test('PO and construction verification resolve location aliases and reject ambig
   require(configPath);
   const oldPrisma = require.cache[prismaPath].exports;
   const oldConfig = require.cache[configPath].exports;
+  const limiterPath = require.resolve('../services/rateLimitRedis.ts');
+  const oldLimiter = require(limiterPath);
+  require.cache[limiterPath].exports = { getRateLimitRedis: () => ({ set: async () => 'OK', eval: async () => 1 }) };
+  const oldSecret = process.env.JWT_SECRET;
+  process.env.JWT_SECRET = 'test-only-registration';
   const oldFetch = global.fetch;
   const oldFile = process.env.LOCATION_CODE_GROUPS_FILE;
   process.env.LOCATION_CODE_GROUPS_FILE = path.resolve(__dirname, '../../../codeofconduct_location.json');
@@ -19,7 +24,7 @@ test('PO and construction verification resolve location aliases and reject ambig
     { id: 'hall', unit: 'THISKYHALL', displayName: 'Hall', shortName: '', icon: null, logoUrl: null },
   ];
   require.cache[prismaPath].exports = { prisma: {
-    businessLocation: { findMany: async ({ where }) => { assert.equal(where.isActive, true); return locations; } },
+    businessLocation: { findFirst: async ({ where }) => locations.find(location => location.id === where.id), findMany: async ({ where }) => { assert.equal(where.isActive, true); return locations; } },
     unitConfig: { findMany: async ({ where }) => { assert.equal(where.businessLocationId, 'location-sal'); return units; } },
   } };
   require.cache[configPath].exports = { getRawAppConfig: async (key) => ({
@@ -37,6 +42,8 @@ test('PO and construction verification resolve location aliases and reject ambig
   t.after(() => {
     require.cache[prismaPath].exports = oldPrisma;
     require.cache[configPath].exports = oldConfig;
+    require.cache[limiterPath].exports = oldLimiter;
+    if (oldSecret === undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET = oldSecret;
     global.fetch = oldFetch;
     if (oldFile === undefined) delete process.env.LOCATION_CODE_GROUPS_FILE;
     else process.env.LOCATION_CODE_GROUPS_FILE = oldFile;

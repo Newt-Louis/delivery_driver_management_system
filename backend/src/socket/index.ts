@@ -1,3 +1,4 @@
+import { trackAccessSeconds } from '../services/trackAccess';
 import { Server as HttpServer } from 'http';
 import { Server as SocketServer } from 'socket.io';
 import { roleHasUnitOperationScope } from '../domain/permissions';
@@ -60,21 +61,33 @@ export function initSocket(server: HttpServer): SocketServer {
       }
     });
 
-    socket.on('track:join', (rawCode: unknown, ack?: (res: { ok: boolean; room?: string; error?: string }) => void) => {
-      const code = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
-      if (!code) {
-        ack?.({ ok: false, error: 'missing_registration_code' });
-        return;
-      }
-      const room = trackRoomName(code);
-      socket.join(room);
-      ack?.({ ok: true, room });
-    });
+    const trackTimers = new Map<string, NodeJS.Timeout>();
+    const pendingJoins = new Map<string, symbol>();
+    function leaveTrack(code: string) {
+      pendingJoins.delete(code);
+      clearTimeout(trackTimers.get(code));
+      trackTimers.delete(code);
+      void socket.leave(trackRoomName(code));
+    }
 
-    socket.on('track:leave', (rawCode: unknown) => {
-      const code = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
-      if (code) socket.leave(trackRoomName(code));
+    socket.on('track:join', async (payload, ack) => {
+      const code = typeof payload?.code === 'string' ? payload.code.trim().toUpperCase() : '';
+      if (!code || code.length > 64) return;
+      const attempt = Symbol();
+      pendingJoins.set(code, attempt);
+      try {
+        const ttl = await trackAccessSeconds(code, payload.token);
+        if (!socket.connected || pendingJoins.get(code) !== attempt) return;
+        if (!ttl) { if (typeof ack === 'function') ack({ ok: false }); return; }
+        await socket.join(trackRoomName(code));
+        clearTimeout(trackTimers.get(code));
+        trackTimers.set(code, setTimeout(() => leaveTrack(code), ttl * 1000));
+        if (typeof ack === 'function') ack({ ok: true });
+      } catch { if (typeof ack === 'function') ack({ ok: false }); }
+      finally { if (pendingJoins.get(code) === attempt) pendingJoins.delete(code); }
     });
+    socket.on('track:leave', (code) => { if (typeof code === 'string') leaveTrack(code.trim().toUpperCase()); });
+    socket.on('disconnect', () => { pendingJoins.clear(); trackTimers.forEach(clearTimeout); });
 
     socket.on('realtime:join', async (
       payload: JoinRealtimeScopePayload,

@@ -12,24 +12,27 @@ function loadTs(relative, globals = {}) {
   vm.runInNewContext(code, { exports, Set, Map, WeakMap, console, ...globals }, { filename });
   return exports;
 }
-const model = loadTs('../src/features/driver-notifications/model.ts');
+const access = { require: () => ({ trackToken: () => 'tab-grant' }) };
+const model = loadTs('../src/features/driver-notifications/model.ts', access);
 const trip = { code: 'A', plate: '51F-552.95', status: 'WAITING', seen: [], lastEventAt: '2026-10-27T01:00:00.000Z' };
 const called = { deliveryCode: 'A', status: 'CALLED', eventId: 'A:CALLED:2', occurredAt: '2026-10-27T02:00:00.000Z' };
 
-test('a late registration or lookup loses to the most recent visit, including another tab', () => {
+test('a late registration or lookup loses to the most recent visit, within its own tab', () => {
   const values = new Map();
   const globals = {
     crypto: require('node:crypto').webcrypto,
-    localStorage: { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) },
+    ...access,
+    sessionStorage: { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) },
   };
   const firstTab = loadTs('../src/features/driver-notifications/model.ts', globals);
-  const otherTab = loadTs('../src/features/driver-notifications/model.ts', globals);
+  const otherTab = loadTs('../src/features/driver-notifications/model.ts', { ...globals, sessionStorage: { getItem: () => otherIntent, setItem: (_, v) => { otherIntent = v; } } });
+  let otherIntent;
   const registration = firstTab.beginTripSelection();
   const visitA = firstTab.beginTripSelection();
   assert.equal(registration(), false);
   assert.equal(visitA(), true);
   const visitB = otherTab.beginTripSelection();
-  assert.equal(visitA(), false);
+  assert.equal(visitA(), true);
   assert.equal(visitB(), true);
 });
 
@@ -95,7 +98,7 @@ test('called chime repeats until stopped, then cancels timer and active notes', 
 });
 
 test('leaving Track cannot release the global notification room; reconnect rejoins once', () => {
-  const { retainTrackRoom } = loadTs('../src/lib/trackRoom.ts');
+  const { retainTrackRoom } = loadTs('../src/lib/trackRoom.ts', access);
   const sent = [];
   const handlers = new Map();
   const socket = { connected: true, emit: (...args) => sent.push(args), on: (e, f) => handlers.set(e, f), off: (e) => handlers.delete(e) };

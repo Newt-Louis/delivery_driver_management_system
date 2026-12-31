@@ -16,7 +16,7 @@ Ack: `{ "ok": true, "rooms": ["…"] }` hoặc `{ "ok": false, "error": "missing
 
 ### `track:join` / `track:leave` (tài xế)
 
-Gửi `registrationCode`, ack `{ "ok": true, "room": "track:CODE" }`. Nhận `track_updated` và `driver_notification` của riêng chuyến đó.
+Join bằng `{ code, token }` sau khi xác minh SĐT, ack `{ "ok": true }`. Leave gửi chuỗi mã. Nhận `track_updated` và `driver_notification` của riêng chuyến đó.
 
 ## Event Server → Client
 
@@ -27,7 +27,7 @@ Gửi `registrationCode`, ack `{ "ok": true, "room": "track:CODE" }`. Nhận `tr
 | `delivery_called` | như trên | `{ "id", "vehiclePlate", "slotName", "message", "receivingUnit", "callCount", "isAutoAssign", "ticketCode" }` | Có xe được gọi / gọi lại (âm báo, làm nổi dòng) |
 | `delivery_completed` | như trên | `{ "id" }` | Chuyến hoàn tất |
 | `waiting_board_updated` | `waiting-screen:{id}` | Giống `GET /api/waiting-screen/board` | TV cập nhật bảng; server gom 400 ms theo khu vực |
-| `track_updated` | `track:{code}` | Giống `GET /api/track/:code` | Trang theo dõi của tài xế |
+| `track_updated` | `track:{code}` | `{ registrationCode }` để tải lại `/details` | Trang theo dõi của tài xế |
 | `driver_notification` | `track:{code}` | `{ deliveryCode, status, occurredAt, eventId, title, body }` | Thông báo cá nhân trong app, phát trước web push |
 
 Ghi chú:

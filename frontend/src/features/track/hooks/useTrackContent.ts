@@ -57,11 +57,8 @@ export function useTrackContent(code: string) {
 
   useEffect(() => {
     const release = retainTrackRoom(socket, normalizedCode);
-    const update = (next: TrackDelivery) => {
-      if (next.registrationCode !== normalizedCode) return;
-      setDelivery(next);
-      setFetchErr('');
-      setLoading(false);
+    const update = (next: { registrationCode: string }) => {
+      if (next.registrationCode === normalizedCode) void fetchDelivery();
     };
     const sync = () => { void fetchDelivery(); };
     const visible = () => { if (document.visibilityState === 'visible') sync(); };

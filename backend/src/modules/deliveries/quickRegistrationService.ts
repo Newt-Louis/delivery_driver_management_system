@@ -1,3 +1,4 @@
+import { getRateLimitRedis } from '../../services/rateLimitRedis';
 import crypto from 'crypto';
 import { GoodsType } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
@@ -97,7 +98,7 @@ function classifyCode(code: string): QuickRegistrationKind {
   const cleaned = stripCodeWhitespace(code);
   if (/^450\d{7}$/.test(cleaned)) return 'PO';
   if (/^[A-Za-z0-9]{5}$/.test(cleaned) && /[A-Za-z]/.test(cleaned)) return 'CONSTRUCTION';
-  throw domainError.badRequest('Mã PO cần có 10 chữ số và bắt đầu bằng 450, mã Thi Công gồm đúng 5 ký tự chữ/số và không được toàn số.');
+  throw domainError.badRequest('Mã PO cần có 10 chữ số và bắt đầu bằng 450, mã Thi Công gồm đúng 5 ký tự chữ/số và không được toàn số.', 'InvalidOrderCode');
 }
 
 function isEmptyObject(value: unknown): boolean {
@@ -195,9 +196,10 @@ function parseAuthHeader(header: string | undefined): { name: string; value: str
   return name && value ? { name, value } : null;
 }
 
-function redactSecret(value: string): string {
-  if (value.length <= 8) return '*'.repeat(value.length);
-  return `${value.slice(0, 4)}...${value.slice(-4)}`;
+export function registrationSigningSecret() {
+  const secret = process.env.JWT_SECRET;
+  if (!secret?.trim()) throw new Error('JWT_SECRET is required for registration.');
+  return secret;
 }
 
 async function callExternalApi(kind: QuickRegistrationKind, code: string): Promise<unknown> {
@@ -222,25 +224,30 @@ async function callExternalApi(kind: QuickRegistrationKind, code: string): Promi
     init.body = JSON.stringify(payload);
   }
 
-  console.log('[quick-register] External API request', {
-    kind,
-    method: config.method,
-    url,
-    payload,
-    auth: authHeader
-      ? { name: authHeader.name, value: redactSecret(authHeader.value), length: authHeader.value.length }
-      : null,
-  });
+  const requestId = crypto.randomUUID();
+  const started = Date.now();
+  const client = getRateLimitRedis();
+  let lease: string | undefined;
+  for (let i = 0; i < 4; i++) {
+    const key = `quick-verify:inflight:${kind}:${i}`;
+    if (await client.set(key, requestId, { NX: true, PX: 7000 })) { lease = key; break; }
+  }
+  if (!lease) throw domainError.unavailable('Đang có nhiều lượt xác minh. Vui lòng thử lại sau.', 'ExternalApiBusy');
 
   let response: Response;
+  let text: string;
   try {
-    response = await fetch(url, init);
-  } catch (error) {
-    console.error('[quick-register] External API request failed', { kind, error });
-    throw domainError.badRequest(CONNECTIVITY_MESSAGE, 'ExternalApiConnectionFailed');
+    response = await fetch(url, { ...init, signal: AbortSignal.timeout(5000) });
+    text = await response.text();
+    console.info('[quick-verify]', { requestId, kind, status: response.status, elapsedMs: Date.now() - started });
+  } catch {
+    console.warn('[quick-verify]', { requestId, kind, result: 'connection_error', elapsedMs: Date.now() - started });
+    throw domainError.unavailable(CONNECTIVITY_MESSAGE, 'ExternalApiConnectionFailed');
+  } finally {
+    // Release only our lease. Its TTL also covers backend or Redis disconnects.
+    await client.eval("if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0",
+      { keys: [lease], arguments: [requestId] }).catch(() => {});
   }
-
-  const text = await response.text();
   let body: unknown = text;
   if (text) {
     try {
@@ -251,12 +258,6 @@ async function callExternalApi(kind: QuickRegistrationKind, code: string): Promi
   } else {
     body = {};
   }
-
-  console.log('[quick-register] External API response', {
-    kind,
-    status: response.status,
-    body,
-  });
 
   const httpError = externalVerificationHttpError(response.status, kind);
   if (httpError) throw httpError;
@@ -334,7 +335,7 @@ function signToken(payload: QuickVerificationPayload): string {
   const now = Math.floor(Date.now() / 1000);
   const tokenPayload = { ...payload, iat: now, exp: now + TOKEN_TTL_SECONDS };
   const encoded = Buffer.from(JSON.stringify(tokenPayload)).toString('base64url');
-  const secret = process.env.JWT_SECRET ?? 'fallback-secret';
+  const secret = registrationSigningSecret();
   const sig = crypto.createHmac('sha256', secret).update(encoded).digest('base64url');
   return `${encoded}.${sig}`;
 }
@@ -344,7 +345,7 @@ export function verifyQuickRegistrationToken(token: string | undefined): QuickVe
   const [encoded, sig] = token.split('.');
   if (!encoded || !sig) return null;
 
-  const secret = process.env.JWT_SECRET ?? 'fallback-secret';
+  const secret = registrationSigningSecret();
   const expected = crypto.createHmac('sha256', secret).update(encoded).digest('base64url');
   if (Buffer.byteLength(sig) !== Buffer.byteLength(expected)) return null;
   if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
@@ -500,6 +501,10 @@ export async function verifyQuickRegistrationCode(inputCode: string, selectedBus
   if (!code) throw domainError.badRequest('Vui lòng nhập mã PO hoặc mã Thi Công.');
 
   const kind = classifyCode(code);
+  const location = await prisma.businessLocation.findFirst({
+    where: { id: selectedBusinessLocationId, isActive: true }, select: { id: true },
+  });
+  if (!location) throw orderCodeNotFoundInLocation(kind);
   const body = await callExternalApi(kind, code);
   const result = kind === 'PO' ? await normalizePo(code, body) : await normalizeConstruction(code, body);
   if (result.businessLocationId !== selectedBusinessLocationId) {

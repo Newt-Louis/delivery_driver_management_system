@@ -11,7 +11,7 @@ const registerSchema = z.object({
   vehicleType: z.enum([VehicleType.TRUCK, VehicleType.MOTORBIKE]),
   receivingUnit: z.string().trim().min(1).transform((value) => value.toUpperCase()),
   // Khu vực tài xế đã chọn trên header. Bắt buộc: không còn fallback về khu vực mặc định.
-  businessLocationId: z.string().trim().min(1, 'Vui lòng chọn khu vực giao hàng'),
+  businessLocationId: z.string().trim().max(128).min(1, 'Vui lòng chọn khu vực giao hàng'),
   unitConfigId: z.string().min(1).optional(),
   goodsType: z.nativeEnum(GoodsType),
   unitGoodsTypeId: z.string().optional(),
@@ -26,9 +26,9 @@ const registerSchema = z.object({
 });
 
 const quickVerifySchema = z.object({
-  code: z.string().min(1, 'Vui lòng nhập mã PO hoặc mã Thi Công'),
+  code: z.string().max(64).min(1, 'Vui lòng nhập mã PO hoặc mã Thi Công'),
   // Khu vực tài xế đã chọn; mã phải thuộc đúng khu vực này.
-  businessLocationId: z.string().trim().min(1, 'Vui lòng chọn khu vực giao hàng'),
+  businessLocationId: z.string().trim().max(128).min(1, 'Vui lòng chọn khu vực giao hàng'),
 });
 
 const checkInLookupSchema = z.object({

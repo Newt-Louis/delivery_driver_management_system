@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mall-delivery-pwa-v4';
+const CACHE_VERSION = 'mall-delivery-pwa-v5';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
@@ -44,7 +44,7 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(
         keys
-          .filter((key) => ![APP_SHELL_CACHE, RUNTIME_CACHE, 'driver-notice-receipts-v1'].includes(key))
+          .filter((key) => ![APP_SHELL_CACHE, RUNTIME_CACHE, 'driver-notice-receipts-v2'].includes(key))
           .map((key) => caches.delete(key))
       ))
       .then(() => self.clients.claim())
@@ -95,7 +95,7 @@ self.addEventListener('fetch', (event) => {
 
 // Serialise push receipts: delayed WAITING must never replace a newer CALLED.
 let pushWork = Promise.resolve();
-const RECEIPTS_CACHE = 'driver-notice-receipts-v1';
+const RECEIPTS_CACHE = 'driver-notice-receipts-v2';
 
 async function selectedCode(client) {
   return new Promise((resolve) => {

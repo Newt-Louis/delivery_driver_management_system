@@ -39,7 +39,7 @@ export async function sendPushToDelivery(
     return;
   }
 
-  const subs = await prisma.pushSubscription.findMany({ where: { deliveryCode } });
+  const subs = await prisma.pushSubscription.findMany({ where: { deliveryCode, trackVerified: true } });
   if (subs.length === 0) {
     console.log('[WebPush] No subscriptions found for delivery:', deliveryCode);
     return;

@@ -24,7 +24,7 @@ Events client -> server:
 
 - `realtime:join`
 - `realtime:leave`
-- `track:join`
+- `track:join` nhận `{ code, token }` của tab đã xác minh SĐT.
 - `track:leave`
 
 Events server -> client:
@@ -34,7 +34,7 @@ Events server -> client:
 - `slot_updated`: **tín hiệu** cùng dạng `queue_updated`.
 - `waiting_board_updated`: board của waiting screen (`buildWaitingBoard`), chỉ phát vào `waiting-screen:{businessLocationId}`, gom 400 ms theo khu vực. `emitQueueUpdated()`/`emitSlotUpdated()` tự lên lịch phát, nên mọi luồng thay đổi queue/slot đều kích hoạt.
 - `delivery_completed`
-- `track_updated`
+- `track_updated` gửi `{ registrationCode }`. Tab đã xác minh gọi lại API chi tiết.
 - `driver_notification`: sự kiện cá nhân theo mã chuyến, gồm `deliveryCode/status/occurredAt/eventId/title/body`; emit trước I/O gửi Web Push.
 
 Hàm chính:

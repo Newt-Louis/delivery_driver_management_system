@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { resolveUnitGoodsTypeId } from '../../services/priorityVendorPolicy';
 import { BORROW_TURN_MESSAGE, isBorrowTurn } from '../../services/borrowPriority';
 import { ReceivingUnit, type ReceivingUnit as ReceivingUnitCode } from '../../domain/unitCodes';
@@ -160,7 +161,27 @@ export async function autoDispatch(unit: ReceivingUnitCode, user: AuthUser | und
   };
 }
 
-export async function registerDelivery(body: RegisterDeliveryPayload, context: RegistrationRequestContext = {}, actor?: AuthUser) {
+export async function registerDelivery(body: RegisterDeliveryPayload, context: RegistrationRequestContext = {}, actor?: AuthUser, requestKey?: string) {
+  // The parsed schema gives the payload a stable field order. Bind retries to the
+  // exact verification token (or staff identity) used for the original submit.
+  const fingerprint = requestKey ? createHash('sha256').update(JSON.stringify([actor?.id, body])).digest('hex') : '';
+  async function previousResult(client: Prisma.TransactionClient) {
+    if (!requestKey) return null;
+    const receipt = await client.registrationReceipt.findUnique({ where: { key: requestKey } });
+    if (!receipt || receipt.expiresAt <= new Date()) return null;
+    if (receipt.fingerprint !== fingerprint) {
+      throw domainError.conflict('Lần gửi này đã được dùng cho nội dung khác.', 'RegistrationRequestChanged');
+    }
+    const delivery = await client.deliveryRegistration.findUnique({ where: { registrationCode: receipt.registrationCode } });
+    if (!delivery) throw domainError.conflict('Lượt đăng ký trước đã kết thúc hoặc được thay thế.', 'RegistrationNoLongerActive');
+    if (actor) {
+      assertCanAccessOperationalLocation(actor, body.businessLocationId);
+      if (delivery.unitConfigId) assertCanOperateUnit(actor, delivery.unitConfigId);
+    }
+    return delivery;
+  }
+  const saved = await previousResult(prisma);
+  if (saved) return saved;
   const vehiclePlate = deliveryRepository.normalizeVehiclePlate(body.vehiclePlate);
   if (!vehiclePlate) {
     throw domainError.badRequest('Vui lòng nhập biển số xe.', 'VehiclePlateRequired');
@@ -247,6 +268,12 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
   const userAgent = truncateUserAgent(context.userAgent);
 
   const result = await deliveryRepository.prisma.$transaction(async (tx) => {
+    if (requestKey) {
+      await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(4701, ${deliveryRepository.advisoryLockId(requestKey)}::int)`);
+      const replay = await previousResult(tx);
+      if (replay) return { delivery: replay, previousUnitConfigId: null, replay: true };
+      await tx.registrationReceipt.deleteMany({ where: { expiresAt: { lte: new Date() } } });
+    }
     const businessLocationId = unitConfig.businessLocationId;
     const duplicateLockKey = duplicateRegistrationLockKey({ businessLocationId, vehiclePlate, requestedTime, deliveryDate });
     await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(${deliveryRepository.advisoryLockId(duplicateLockKey)})`);
@@ -345,9 +372,16 @@ export async function registerDelivery(body: RegisterDeliveryPayload, context: R
       }, tx);
     }
 
-    return { delivery: created, previousUnitConfigId: previous?.unitConfigId ?? null };
+    if (requestKey) {
+      await tx.registrationReceipt.create({ data: {
+        key: requestKey, fingerprint, registrationCode: created.registrationCode,
+        expiresAt: new Date(Date.now() + 86400_000),
+      } });
+    }
+    return { delivery: created, previousUnitConfigId: previous?.unitConfigId ?? null, replay: false };
   });
 
+  if (result.replay) return result.delivery;
   // A new registration changes dashboard totals and upcoming deliveries even
   // though it has not entered the waiting queue yet.
   const scope = { businessLocationId: unitConfig.businessLocationId, unitConfigId: unitConfig.id };
@@ -466,6 +500,16 @@ export async function checkInLookup(body: CheckInLookupPayload, user: AuthUser |
   }
 
   return updated;
+}
+
+export async function lookupReceivingCode(code: string, user: AuthUser | undefined) {
+  const delivery = await prisma.deliveryRegistration.findUnique({
+    where: { registrationCode: code.trim().toUpperCase() },
+    select: { id: true, status: true, receivingUnit: true, unitConfigId: true, assignedSlotId: true },
+  });
+  if (!delivery) throw domainError.notFound('Không tìm thấy lượt giao hàng.');
+  await ensureDeliveryAccess(user, delivery, 'receiving');
+  return { id: delivery.id, status: delivery.status };
 }
 
 export async function getDeliveryDetails(id: string, user: AuthUser | undefined) {

@@ -1,4 +1,5 @@
 export type DomainErrorKind =
+  | 'unavailable'
   | 'unauthorized'
   | 'forbidden'
   | 'not_found'
@@ -23,6 +24,7 @@ export function isDomainError(error: unknown): error is DomainError {
 }
 
 export const domainError = {
+  unavailable: (message: string, code: string) => new DomainError('unavailable', message, code),
   unauthorized: (message = 'Bạn cần đăng nhập để tiếp tục.', details?: Record<string, unknown>) => (
     new DomainError('unauthorized', message, 'Unauthorized', details)
   ),

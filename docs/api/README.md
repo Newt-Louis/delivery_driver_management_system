@@ -48,8 +48,9 @@ Quy ước hiển thị lỗi:
 | Nhóm | Áp dụng cho | Giới hạn |
 |---|---|---|
 | `publicReadLimiter` | đọc public (board màn hình chờ, cấu hình đơn vị public, khả năng nhận xe) | 240 request/phút/IP |
-| `publicWriteLimiter` | đăng ký, quick-verify, mã đăng ký thủ công, đăng ký push | xem `docs/rate-limit-security.md` |
-| `publicLookupLimiter` | `GET /api/track/search` | xem `docs/rate-limit-security.md` |
+| `publicWriteLimiter` | mã đăng ký thủ công, đăng ký push | xem `docs/rate-limit-security.md` |
+| Redis theo thiết bị | đăng ký, quick-verify và xác minh SĐT | xem `docs/rate-limit-security.md` |
+| `publicLookupLimiter` | tra biển số, đọc tracking cơ bản, active-session | xem `docs/rate-limit-security.md` |
 | `authLoginLimiter` | đăng nhập, renew | xem `docs/rate-limit-security.md` |
 
 Nhiều TV sau cùng một IP: tải board một lần khi mở và khi kết nối lại, còn lại nhận qua socket (`waiting_board_updated`), không polling.

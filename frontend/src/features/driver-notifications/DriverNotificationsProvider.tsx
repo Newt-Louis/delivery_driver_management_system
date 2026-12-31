@@ -14,15 +14,17 @@ import type { TrackDelivery } from '../track/types';
 import { acceptsNotice, FOLLOW_CHANGED, FOLLOW_KEY, noticeFromDelivery, pendingPushDetaches, readFollowedTrip, savePendingPushDetaches, TERMINAL_STATUSES, writeFollowedTrip, type DriverNotice, type FollowCandidate, type FollowedTrip } from './model';
 
 interface NotificationsContextValue {
-  prepareRegistration: () => void;
+  enableNotifications: () => void;
   follow: (delivery: FollowCandidate) => void;
-  followedCode?: string;
 }
 const Context = createContext<NotificationsContextValue | null>(null);
 
 export function DriverNotificationsProvider({ children }: { children: ReactNode }) {
   const socket = useSocket();
   const [followed, setFollowed] = useState(readFollowedTrip);
+  useEffect(() => {
+    try { localStorage.removeItem('dqm_followed_trip_v1'); } catch { /* Storage disabled. */ }
+  }, []);
   const current = useRef(followed);
   const [notice, setNotice] = useState<DriverNotice | null>(null);
   const stopSound = useRef<(() => void) | null>(null);
@@ -131,7 +133,7 @@ export function DriverNotificationsProvider({ children }: { children: ReactNode 
     return pushQueue.current.catch(() => {});
   }, [removePushBinding]);
 
-  const prepareRegistration = useCallback(() => {
+  const enableNotifications = useCallback(() => {
     prepareDriverAudio();
     if (!getPushPlatformSupport().supported || Notification.permission !== 'default') return;
     try {
@@ -191,12 +193,13 @@ export function DriverNotificationsProvider({ children }: { children: ReactNode 
     };
     const sync = () => {
       void fetchDeliveryByCode(code).then((delivery) => { if (!disposed) handleSnapshot(delivery); }).catch((e: { response?: { status?: number } }) => {
-        if (!disposed && e.response?.status === 404 && current.current?.code === code) stopFollowing();
+        if (!disposed && [403, 404].includes(e.response?.status ?? 0) && current.current?.code === code) stopFollowing();
       });
     };
     const reconnect = () => { sync(); void connectPush(code); };
     socket.on('driver_notification', receive);
-    socket.on('track_updated', handleSnapshot);
+    const updated = (event: { registrationCode: string }) => { if (event.registrationCode === code) sync(); };
+    socket.on('track_updated', updated);
     socket.on('connect', reconnect);
     const onVisible = () => {
       if (document.visibilityState === 'visible') { sync(); void connectPush(code); }
@@ -214,7 +217,7 @@ export function DriverNotificationsProvider({ children }: { children: ReactNode 
       disposed = true;
       release();
       socket.off('driver_notification', receive);
-      socket.off('track_updated', handleSnapshot);
+      socket.off('track_updated', updated);
       socket.off('connect', reconnect);
       window.removeEventListener('focus', sync);
       window.removeEventListener('online', reconnect);
@@ -252,7 +255,7 @@ export function DriverNotificationsProvider({ children }: { children: ReactNode 
     return () => window.clearTimeout(timer);
   }, [notice, silence]);
 
-  return <Context.Provider value={{ follow, prepareRegistration, followedCode: followed?.code }}>
+  return <Context.Provider value={{ follow, enableNotifications }}>
     {children}
     <Modal open={!!notice} centered zIndex={3000} width={720} closable={false} mask={{ closable: false }} keyboard={false}
       afterOpenChange={(open) => { if (open) dismissNoticeButton.current?.focus(); }}

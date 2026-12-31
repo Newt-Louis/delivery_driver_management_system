@@ -1,5 +1,3 @@
-import { useDriverNotifications } from '../features/driver-notifications/DriverNotificationsProvider';
-import { beginTripSelection } from '../features/driver-notifications/model';
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import type { IScannerControls } from '@zxing/browser';
 import { ArrowRightOutlined, CameraOutlined, CheckCircleFilled, LoadingOutlined, UploadOutlined } from '@ant-design/icons';
@@ -138,7 +136,6 @@ function emptyForm(): QuickForm {
 
 export default function Register() {
   const toast = useToast();
-  const { follow, prepareRegistration } = useDriverNotifications();
   const { token } = theme.useToken();
   const [step, setStep] = useState<Step>(1);
   const [orderCode, setOrderCode] = useState('');
@@ -152,6 +149,7 @@ export default function Register() {
   const [unitConfig, setUnitConfig] = useState<UnitConfig | null>(null);
   const [unitConfigLoading, setUnitConfigLoading] = useState(false);
   const [unitConfigMsg, setUnitConfigMsg] = useState('');
+  const registrationAttempt = useRef<{ payload: string; key: string } | null>(null);
   const [success, setSuccess] = useState<SuccessInfo | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerStatus, setScannerStatus] = useState('');
@@ -532,8 +530,6 @@ export default function Register() {
     }
     const submitGoodsType = effectiveGoodsType || verified.goodsType;
 
-    prepareRegistration();
-    const isCurrentSelection = beginTripSelection();
     setSubmitting(true);
     try {
       const plate = normalizeVehiclePlateInput(form.vehiclePlate);
@@ -552,9 +548,8 @@ export default function Register() {
         deliveryDate: form.deliveryDate,
         quickVerificationToken: verified.verificationToken,
         note: verified.kind === 'CONSTRUCTION' && verified.title ? verified.title : undefined,
-      });
+      }, registrationAttempt);
 
-      if (isCurrentSelection()) follow({ registrationCode: res.registrationCode, vehiclePlate: plate, status: 'REGISTERED' });
       setSuccess({
         code: res.registrationCode,
         referenceCode: verified.orderCode,
@@ -590,6 +585,7 @@ export default function Register() {
     setPhoneTouched(false);
     setUnitConfig(null);
     setUnitConfigMsg('');
+    registrationAttempt.current = null;
     setSuccess(null);
   }
 

@@ -634,13 +634,24 @@ model PriorityVendor {
   @@map("priority_vendors")
 }
 
+model RegistrationReceipt {
+  key              String   @id
+  fingerprint      String
+  registrationCode String   @map("registration_code")
+  expiresAt        DateTime @map("expires_at")
+
+  @@index([expiresAt])
+  @@map("registration_receipts")
+}
+
 model PushSubscription {
-  id           String   @id @default(cuid())
-  endpoint     String   @unique
-  p256dh       String
-  auth         String
-  deliveryCode String   @map("delivery_code")
-  createdAt    DateTime @default(now()) @map("created_at")
+  trackVerified Boolean  @default(false) @map("track_verified")
+  id            String   @id @default(cuid())
+  endpoint      String   @unique
+  p256dh        String
+  auth          String
+  deliveryCode  String   @map("delivery_code")
+  createdAt     DateTime @default(now()) @map("created_at")
 
   @@index([deliveryCode])
   @@map("push_subscriptions")

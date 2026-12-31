@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { getRateLimitRedis } from '../services/rateLimitRedis';
 import { ReceivingUnit, type ReceivingUnit as ReceivingUnitCode } from '../domain/unitCodes';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,6 +31,8 @@ initSocket(server);
 
 after(async () => {
   getIO().close();
+  const limiter = getRateLimitRedis();
+  if (limiter.isOpen) await limiter.disconnect();
   await prisma.$disconnect();
   if (redisForTests?.isOpen) await redisForTests.quit();
 });
@@ -331,6 +335,8 @@ function localDateTimeAfterDays(days: number, hour: number, minute: number): str
   return `${yyyy}-${mm}-${dd}T${hh}:${mi}:00`;
 }
 async function withRegisterServer<T>(fn: (baseUrl: string) => Promise<T>): Promise<T> {
+  const limiter = getRateLimitRedis();
+  if (!limiter.isReady) await new Promise<void>(resolve => limiter.once('ready', resolve));
   const app = express();
   app.use(express.json());
   app.use('/api/deliveries', deliveryRoutes);
@@ -371,6 +377,29 @@ async function skipAutoAssignIfForeignWaiting(
   }
   return false;
 }
+
+test('retries share a receipt while a new confirmation supersedes the previous code', async () => {
+  await withScope('RETRY', ReceivingUnit.EMART, async scope => {
+    const staff = await createAdminUser(scope);
+    const actor: AuthUser = { ...staff, role: 'SUPERADMIN', operationUnits: [], manageableUnits: [], unitPermissions: [], capabilities: [] };
+    const payload = { businessLocationId: scope.businessLocationId, unitConfigId: scope.unitConfigId,
+      vehiclePlate: '99Z12346', vehicleType: VehicleType.TRUCK, receivingUnit: 'EMART',
+      vendorName: 'Supplier', driverName: 'Driver', driverPhone: '0900000000', goodsType: GoodsType.GENERAL_GOODS, poNumber: 'RETRY' };
+    const key = randomUUID();
+    const submit = (attempt: string) => registerDelivery(payload, {}, actor, attempt);
+    const [one, two] = await Promise.all([submit(key), submit(key)]);
+    assert.equal(one.registrationCode, two.registrationCode);
+    assert.equal((await submit(key)).registrationCode, one.registrationCode);
+    assert.equal(await prisma.registrationHistory.count({ where: { businessLocationId: scope.businessLocationId } }), 1);
+    assert.equal(await prisma.deliveryHistoryEvent.count({ where: { registrationCode: one.registrationCode } }), 1);
+    await assert.rejects(registerDelivery({ ...payload, driverName: 'Edited' }, {}, actor, key), { code: 'RegistrationRequestChanged' });
+    assert.notEqual((await submit(randomUUID())).registrationCode, one.registrationCode);
+    await assert.rejects(submit(key), { code: 'RegistrationNoLongerActive' });
+    await prisma.registrationReceipt.deleteMany({ where: { registrationCode: { in: (await prisma.registrationHistory.findMany({
+      where: { businessLocationId: scope.businessLocationId }, select: { registrationCode: true },
+    })).map(row => row.registrationCode) } } });
+  });
+});
 
 test('concurrent registrations keep one operational row per plate and record every attempt', async () => {
   await withRegisterServer(async (baseUrl) => {

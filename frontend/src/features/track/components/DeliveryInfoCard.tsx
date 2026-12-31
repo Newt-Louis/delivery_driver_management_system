@@ -13,6 +13,7 @@ export default function DeliveryInfoCard({ delivery, unitMeta }: {
     ...(delivery.locationName ? [{ label: 'Khu vực giao hàng', value: delivery.locationName }] : []),
     { label: 'Biển số xe',   value: delivery.vehiclePlate, mono: true },
     { label: 'Tài xế',       value: delivery.driverName },
+    { label: 'Số điện thoại', value: delivery.driverPhone },
     { label: 'Nhà cung cấp', value: delivery.vendorName },
     { label: 'Đơn vị nhận',  value: unitMeta.label },
     { label: 'Loại hàng',    value: GOODS_LABEL[delivery.goodsType] ?? delivery.goodsType },

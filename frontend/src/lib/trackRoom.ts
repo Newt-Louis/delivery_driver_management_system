@@ -1,3 +1,4 @@
+import { trackToken } from '../features/track/access';
 import type { Socket } from 'socket.io-client';
 
 // The detail page and the global alert owner can share a room without either
@@ -10,7 +11,7 @@ export function retainTrackRoom(socket: Socket, rawCode: string): () => void {
   if (!rooms) { rooms = new Map(); leases.set(socket, rooms); }
   let lease = rooms.get(code);
   if (!lease) {
-    const join = () => socket.emit('track:join', code);
+    const join = () => socket.emit('track:join', { code, token: trackToken(code) });
     lease = { count: 0, join };
     rooms.set(code, lease);
     socket.on('connect', join);

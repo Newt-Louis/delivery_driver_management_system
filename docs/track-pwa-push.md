@@ -2,9 +2,9 @@
 
 ## Hành vi cho tài xế
 
-1. Tại nút **Hoàn tất đăng ký** của cả hai luồng, trình duyệt được yêu cầu cấp quyền push nếu có hỗ trợ và quyền còn ở trạng thái mặc định. Ứng dụng chuẩn bị âm thanh trong lượt bấm. Tài xế có thể tiếp tục đăng ký khi từ chối hoặc đóng hộp quyền.
-2. Đăng ký thành công tự theo dõi mã mới. Màn thành công lưu mã gần đây và chuyển sang Track sau 15 giây nếu thiết bị còn theo dõi mã đó.
-3. Mở chi tiết một chuyến đang hoạt động bằng mã, biển số, QR hoặc liên kết sẽ tự chuyển cảnh báo sang mã vừa mở. Mỗi trình duyệt/PWA theo dõi một chuyến. Tải lại dữ liệu trong tab cũ không chuyển lựa chọn. Tra cứu thất bại hoặc xem chuyến đã kết thúc vẫn giữ chuyến đang theo dõi.
+1. Trang thành công của cả hai luồng lưu mã gần đây và chuyển sang tracking sau 15 giây. Tra biển số, nhập mã hoặc quét QR đều hiển thị biển số, mã đăng ký và QR.
+2. Bấm **Xem thêm**, nhập SĐT đã đăng ký. Quyền xem chi tiết theo từng chuyến trong tab hiện tại, kể cả trên thiết bị vừa gửi form. Tải lại cùng tab vẫn xem được; mở tab mới phải xác minh lại.
+3. Chỉ chuyến đã xác minh mới được chọn để theo dõi. Nút **Bật thông báo gọi xe** xin quyền Web Push. Mỗi tab theo dõi một chuyến; các tab dùng chung một push endpoint của trình duyệt.
 4. Sau khi chọn, cảnh báo cá nhân hoạt động trên mọi route khi ứng dụng đang mở, kể cả `/waiting-screen`.
 5. Mã đã bị thay thế do đăng ký lại cùng biển số: `/api/track/:code` trả 404 kèm `code: RegistrationSuperseded`; Track hiển thị "Mã đăng ký đã được thay thế" và yêu cầu dùng QR mới nhất, không tiết lộ mã mới. Danh sách gần đây và chuyến đang theo dõi tự gỡ mã này như với 404 thường; push subscription của mã cũ bị xóa khi thay thế.
 6. Hoàn tất: hiển thị thông báo hoàn thành rồi xóa lựa chọn theo dõi, mã khỏi danh sách gần đây và binding push tương ứng. Hủy/hết hạn/kết thúc chưa hoàn tất cũng ngừng theo dõi, không bị hiểu nhầm là giao thành công.
@@ -31,15 +31,15 @@
 | `COMPLETED` | Hoàn thành; tự đóng 10 giây | Một lượt ngắn | Có; sau đó gỡ binding |
 | `CANCELLED`, `EXPIRED`, `INCOMPLETED` | Không hiển thị thành công; dọn theo dõi | Dừng | Có; sau đó gỡ binding |
 
-Đóng overlay, đổi/dừng chuyến hoặc đổi trạng thái đều dừng âm/rung. Âm gọi xe còn lặp khi overlay vẫn mở, nhưng trình duyệt/hệ điều hành có thể tạm dừng âm khi ứng dụng ở nền. Foreground chỉ xử lý sự kiện ở cửa sổ visible và focus; tab khác đồng bộ localStorage để tránh phát trùng. Reconnect/focus/visibility/push signal tải lại trạng thái hiện tại, không phát lại toàn bộ lịch sử. Gọi lại có timestamp riêng từ `RECALLED`; API Track thêm `notificationCalledAt` để phục hồi lượt gọi lại, không sửa `calledTime` vận hành.
+Đóng overlay, đổi/dừng chuyến hoặc đổi trạng thái đều dừng âm/rung. Âm gọi xe còn lặp khi overlay vẫn mở, nhưng trình duyệt/hệ điều hành có thể tạm dừng âm khi ứng dụng ở nền. Foreground chỉ xử lý sự kiện ở cửa sổ visible và focus; chỉ tab đã xác minh mới theo dõi chuyến. Reconnect/focus/visibility/push signal tải lại trạng thái hiện tại, không phát lại toàn bộ lịch sử. Gọi lại có timestamp riêng từ `RECALLED`; API Track thêm `notificationCalledAt` để phục hồi lượt gọi lại, không sửa `calledTime` vận hành.
 
 ### Dữ liệu thiết bị
 
-- `dqm_followed_trip_v1`: mã/biển số/trạng thái, tối đa 30 event ID và thời điểm gần nhất.
+- `dqm_followed_trip_v2 (sessionStorage)`: mã/biển số/trạng thái, tối đa 30 event ID và thời điểm gần nhất.
 - `qms_active_deliveries`: tối đa 5 mã gần đây; không phải danh sách đăng ký push.
 - `dqm_pending_push_detach_v1`: mã cần gỡ khi dừng/đổi lúc mất mạng; thử lại khởi động/focus/online. Gỡ luôn kèm mã để không xóa binding chuyến mới.
 
-Dữ liệu gắn với browser/profile/origin; browser và PWA có thể có kho riêng. Hệ thống liên kết thiết bị với mã vừa đăng ký hoặc mở trên Track, không suy danh tính tài xế từ đăng nhập. Xóa dữ liệu/đổi thiết bị có thể cần nhập mã hoặc biển số và chọn theo dõi lại.
+Dữ liệu gắn với browser/profile/origin; browser và PWA có thể có kho riêng. Liên kết nhận thông báo được tạo sau khi xác minh điện thoại. Mở thông báo trong tab mới vẫn phải nhập SĐT để xem chi tiết. Xóa dữ liệu/đổi thiết bị có thể cần nhập mã hoặc biển số và chọn theo dõi lại.
 
 ## Backend và realtime
 
@@ -54,13 +54,13 @@ API:
 - `POST /api/push/subscribe`: upsert endpoint theo mã còn active; kiểm tra lại sau upsert để xử lý race hoàn tất.
 - `DELETE /api/push/unsubscribe`: endpoint và mã chuyến; không gỡ binding đã chuyển mã khác.
 
-VAPID dùng `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. Không đổi schema. TTL 120 giây khi gọi, 300 giây trạng thái khác; urgency high. Endpoint hết hiệu lực 404/410 được xóa. Binding terminal dọn sau lần gửi cuối, kể cả chưa có VAPID. Gửi best-effort, chưa có durable push outbox/retry xuyên backend restart.
+VAPID dùng `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. Các subscription cũ có trackVerified=false và chỉ được gửi lại sau khi xác minh, gắn lại subscription. TTL 120 giây khi gọi, 300 giây trạng thái khác; urgency high. Endpoint hết hiệu lực 404/410 được xóa. Binding terminal dọn sau lần gửi cuối, kể cả chưa có VAPID. Gửi best-effort, chưa có durable push outbox/retry xuyên backend restart.
 
 ## Service worker và giới hạn nền tảng
 
 `frontend/public/sw.js` nhận push toàn app. Worker hỏi cửa sổ đang focus theo dõi mã nào, không suy từ URL. Nếu đúng chuyến, system notification im lặng để overlay/âm báo foreground xử lý; nếu không, OS xử lý notification và âm/rung. Worker luôn gọi `showNotification` cho push, phù hợp yêu cầu user-visible Safari. Cache receipt tối đa 30 chuyến chống push trùng/đảo thứ tự; push cũ chỉ trình bày lại thông báo mới nhất im lặng. Bấm notification mở đúng `/track/:code`.
 
-- Chỉ lần bấm hoàn tất đăng ký mới xin quyền hệ thống. Block hoặc đóng hộp quyền vẫn cho phép cảnh báo trong cửa sổ đang mở, có focus. Sau reload, khi đã có chuyến theo dõi, lần chạm/click/bấm phím thật tiếp theo trên bất kỳ route nào sẽ thử chuẩn bị lại AudioContext; nếu chưa thành công thì có thể thử lại bằng tương tác tiếp theo. Không tự xin quyền notification trong thao tác chuẩn bị âm thanh. Rung tùy API/thiết bị, không có hộp xin quyền rung thống nhất.
+- Nút **Bật thông báo gọi xe** trong chi tiết đã xác minh yêu cầu quyền hệ thống. Block hoặc đóng hộp quyền vẫn cho phép cảnh báo trong cửa sổ đang mở, có focus. Sau reload, khi đã có chuyến theo dõi, lần chạm/click/bấm phím thật tiếp theo trên bất kỳ route nào sẽ thử chuẩn bị lại AudioContext; nếu chưa thành công thì có thể thử lại bằng tương tác tiếp theo. Không tự xin quyền notification trong thao tác chuẩn bị âm thanh. Rung tùy API/thiết bị, không có hộp xin quyền rung thống nhất.
 - Ứng dụng không tự mở popup hướng dẫn cài PWA hoặc Tour. Trên iOS/iPadOS, Web Push cần Home Screen web app từ 16.4 trở lên; quyền push phụ thuộc từng bản cài đặt.
 - Khóa màn hình/đóng app: không có React overlay/Web Audio. System notification/âm lượng/rung tùy OS, quyền, chế độ im lặng và tiết kiệm pin; không cam kết như cuộc gọi native.
 

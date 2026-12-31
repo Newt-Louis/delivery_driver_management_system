@@ -1,3 +1,4 @@
+import { registrationSigningSecret } from './modules/deliveries/quickRegistrationService';
 import 'dotenv/config';
 import './helperFunction';
 import express from 'express';
@@ -82,6 +83,7 @@ const server = createServer(app);
 initSocket(server);
 
 async function start() {
+  registrationSigningSecret();
   loadLocationCodeGroups();
   console.log(`Location code groups loaded from ${locationGroupsFilePath()}`);
   await ensureDatafileRoot();

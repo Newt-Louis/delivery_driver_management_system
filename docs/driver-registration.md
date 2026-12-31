@@ -143,7 +143,7 @@ Service:
 - `registrationCode` có format `BUSINESSLOCATIONCODE + 4 ký tự cuối của UnitConfig.id + YYMMDD + số thứ tự tối thiểu ba chữ số`. Số thứ tự reset theo ngày và `UnitConfig`; mã location và suffix UnitConfig giữ mã đăng ký unique toàn cục để `/track/:code` và check-in không cần thêm scope.
 - Wizard thủ công lọc đơn vị đang hoạt động theo khu vực vận hành và quyền tài khoản.
 - Submit register phải có `unitConfigId`. Backend validate `unitConfigId` active, thuộc `businessLocationId` đã chọn và có unit code trùng `receivingUnit`.
-- Mỗi lần đăng ký thành công luôn tạo một dòng `REGISTERED` mới với **registration code/QR mới**, đồng thời ghi một dòng vào `registration_history`.
+- Mỗi lần chủ động đăng ký mới tạo một dòng `REGISTERED` mới với **registration code/QR mới**, đồng thời ghi một dòng vào `registration_history`.
 - Trong cùng BusinessLocation và ngày giao Việt Nam, một biển số chỉ có một lượt vận hành. Khi đăng ký lại cùng biển số mà lượt cũ còn `REGISTERED` chưa check-in:
   - Cùng mã PO/Thi Công (so sánh sau `normalizeOrderCode`): lượt cũ bị thay thế. Dòng lịch sử của lượt cũ được đánh dấu `supersededAt`/`supersededByCode`; event `REGISTERED` và push subscription của mã cũ bị xóa; dòng cũ bị xóa khỏi `delivery_registrations`. Số điện thoại, tên tài xế, đơn vị, loại xe/hàng có thể khác.
   - Khác mã PO/Thi Công: trả `409 VehiclePlateExists` với thông báo `Biển số xe đã tồn tại!` (frontend hiện Toast) và không chạm lượt hiện có. Đây có thể là hai xe trùng biển thật hoặc một người nhập sai biển số; tài xế liên hệ vận hành để được hướng dẫn ghi chú biển số thực tế.
@@ -196,8 +196,6 @@ Thi Công normalization:
 
 `POST /api/deliveries/register` trả delivery đã tạo, gồm `registrationCode`. Frontend `SuccessScreen`:
 
-- Hiển thị QR/mã đăng ký.
-- Hiển thị Mã đối chiếu để tài xế có thể đối chiếu khi cần.
-- Cho nút theo dõi.
-- Khi màn thành công mở, tự cuộn về đầu trang để tài xế thấy thông báo. Nút theo dõi tự động đếm ngược 15 giây rồi điều hướng sang `/track/:code`.
-- Màn thành công lưu mã gần đây và tự theo dõi chuyến vừa đăng ký. Nút hoàn tất khởi động yêu cầu quyền trình duyệt khi phù hợp. Sau 15 giây, màn thành công chuyển sang Track nếu thiết bị còn theo dõi mã này. Xem `track-pwa-push.md`.
+- Hiển thị biển số, mã và QR. Tải QR hoặc in phiếu tại đây.
+- Lưu mã gần đây và tự mở tracking sau 15 giây. Để xem thêm hoặc nhận thông báo cá nhân, nhập SĐT đã đăng ký ngay cả trên máy vừa gửi form.
+- Hai form gửi cùng khóa `Idempotency-Key` khi thử lại cùng thao tác. Lỗi mạng sau khi DB đã ghi sẽ trả lại mã đã cấp. Bấm **Đăng ký chuyến khác** bắt đầu thao tác mới và áp dụng quy tắc thay thế hiện hành.

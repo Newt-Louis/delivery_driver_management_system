@@ -1,3 +1,6 @@
+import { isDomainError } from '../modules/shared/domainError';
+import { publicTraffic } from '../middleware/publicTraffic';
+import { z } from 'zod';
 import { MANUAL_REGISTRATION_ROLES } from '../domain/permissions';
 import { Router, Response } from 'express';
 import { asyncHandler } from '../lib/asyncHandler';
@@ -33,22 +36,30 @@ router.post('/auto-dispatch/:unit', authenticate, enforceScope, requireRole('SUP
 }));
 
 // POST /api/deliveries/register
-router.post('/register', publicWriteLimiter, (req, res, next) => {
+router.post('/register', publicTraffic('registration', 30), (req, res, next) => {
   if (req.body?.quickVerificationToken && req.body?.manualRegistration !== true) return next();
   manualAccess(req, res, next);
 }, asyncHandler(async (req, res) => {
+  const key = z.string().uuid().optional().parse(req.get('Idempotency-Key'));
   const body = DeliveryFormRequest.parseRegister(req.body);
   await respond(res, deliveryService.registerDelivery(body, {
     userAgent: req.get('user-agent'),
     clientHintMobile: req.get('sec-ch-ua-mobile'),
     clientMobile: body.clientDevice?.mobile,
-  }, req.user), 201);
+  }, req.user, key), 201);
 }));
 
 // POST /api/deliveries/quick-verify
-router.post('/quick-verify', publicWriteLimiter, asyncHandler(async (req, res) => {
+router.post('/quick-verify', publicTraffic('quick-verify', 20, 60_000, { limit: 10, perTrip: false }), asyncHandler(async (req, res) => {
   const body = DeliveryFormRequest.parseQuickVerify(req.body);
-  await respond(res, verifyQuickRegistrationCode(body.code, body.businessLocationId));
+  try {
+    res.json(await verifyQuickRegistrationCode(body.code, body.businessLocationId));
+  } catch (error) {
+    if (isDomainError(error) && (error.kind === 'not_found' || error.code === 'InvalidOrderCode')) {
+      await res.locals.recordLookupFailure();
+    }
+    if (!sendDomainError(res, error)) throw error;
+  }
 }));
 
 // POST /api/deliveries/manual-registration-code — reference code for one manual registration session
@@ -84,6 +95,10 @@ router.patch('/check-in-lookup', authenticate, enforceScope, requireRole('SUPERA
     const body = DeliveryFormRequest.parseCheckInLookup(req.body);
     return deliveryService.checkInLookup(body, req.user);
   }));
+}));
+
+router.get('/by-code/:code', authenticate, enforceScope, requireRole('SUPERADMIN', 'ADMIN_LOC', 'ADMIN_OPE', 'RECEIVING'), asyncHandler(async (req, res) => {
+  await respond(res, deliveryService.lookupReceivingCode(req.params.code, req.user));
 }));
 
 // GET /api/deliveries/:id

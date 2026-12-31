@@ -1,3 +1,4 @@
+import { trackAccessSeconds } from '../services/trackAccess';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { asyncHandler } from '../lib/asyncHandler';
@@ -34,6 +35,10 @@ router.post('/subscribe', publicWriteLimiter, asyncHandler(async (req: Request, 
   }
 
   const code = deliveryCode.trim().toUpperCase();
+  if (!await trackAccessSeconds(code, req.get('X-Track-Access'))) {
+    res.status(403).json({ message: 'Vui lòng xác minh số điện thoại trước khi nhận thông báo.' });
+    return;
+  }
   const delivery = await prisma.deliveryRegistration.findUnique({ where: { registrationCode: code }, select: { status: true } });
   if (!delivery || ['COMPLETED', 'CANCELLED', 'EXPIRED', 'INCOMPLETED'].includes(delivery.status)) {
     res.status(409).json({ error: 'DeliveryClosed', message: 'Chuyến này không còn nhận thông báo.' });
@@ -44,11 +49,13 @@ router.post('/subscribe', publicWriteLimiter, asyncHandler(async (req: Request, 
     where: { endpoint: subscription.endpoint },
     create: {
       endpoint:     subscription.endpoint,
+      trackVerified: true,
       p256dh:       subscription.keys.p256dh,
       auth:         subscription.keys.auth,
       deliveryCode: deliveryCode.trim().toUpperCase(),
     },
     update: {
+      trackVerified: true,
       p256dh:       subscription.keys.p256dh,
       auth:         subscription.keys.auth,
       deliveryCode: deliveryCode.trim().toUpperCase(),

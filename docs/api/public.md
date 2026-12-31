@@ -60,6 +60,8 @@ API nội bộ, yêu cầu Bearer token của CHECKIN, ADMIN_OPE, ADMIN_LOC ho�
 
 Đăng ký công khai cần `quickVerificationToken` hợp lệ. Yêu cầu thủ công (kể cả khi thiếu token xác minh và bỏ cờ `manualRegistration`) cần Bearer token cùng bốn role như API cấp mã. Hệ thống kiểm tra khu vực và quyền đơn vị. Thiếu phiên nhân sự trả 401, sai quyền trả 403.
 
+App gửi `Idempotency-Key` dạng UUID cho mỗi lần xác nhận form. Giữ nguyên khóa và payload khi thử lại sau lỗi mạng. Trong 24 giờ, cùng khóa và nội dung trả mã cũ; đổi nội dung hoặc mã cũ đã bị thay thế trả 409. Tạo khóa mới khi chủ động đăng ký chuyến khác. Client cũ thiếu header vẫn được xử lý theo nghiệp vụ đăng ký lại.
+
 HTTP 201. Body:
 
 | Trường | Bắt buộc | Ghi chú |
@@ -89,7 +91,15 @@ Tìm mã đăng ký theo biển số. Trả `{ "registrationCode": "…" }`. 404
 
 ### `GET /api/track/:code`
 
-Chi tiết chuyến cho tài xế. Ai có `registrationCode` thì xem được, nên coi mã này như mật khẩu của chuyến. Trường trả về:
+Trả đúng hai trường `{ registrationCode, vehiclePlate }`. QR chứa URL của mã đăng ký. Mã đã bị thay thế trả 404 và mã lỗi `RegistrationSuperseded`.
+
+### `POST /api/track/:code/verify-phone`
+
+Gửi `{ "phone": "<số điện thoại đã đăng ký>" }`. Nhập đúng trả `{ token }`. Giữ token trong tab hiện tại và tách riêng từng chuyến. SĐT sai trả 403. Sau năm lần sai trong mười phút trên cùng thiết bị và mã, lần kế tiếp trả 429 kèm `Retry-After`. Cả máy vừa đăng ký và máy quét QR đều phải xác minh.
+
+### `GET /api/track/:code/details`
+
+Gửi token qua header `X-Track-Access`. Quyền có hiệu lực tối đa 24 giờ ở server. Thiếu quyền hoặc dùng token của chuyến khác trả 403. Dữ liệu chi tiết gồm các trường sau.
 
 `id`, `registrationCode`, `status`, `vehiclePlate`, `vehicleType`, `goodsType`, `priorityVendor`, `receivingUnit`, `unitConfigId`, `ticketNumber`, `vendorName`, `driverName`, `driverPhone`, `poNumber`, `note`, `requestedTime`, `checkinTime`, `calledTime`, `receivingStartTime`, `completedTime`, `createdAt`, `updatedAt`, `assignedSlotId`,
 `unitConfig { id, unit, businessLocationId, displayName, shortName, icon, logoUrl, primaryColor, businessLocation { locationName } }`,
@@ -97,16 +107,16 @@ Chi tiết chuyến cho tài xế. Ai có `registrationCode` thì xem được, 
 `notificationCalledAt` (lần gọi/gọi lại gần nhất), `locationName`,
 `queueInfo` (chỉ khi `WAITING`): `{ position } (vị trí dùng cho thông báo khi thứ tự thay đổi)`.
 
-Realtime: join phòng `track:{code}` (xem [realtime.md](realtime.md)) để nhận `track_updated` cùng payload này.
+Realtime: join phòng `track:{code}` (xem [realtime.md](realtime.md)) để nhận tín hiệu `track_updated { registrationCode }`, sau đó tải lại chi tiết với token của tab.
 
 ### `POST /api/track/active-session`
 
-Body `{ "codes": ["…"] }`. Trả `{ "activeCode": "…" | null }`: chuyến còn hoạt động trong danh sách mã app đang lưu.
+Body `{ "codes": ["…"] }` tối đa 5 mã. Trả `{ "activeCode": "…" | null }`: chuyến còn hoạt động trong danh sách mã app đang lưu.
 
 ## Web Push
 
 - `GET /api/push/vapid-public-key`: khoá VAPID public; chưa cấu hình trả `503 PushNotConfigured`.
-- `POST /api/push/subscribe`: body `{ "subscription": <PushSubscription JSON>, "deliveryCode": "<registrationCode>" }`. Sai subscription trả `400 InvalidSubscription`, thiếu mã trả `400 MissingDeliveryCode`, chuyến không còn nhận thông báo trả `409 DeliveryClosed`. Thành công trả `{ "ok": true, "message": "Đã bật nhận thông báo." }`.
+- `POST /api/push/subscribe` cần header `X-Track-Access` của đúng chuyến. Body `{ "subscription": <PushSubscription JSON>, "deliveryCode": "<registrationCode>" }`. Sai subscription trả `400 InvalidSubscription`, thiếu mã trả `400 MissingDeliveryCode`, chuyến không còn nhận thông báo trả `409 DeliveryClosed`. Thành công trả `{ "ok": true, "message": "Đã bật nhận thông báo." }`.
 - `DELETE /api/push/unsubscribe`: huỷ đăng ký; body sai trả `400 InvalidUnsubscribe`.
 
 ## Màn Hình Chờ (TV)

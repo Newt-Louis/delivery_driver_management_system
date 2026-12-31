@@ -1,6 +1,7 @@
+import { trackToken } from '../track/access';
 import type { TrackDelivery } from '../track/types';
 
-export const FOLLOW_KEY = 'dqm_followed_trip_v1';
+export const FOLLOW_KEY = 'dqm_followed_trip_v2';
 export const FOLLOW_CHANGED = 'dqm-followed-trip-changed';
 const PENDING_DETACH_KEY = 'dqm_pending_push_detach_v1';
 export const TERMINAL_STATUSES = new Set(['COMPLETED', 'CANCELLED', 'EXPIRED', 'INCOMPLETED']);
@@ -23,10 +24,10 @@ export function beginTripSelection(): () => boolean {
   const intent = crypto.getRandomValues(new Uint32Array(4)).join('-');
   latestIntent = intent;
   try {
-    localStorage.setItem(INTENT_KEY, intent);
+    sessionStorage.setItem(INTENT_KEY, intent);
   } catch { return () => latestIntent === intent; }
   return () => {
-    try { return localStorage.getItem(INTENT_KEY) === intent; }
+    try { return sessionStorage.getItem(INTENT_KEY) === intent; }
     catch { return latestIntent === intent; }
   };
 }
@@ -42,18 +43,18 @@ export interface DriverNotice {
 
 export function readFollowedTrip(): FollowedTrip | null {
   try {
-    const value = JSON.parse(localStorage.getItem(FOLLOW_KEY) ?? 'null');
+    const value = JSON.parse(sessionStorage.getItem(FOLLOW_KEY) ?? 'null');
     if (!value || typeof value.code !== 'string' || typeof value.plate !== 'string'
       || typeof value.status !== 'string' || !Array.isArray(value.seen)
       || !value.seen.every((id: unknown) => typeof id === 'string') || typeof value.lastEventAt !== 'string') return null;
-    return value;
+    return trackToken(value.code) ? value : null;
   } catch { return null; }
 }
 
 export function writeFollowedTrip(value: FollowedTrip | null) {
   try {
-    if (value) localStorage.setItem(FOLLOW_KEY, JSON.stringify(value));
-    else localStorage.removeItem(FOLLOW_KEY);
+    if (value) sessionStorage.setItem(FOLLOW_KEY, JSON.stringify(value));
+    else sessionStorage.removeItem(FOLLOW_KEY);
   } catch { /* Following remains available for this page session. */ }
   window.dispatchEvent(new CustomEvent(FOLLOW_CHANGED, { detail: value }));
 }

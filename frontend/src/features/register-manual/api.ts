@@ -113,12 +113,22 @@ export async function getPriorityVendorSuggestions(query: string, scope: Require
   return res.data.vendors as PriorityVendorSuggestion[];
 }
 
-export async function registerDelivery(payload: RegisterDeliveryPayload): Promise<RegisterDeliveryResponse> {
+export async function registerDelivery(payload: RegisterDeliveryPayload, attempt: { current: { payload: string; key: string } | null }): Promise<RegisterDeliveryResponse> {
+  const serialized = JSON.stringify(payload);
+  if (attempt.current?.payload !== serialized) {
+    // getRandomValues also works on the HTTP development server.
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 15) | 64;
+    bytes[8] = (bytes[8] & 63) | 128;
+    const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    const key = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+    attempt.current = { payload: serialized, key };
+  }
   const mobile = detectClientMobile();
   const res = await api.post('/api/deliveries/register', {
     ...payload,
     ...(mobile === undefined ? {} : { clientDevice: { mobile } }),
-  });
+  }, { headers: { 'Idempotency-Key': attempt.current.key } });
   return res.data;
 }
 

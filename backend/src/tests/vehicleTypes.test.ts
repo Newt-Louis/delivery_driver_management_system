@@ -5,7 +5,7 @@ import { SlotFormRequest } from '../modules/slots/slotFormRequest';
 import { SuperadminFormRequest } from '../modules/superadmin/superadminFormRequest';
 
 test('vehicle inputs accept only trucks and motorbikes; registration requires an explicit type', () => {
-  const delivery = { driverPhone: '0901234567', vehiclePlate: '51F-12345', receivingUnit: 'EMART', goodsType: 'GENERAL_GOODS' };
+  const delivery = { businessLocationId: 'location', driverPhone: '0901234567', vehiclePlate: '51F-12345', receivingUnit: 'EMART', goodsType: 'GENERAL_GOODS' };
   const slot = { name: 'T1', assignedUnit: 'EMART', zoneId: 'zone' };
   for (const vehicleType of ['TRUCK', 'MOTORBIKE']) {
     assert.equal(DeliveryFormRequest.parseRegister({ ...delivery, vehicleType }).vehicleType, vehicleType);

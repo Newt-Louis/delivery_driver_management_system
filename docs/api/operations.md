@@ -89,7 +89,7 @@ Người dùng phải có quyền trên **đơn vị của chuyến**. Chuyến 
 
 ### Quét QR để bắt đầu và hoàn tất nhận hàng
 
-QR do web tạo chứa URL `/track/<registrationCode>`. API công khai `GET /api/track/:code` trả về `id` và `status` của lượt giao. Ứng dụng nhân viên dùng `id` này và Bearer token của người đang đăng nhập khi gửi thao tác.
+QR do web tạo chứa URL `/track/<registrationCode>`. Ứng dụng nhân viên gọi `GET /api/deliveries/by-code/:code` với Bearer token để lấy `{ id, status }` sau khi kiểm tra khu vực và đơn vị. Các vai trò có quyền gồm RECEIVING, ADMIN_OPE, ADMIN_LOC và SUPERADMIN. Client PDA dùng API tracking cũ cần chuyển sang endpoint này.
 
 - Khi nhân viên chọn bắt đầu nhận và xe đang `CALLED`, gửi `PATCH /api/deliveries/:id/start-receiving`.
 - Khi nhân viên xác nhận hoàn tất và xe đang `RECEIVING`, gửi `PATCH /api/deliveries/:id/complete`.
